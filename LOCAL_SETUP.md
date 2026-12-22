@@ -126,14 +126,14 @@ macOS / Linux:
 
 ```bash
 python3 -m venv .venv-whisper
-.venv-whisper/bin/pip install --upgrade pip faster-whisper kokoro-onnx
+.venv-whisper/bin/pip install --upgrade pip faster-whisper kokoro-onnx "av==16.0.1"
 ```
 
 Windows (PowerShell):
 
 ```powershell
 python -m venv .venv-whisper
-.venv-whisper\Scripts\pip install --upgrade pip faster-whisper kokoro-onnx
+.venv-whisper\Scripts\pip install --upgrade pip faster-whisper kokoro-onnx "av==16.0.1"
 ```
 
 faster-whisper decodes webm/ogg/wav audio by itself (it bundles the decoder), so ffmpeg isn't needed.

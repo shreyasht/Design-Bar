@@ -62,7 +62,7 @@ cd design-bar
 npm ci
 
 python3 -m venv .venv-whisper
-.venv-whisper/bin/pip install --upgrade pip faster-whisper kokoro-onnx
+.venv-whisper/bin/pip install --upgrade pip faster-whisper kokoro-onnx "av==16.0.1"
 
 npm run local:check   # checks Claude Code, Whisper and Kokoro (downloads the voice model once, ~355 MB)
 npm run local         # builds the app and opens the server at http://127.0.0.1:5180

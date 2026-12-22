@@ -73,7 +73,7 @@ export const defaultSettings: Settings = {
   targetLevel: "em",
   interviewMinutes: 45,
   enableCurveballs: true,
-  conversationSilenceMs: 1200,
+  conversationSilenceMs: 800,
   conversationBargeIn: false,
   ttsEngine: "kokoro",
   kokoroVoice: "bm_george",

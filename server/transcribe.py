@@ -4,8 +4,9 @@ Usage:
     python3 server/transcribe.py <audio-file>   -> prints JSON segments
     python3 server/transcribe.py --check        -> checks faster-whisper is installed
     python3 server/transcribe.py --serve        -> keeps the model loaded; reads one
-                                                   audio path per line on stdin and
-                                                   writes one JSON line per file
+                                                   audio path (or {"path", "quick"} JSON)
+                                                   per line on stdin and writes one
+                                                   JSON line per file
 
 Output is a JSON list of {"startMs": int, "endMs": int, "text": str}, the shape
 the app's recordings use. Set WHISPER_MODEL (default "base"; e.g. "small",
@@ -69,13 +70,19 @@ def load_model():
 
     model_name = os.environ.get("WHISPER_MODEL", "base")
     device = os.environ.get("WHISPER_DEVICE", "auto")  # "cpu", "cuda" or "auto"
-    compute_type = os.environ.get("WHISPER_COMPUTE_TYPE", "default")
+    # "auto" lets CTranslate2 pick the fastest type this computer supports
+    # (int8 on most CPUs, including Apple Silicon), instead of converting to float32.
+    compute_type = os.environ.get("WHISPER_COMPUTE_TYPE", "auto")
     return WhisperModel(model_name, device=device, compute_type=compute_type)
 
 
-def transcribe(model, path):
+def transcribe(model, path, quick=False):
     language = os.environ.get("WHISPER_LANGUAGE") or None  # e.g. "en"; None = detect
-    segments, _info = model.transcribe(path, language=language, vad_filter=True)
+    options = {"language": language, "vad_filter": True}
+    if quick:
+        # A short spoken turn: a greedy search is much faster and about as accurate.
+        options.update(beam_size=1, best_of=1, condition_on_previous_text=False)
+    segments, _info = model.transcribe(path, **options)
     return [
         {
             "startMs": int(segment.start * 1000),
@@ -92,11 +99,21 @@ def serve() -> int:
     model = load_model()
     print(json.dumps({"ready": True}), flush=True)
     for line in sys.stdin:
-        path = line.strip()
-        if not path:
+        line = line.strip()
+        if not line:
             continue
+        quick = False
+        path = line
+        if line.startswith("{"):
+            try:
+                request = json.loads(line)
+                path = request["path"]
+                quick = bool(request.get("quick"))
+            except (ValueError, KeyError) as exc:
+                print(json.dumps({"error": f"bad request: {exc}"}), flush=True)
+                continue
         try:
-            print(json.dumps({"segments": transcribe(model, path)}), flush=True)
+            print(json.dumps({"segments": transcribe(model, path, quick)}), flush=True)
         except Exception as exc:  # report and keep serving
             print(json.dumps({"error": str(exc)}), flush=True)
     return 0

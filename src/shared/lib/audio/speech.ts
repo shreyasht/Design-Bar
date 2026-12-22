@@ -105,39 +105,84 @@ function playBuffer(ctx: AudioContext, buffer: AudioBuffer, token: number): Prom
   });
 }
 
-async function speakWithKokoro(chunks: string[], fallback: (rest: string[]) => void): Promise<void> {
+type ClipQueue = { add: (text: string) => void; close: () => void };
+
+/**
+ * Plays text clips with Kokoro in order as they're added. Clips are requested as
+ * soon as they're added, so the next one is usually ready when the current one ends.
+ * If Kokoro fails, the rest is read by the browser's voice.
+ */
+function startKokoroQueue(voiceName?: string): ClipQueue {
   const token = ++playToken;
   kokoroActive = true;
-  abortController = new AbortController();
-  const signal = abortController.signal;
-  audioCtx = audioCtx ?? new AudioContext();
-  if (audioCtx.state === "suspended") await audioCtx.resume().catch(() => undefined);
-  const ctx = audioCtx;
-  // Fetch the next clip while the current one plays, to keep gaps short.
-  let next: Promise<ArrayBuffer> | null = chunks.length ? fetchClip(chunks[0], signal) : null;
-  try {
-    for (let i = 0; i < chunks.length; i++) {
-      const data = await next!;
-      next = i + 1 < chunks.length ? fetchClip(chunks[i + 1], signal) : null;
-      if (token !== playToken) return;
-      const buffer = await ctx.decodeAudioData(data);
-      await playBuffer(ctx, buffer, token);
-      if (token !== playToken) return;
+  const controller = new AbortController();
+  abortController = controller;
+  const texts: string[] = [];
+  const clips: Promise<ArrayBuffer>[] = [];
+  let closed = false;
+  let failedAt = -1;
+  let wake: (() => void) | null = null;
+
+  const add = (text: string) => {
+    if (token !== playToken || !text.trim()) return;
+    if (failedAt >= 0) {
+      speakWithBrowser(text, voiceName, false);
+      return;
     }
-  } catch (err) {
-    if (token !== playToken || (err instanceof DOMException && err.name === "AbortError")) return;
-    console.warn("Kokoro voice unavailable, using the browser's voice:", err);
-    kokoroDownUntil = Date.now() + 60_000;
-    next?.catch(() => undefined);
-    kokoroActive = false;
-    fallback(chunks);
-    return;
-  } finally {
-    if (token === playToken) kokoroActive = false;
-  }
+    texts.push(text);
+    const clip = fetchClip(text, controller.signal);
+    clip.catch(() => undefined);
+    clips.push(clip);
+    wake?.();
+  };
+  const close = () => {
+    closed = true;
+    wake?.();
+  };
+
+  void (async () => {
+    audioCtx = audioCtx ?? new AudioContext();
+    if (audioCtx.state === "suspended") await audioCtx.resume().catch(() => undefined);
+    const ctx = audioCtx;
+    let i = 0;
+    try {
+      for (;;) {
+        if (token !== playToken) return;
+        if (i < clips.length) {
+          const data = await clips[i];
+          if (token !== playToken) return;
+          const buffer = await ctx.decodeAudioData(data);
+          await playBuffer(ctx, buffer, token);
+          i++;
+          continue;
+        }
+        if (closed) break;
+        await new Promise<void>((resolve) => (wake = resolve));
+        wake = null;
+      }
+    } catch (err) {
+      if (token !== playToken || (err instanceof DOMException && err.name === "AbortError")) return;
+      console.warn("Kokoro voice unavailable, using the browser's voice:", err);
+      kokoroDownUntil = Date.now() + 60_000;
+      failedAt = i;
+      kokoroActive = false;
+      speakWithBrowser(texts.slice(i).join(" "), voiceName, false);
+      return;
+    } finally {
+      if (token === playToken && failedAt < 0) kokoroActive = false;
+    }
+  })();
+
+  return { add, close };
 }
 
 /** True while a reply is being read aloud (or its audio is on the way). */
+/** True only while sound is actually coming out (not while the first clip is still being made). */
+export function isAudiblySpeaking(): boolean {
+  if (currentSource) return true;
+  return browserSpeechSupported() && window.speechSynthesis.speaking;
+}
+
 export function isSpeaking(): boolean {
   if (kokoroActive) return true;
   return browserSpeechSupported() && (window.speechSynthesis.speaking || window.speechSynthesis.pending);
@@ -162,16 +207,87 @@ export function speakText(text: string, voiceName?: string): void {
   if (!plain) return;
   stopSpeaking();
   if (kokoroAvailable()) {
-    void speakWithKokoro(splitIntoChunks(plain, 300), (rest) => speakWithBrowser(rest.join(" "), voiceName));
+    const queue = startKokoroQueue(voiceName);
+    for (const chunk of splitIntoChunks(plain, 300)) queue.add(chunk);
+    queue.close();
     return;
   }
   speakWithBrowser(plain, voiceName);
 }
 
-function speakWithBrowser(plain: string, voiceName?: string): void {
+export type SpeechStream = {
+  /** Add the next piece of a reply as it streams in. */
+  push: (delta: string) => void;
+  /** The reply is complete; speak whatever is left. */
+  end: (fullText?: string) => void;
+};
+
+/**
+ * Speak a reply while it's still arriving: each sentence is spoken as soon as
+ * it's complete, so Jarvis starts talking after the first sentence.
+ */
+export function startSpeechStream(voiceName?: string): SpeechStream {
+  stopSpeaking();
+  let buffer = "";
+  let spokenAny = false;
+  let received = "";
+  if (!kokoroAvailable()) {
+    // The browser voice can't start mid-reply cleanly; speak it all at the end.
+    return {
+      push: (delta) => {
+        received += delta;
+      },
+      end: (fullText) => speakText(fullText ?? received, voiceName),
+    };
+  }
+  const queue = startKokoroQueue(voiceName);
+  const token = playToken;
+  const flush = (final: boolean) => {
+    for (;;) {
+      // A sentence ends at . ! or ? followed by a space (so "3.5" or "e.g." mid-word don't split).
+      const match = /[.!?]["')\]]*\s/.exec(buffer);
+      if (!match) break;
+      const cut = match.index + match[0].length;
+      const sentence = buffer.slice(0, cut);
+      // Speak the first sentence right away; batch later short ones a little.
+      if (spokenAny && sentence.trim().length < 40 && !final) {
+        const next = /[.!?]["')\]]*\s/.exec(buffer.slice(cut));
+        if (!next) break;
+        const both = cut + next.index + next[0].length;
+        queue.add(stripMarkdown(buffer.slice(0, both)));
+        buffer = buffer.slice(both);
+      } else {
+        queue.add(stripMarkdown(sentence));
+        buffer = buffer.slice(cut);
+      }
+      spokenAny = true;
+    }
+    if (final && buffer.trim()) {
+      queue.add(stripMarkdown(buffer));
+      buffer = "";
+    }
+  };
+  return {
+    push: (delta) => {
+      if (token !== playToken) return;
+      received += delta;
+      buffer += delta;
+      flush(false);
+    },
+    end: (fullText) => {
+      if (token !== playToken) return;
+      // If nothing streamed (e.g. an error path), speak the full text instead.
+      if (!received && fullText) buffer = fullText;
+      flush(true);
+      queue.close();
+    },
+  };
+}
+
+function speakWithBrowser(plain: string, voiceName?: string, cancelFirst = true): void {
   if (!browserSpeechSupported() || !plain) return;
   const synth = window.speechSynthesis;
-  synth.cancel();
+  if (cancelFirst) synth.cancel();
   const voice = voiceName ? synth.getVoices().find((v) => v.name === voiceName) : undefined;
   for (const chunk of splitIntoChunks(plain)) {
     const utterance = new SpeechSynthesisUtterance(chunk);

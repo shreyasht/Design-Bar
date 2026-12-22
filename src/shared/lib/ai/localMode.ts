@@ -37,28 +37,89 @@ async function postJson<T>(path: string, body: unknown, timeoutMs: number): Prom
 
 export type LocalChatMessage = { role: "system" | "user" | "assistant"; content: string };
 
+// Which Claude model answers: the app's "fast" model id maps to the interviewer
+// model (default Sonnet) and its "smart" id to the judge model (default Opus).
+const models = { fastId: "", smartId: "", fast: "sonnet", smart: "opus" };
+
+export function configureLocalModels(next: Partial<typeof models>): void {
+  Object.assign(models, next);
+}
+
+function claudeModelFor(model: string): string {
+  return model && model === models.smartId && models.smartId !== models.fastId ? models.smart : models.fast;
+}
+
 export async function localChat(
   model: string,
   messages: LocalChatMessage[],
-  options?: { temperature?: number; maxTokens?: number },
+  options?: { temperature?: number; maxTokens?: number; onDelta?: (text: string) => void },
 ): Promise<string> {
-  const data = await postJson<{ content: string }>(
-    "/api/chat",
-    { model, messages, ...options },
-    300_000,
-  );
-  return data.content;
+  const { onDelta, ...rest } = options ?? {};
+  const claudeModel = claudeModelFor(model);
+  if (!onDelta) {
+    const data = await postJson<{ content: string }>(
+      "/api/chat",
+      { model, claudeModel, messages, ...rest },
+      300_000,
+    );
+    return data.content;
+  }
+  // Streamed: the reply arrives in pieces, so speech can start on the first sentence.
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 300_000);
+  try {
+    const response = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ model, claudeModel, messages, ...rest, stream: true }),
+      signal: controller.signal,
+    });
+    if (!response.ok || !response.body) {
+      throw new Error(`Local AI server error ${response.status}: ${await response.text()}`);
+    }
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    let streamed = "";
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      let nl: number;
+      while ((nl = buffer.indexOf("\n")) >= 0) {
+        const line = buffer.slice(0, nl).trim();
+        buffer = buffer.slice(nl + 1);
+        if (!line) continue;
+        const msg = JSON.parse(line) as { delta?: string; done?: boolean; content?: string; error?: string };
+        if (msg.error) throw new Error(msg.error);
+        if (msg.delta) {
+          streamed += msg.delta;
+          onDelta(msg.delta);
+        }
+        if (msg.done) return msg.content ?? streamed;
+      }
+    }
+    return streamed;
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") {
+      throw new Error("The local AI server took too long to answer.");
+    }
+    throw err;
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 export type LocalSegment = { startMs: number; endMs: number; text: string };
 
-export async function localTranscribe(audioBlob: Blob): Promise<LocalSegment[]> {
+export async function localTranscribe(audioBlob: Blob, options?: { quick?: boolean }): Promise<LocalSegment[]> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 600_000);
   try {
     const response = await fetch("/api/transcribe", {
       method: "POST",
-      headers: { "Content-Type": audioBlob.type || "audio/webm" },
+      // "quick" = a short voice turn: the server uses faster decoding settings.
+      headers: { "Content-Type": audioBlob.type || "audio/webm", ...(options?.quick ? { "X-Transcribe-Mode": "turn" } : {}) },
       body: audioBlob,
       signal: controller.signal,
     });

@@ -3,7 +3,7 @@ import type { Settings } from "../../entities/settings";
 import { defaultSettings, loadSettings, saveSettings } from "../../entities/settings";
 import { configureSpeech } from "../../shared/lib/audio/speech";
 import { configureBackup } from "../../shared/lib/storage/diskBackup";
-import { LOCAL_AI } from "../../shared/lib/ai/localMode";
+import { LOCAL_AI, configureLocalModels } from "../../shared/lib/ai/localMode";
 
 type SettingsContextValue = {
   settings: Settings;
@@ -63,6 +63,11 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     configureBackup({ enabled: settings.backupEnabled ?? true, dir: settings.backupDir || "~/DesignBar" });
   }, [settings.backupEnabled, settings.backupDir]);
+
+  // Local mode: the app's fast model is the interviewer, its smart model the judge.
+  useEffect(() => {
+    if (LOCAL_AI) configureLocalModels({ fastId: settings.fastModel, smartId: settings.smartModel });
+  }, [settings.fastModel, settings.smartModel]);
 
   const value = useMemo(() => ({ settings, updateSettings }), [settings, updateSettings]);
 

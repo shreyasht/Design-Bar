@@ -200,6 +200,7 @@ export async function transcribeAudio(
   apiKey: string,
   model: string,
   audioBlob: Blob,
+  options?: { quick?: boolean },
 ): Promise<TranscriptionSegment[]> {
   if (audioBlob.size < 1024) {
     return [];
@@ -207,7 +208,7 @@ export async function transcribeAudio(
 
   if (LOCAL_AI) {
     // Local mode: Whisper on this computer transcribes instead of Gemini.
-    return localTranscribe(audioBlob);
+    return localTranscribe(audioBlob, options);
   }
 
   try {

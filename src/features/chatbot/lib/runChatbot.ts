@@ -15,12 +15,14 @@ export async function askChatbot(
   timing?: InterviewTiming,
   levelLabel?: string,
   interviewerName?: string,
+  onDelta?: (text: string) => void,
 ): Promise<string> {
   const systemPrompt = buildChatbotSystemPrompt(interviewQuestion, timing, levelLabel, interviewerName);
   const messages = buildChatbotMessages(systemPrompt, history, question);
   return chatCompletion(apiKey, model, messages, {
     temperature: 0.6,
     maxTokens: 250,
+    onDelta,
   });
 }
 

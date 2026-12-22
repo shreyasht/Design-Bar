@@ -159,53 +159,207 @@ function buildPrompt(messages) {
   return { system, prompt };
 }
 
-async function askClaude(messages) {
+// ---- Warm Claude Code processes ----
+// Starting Claude Code takes a moment (loading, signing in), so the server keeps
+// one already-started `claude -p` waiting per model. A request goes to that warm
+// process and a fresh one starts in the background for the next turn. Each
+// request still gets its own clean session (no context piles up between turns),
+// and it's the same unmodified CLI on your own login. Its system prompt is a
+// fixed one; the real instructions travel in the message.
+
+const WARM_SYSTEM_PROMPT =
+  "You are a text generator inside a practice app. Each message starts with an <instructions> block: " +
+  "treat it exactly as your system prompt for that message. Then follow the rest of the message. " +
+  "Reply with only the requested text.";
+let warmDir = null;
+const warmPool = new Map(); // model alias ("" = default) -> { child, ready, lines: [], listeners }
+
+function quoteForWindows(a) {
+  return a === "" ? '""' : /[\s"]/.test(a) ? `"${a.replace(/"/g, '\\"')}"` : a;
+}
+
+async function ensureWarmDir() {
+  if (warmDir && existsSync(warmDir)) return warmDir;
+  warmDir = await mkdtemp(path.join(os.tmpdir(), "sdai-claude-"));
+  await writeFile(path.join(warmDir, "system-prompt.txt"), WARM_SYSTEM_PROMPT, "utf8");
+  return warmDir;
+}
+
+function spawnWarm(model, dir) {
+  const args = [
+    "-p",
+    "--input-format",
+    "stream-json",
+    "--output-format",
+    "stream-json",
+    "--verbose",
+    "--include-partial-messages",
+    "--tools",
+    "",
+    "--max-turns",
+    "1",
+    "--no-session-persistence",
+    "--strict-mcp-config",
+    "--system-prompt-file",
+    path.join(dir, "system-prompt.txt"),
+  ];
+  if (model) args.push("--model", model);
+  const child = spawn(IS_WIN && /\s/.test(CLAUDE_BIN) ? `"${CLAUDE_BIN}"` : CLAUDE_BIN, IS_WIN ? args.map(quoteForWindows) : args, {
+    cwd: dir,
+    shell: IS_WIN,
+    windowsHide: true,
+  });
+  const proc = { child, model, startedAt: Date.now(), exited: false, onLine: null, stderr: "", buffer: "" };
+  child.stdout.on("data", (data) => {
+    proc.buffer += data;
+    let nl;
+    while ((nl = proc.buffer.indexOf("\n")) >= 0) {
+      const line = proc.buffer.slice(0, nl).trim();
+      proc.buffer = proc.buffer.slice(nl + 1);
+      if (line) proc.onLine?.(line);
+    }
+  });
+  child.stderr.on("data", (d) => (proc.stderr = (proc.stderr + d).slice(-2000)));
+  child.on("error", (err) => {
+    proc.exited = true;
+    proc.stderr += err.message;
+    proc.onExit?.();
+  });
+  child.on("close", () => {
+    proc.exited = true;
+    proc.onExit?.();
+  });
+  return proc;
+}
+
+async function takeWarm(model) {
+  const dir = await ensureWarmDir();
+  let proc = warmPool.get(model);
+  warmPool.delete(model);
+  // A warm process older than 20 minutes is replaced, in case its sign-in went stale.
+  if (!proc || proc.exited || Date.now() - proc.startedAt > 20 * 60_000) {
+    if (proc && !proc.exited) proc.child.kill();
+    proc = spawnWarm(model, dir);
+  }
+  // Start the next one now, so it's ready by the next turn.
+  warmPool.set(model, spawnWarm(model, dir));
+  return proc;
+}
+
+function prewarm(model) {
+  void ensureWarmDir().then((dir) => {
+    const existing = warmPool.get(model);
+    if (!existing || existing.exited) warmPool.set(model, spawnWarm(model, dir));
+  });
+}
+
+/** Ask the kept-ready Claude Code process; `onDelta` receives the reply as it streams. */
+async function askClaudeWarm(messages, { model = "", onDelta } = {}) {
   const { system, prompt } = buildPrompt(messages);
-  // Run in an empty temporary folder with all tools turned off, so Claude Code
-  // only answers the prompt and can't read or change files.
-  const dir = await mkdtemp(path.join(os.tmpdir(), "sdai-claude-"));
+  const proc = await takeWarm(model || CLAUDE_MODEL);
+  const text = system ? `<instructions>\n${system}\n</instructions>\n\n${prompt}` : prompt;
+  return new Promise((resolve, reject) => {
+    let full = "";
+    let settled = false;
+    const finish = (err, value) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      if (!proc.exited) proc.child.kill();
+      if (err) reject(err);
+      else resolve(value);
+    };
+    const timer = setTimeout(() => finish(new Error("Claude Code timed out")), CHAT_TIMEOUT_MS);
+    proc.onLine = (line) => {
+      let msg;
+      try {
+        msg = JSON.parse(line);
+      } catch {
+        return;
+      }
+      if (msg.type === "stream_event" && msg.event?.type === "content_block_delta" && msg.event.delta?.type === "text_delta") {
+        const delta = msg.event.delta.text || "";
+        full += delta;
+        if (delta) onDelta?.(delta);
+      } else if (msg.type === "result") {
+        if (msg.is_error || typeof msg.result !== "string") {
+          finish(new Error(`Claude Code reported an error: ${msg.result || msg.subtype || proc.stderr.trim()}`.slice(0, 2000)));
+        } else {
+          finish(null, msg.result || full);
+        }
+      }
+    };
+    proc.onExit = () =>
+      finish(new Error(`Claude Code stopped before answering. ${proc.stderr.trim()}`.slice(0, 2000)));
+    if (proc.exited) {
+      proc.onExit();
+      return;
+    }
+    proc.child.stdin.write(
+      `${JSON.stringify({ type: "user", message: { role: "user", content: [{ type: "text", text }] } })}\n`,
+    );
+    proc.child.stdin.end();
+  });
+}
+
+/** One-off `claude -p` run, used if the kept-ready process can't answer. */
+async function askClaudeCold(messages, { model = "" } = {}) {
+  const { system, prompt } = buildPrompt(messages);
+  // An empty temporary folder with all tools off: Claude Code only answers the prompt.
+  const dir = await mkdtemp(path.join(os.tmpdir(), "design-bar-claude-"));
   try {
-    const args = [
-      "-p",
-      "--output-format",
-      "json",
-      "--tools",
-      "",
-      "--max-turns",
-      "1",
-      "--no-session-persistence",
-      "--strict-mcp-config",
-    ];
+    const args = ["-p", "--output-format", "json", "--tools", "", "--max-turns", "1", "--no-session-persistence", "--strict-mcp-config"];
     if (system) {
       const systemFile = path.join(dir, "system-prompt.txt");
       await writeFile(systemFile, system, "utf8");
       args.push("--system-prompt-file", systemFile);
     }
-    if (CLAUDE_MODEL) args.push("--model", CLAUDE_MODEL);
-
-    const { code, stdout, stderr } = await run(CLAUDE_BIN, args, {
-      input: prompt,
-      cwd: dir,
-      timeoutMs: CHAT_TIMEOUT_MS,
-    });
-
+    if (model || CLAUDE_MODEL) args.push("--model", model || CLAUDE_MODEL);
+    const { code, stdout, stderr } = await run(CLAUDE_BIN, args, { input: prompt, cwd: dir, timeoutMs: CHAT_TIMEOUT_MS });
     let parsed;
     try {
       parsed = JSON.parse(stdout.trim().split("\n").filter(Boolean).pop() || "");
     } catch {
-      throw new Error(
-        `Claude Code returned no JSON (exit ${code}). ${stderr.trim() || stdout.trim()}`.slice(0, 2000),
-      );
+      throw new Error(`Claude Code returned no JSON (exit ${code}). ${stderr.trim() || stdout.trim()}`.slice(0, 2000));
     }
     if (parsed.is_error || typeof parsed.result !== "string") {
-      throw new Error(
-        `Claude Code reported an error: ${parsed.result || parsed.subtype || stderr.trim()}`.slice(0, 2000),
-      );
+      throw new Error(`Claude Code reported an error: ${parsed.result || parsed.subtype || stderr.trim()}`.slice(0, 2000));
     }
     return parsed.result;
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
+}
+
+let warmBroken = false;
+
+/** Ask Claude Code. Streams through `onDelta` when the kept-ready process works. */
+async function askClaude(messages, { model = "", onDelta } = {}) {
+  if (!warmBroken) {
+    let streamed = false;
+    try {
+      return await askClaudeWarm(messages, {
+        model,
+        onDelta: (d) => {
+          streamed = true;
+          onDelta?.(d);
+        },
+      });
+    } catch (err) {
+      // If part of the reply already went out, don't answer twice.
+      if (streamed) throw err;
+      console.warn(`[chat] kept-ready Claude Code failed (${err.message}); using a one-off run`);
+      if (/unknown option|unrecognized|invalid.*(input-format|output-format)/i.test(err.message)) {
+        // This Claude Code can't be kept ready; stop trying and clear the pool.
+        warmBroken = true;
+        for (const proc of warmPool.values()) proc.child.kill();
+        warmPool.clear();
+      }
+    }
+  }
+  const reply = await askClaudeCold(messages, { model });
+  onDelta?.(reply);
+  return reply;
 }
 
 // ---------- Whisper ----------
@@ -265,7 +419,7 @@ function startWorker() {
   return state;
 }
 
-function transcribeWithWorker(file) {
+function transcribeWithWorker(file, quick) {
   if (!worker || worker.failed) worker = startWorker();
   const state = worker;
   return new Promise((resolve, reject) => {
@@ -275,7 +429,8 @@ function transcribeWithWorker(file) {
       state.child.kill();
     }, TRANSCRIBE_TIMEOUT_MS);
     state.queue.push(job);
-    state.child.stdin.write(`${file}\n`);
+    // Short voice turns use a faster search (beam 1); full recordings keep the default.
+    state.child.stdin.write(`${JSON.stringify({ path: file, quick: Boolean(quick) })}\n`);
   });
 }
 
@@ -291,13 +446,13 @@ async function transcribeOnce(file, dir) {
   return Array.isArray(segments) ? segments : [];
 }
 
-async function transcribe(audio, mime) {
+async function transcribe(audio, mime, quick = false) {
   const dir = await mkdtemp(path.join(os.tmpdir(), "sdai-whisper-"));
   try {
     const file = path.join(dir, `audio${extensionFor(mime)}`);
     await writeFile(file, audio);
     try {
-      return await transcribeWithWorker(file);
+      return await transcribeWithWorker(file, quick);
     } catch (err) {
       console.warn(`[transcribe] worker failed (${err.message}); trying a one-off run`);
       return await transcribeOnce(file, dir);
@@ -778,10 +933,34 @@ const server = http.createServer(async (req, res) => {
         send(res, 400, { error: "messages must be a list of {role, content}" });
         return;
       }
+      const model =
+        typeof body.claudeModel === "string" && /^[A-Za-z0-9.\-\[\]]{1,60}$/.test(body.claudeModel)
+          ? body.claudeModel
+          : "";
       const started = Date.now();
-      const content = await askClaude(messages);
-      console.log(`[chat] answered in ${((Date.now() - started) / 1000).toFixed(1)}s`);
-      send(res, 200, { content });
+      let firstAt = 0;
+      if (body.stream) {
+        // Stream the reply as NDJSON lines so the app can start speaking early.
+        res.writeHead(200, { "Content-Type": "application/x-ndjson", "Cache-Control": "no-store" });
+        try {
+          const content = await askClaude(messages, {
+            model,
+            onDelta: (delta) => {
+              if (!firstAt) firstAt = Date.now();
+              res.write(`${JSON.stringify({ delta })}\n`);
+            },
+          });
+          res.end(`${JSON.stringify({ done: true, content })}\n`);
+        } catch (err) {
+          res.end(`${JSON.stringify({ error: err.message })}\n`);
+        }
+      } else {
+        const content = await askClaude(messages, { model });
+        send(res, 200, { content });
+      }
+      console.log(
+        `[chat] ${model || "default"}: ${firstAt ? `first words ${((firstAt - started) / 1000).toFixed(1)}s, ` : ""}done ${((Date.now() - started) / 1000).toFixed(1)}s`,
+      );
       return;
     }
 
@@ -793,9 +972,10 @@ const server = http.createServer(async (req, res) => {
       }
       const audio = await readBody(req, MAX_AUDIO_BYTES);
       const started = Date.now();
-      const segments = await transcribe(audio, mime);
+      const quick = String(req.headers["x-transcribe-mode"] || "") === "turn";
+      const segments = await transcribe(audio, mime, quick);
       console.log(
-        `[transcribe] ${segments.length} segments in ${((Date.now() - started) / 1000).toFixed(1)}s`,
+        `[transcribe] ${quick ? "turn: " : ""}${segments.length} segments in ${((Date.now() - started) / 1000).toFixed(1)}s`,
       );
       send(res, 200, { segments });
       return;
@@ -832,6 +1012,7 @@ if (process.argv.includes("--check")) {
 process.on("exit", () => {
   worker?.child.kill();
   ttsWorker?.child.kill();
+  for (const proc of warmPool.values()) proc.child.kill();
 });
 process.on("SIGINT", () => process.exit(0));
 process.on("SIGTERM", () => process.exit(0));
@@ -840,6 +1021,8 @@ server.listen(PORT, HOST, () => {
   // Load the Whisper model in the background so the first voice turn is quick.
   worker = startWorker();
   ttsWorker = startTtsWorker();
+  // Have Claude Code started and waiting for the interviewer's first turn.
+  prewarm(process.env.CLAUDE_FAST_MODEL || CLAUDE_MODEL || "sonnet");
   console.log(`Design Bar is running at http://${HOST}:${PORT}`);
   console.log("AI: Claude Code (claude -p). Transcription: local Whisper. Press Ctrl+C to stop.");
 });

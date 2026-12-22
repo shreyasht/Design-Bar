@@ -374,12 +374,12 @@ export function SettingsDialog({
                 const seconds = Number(e.target.value);
                 patch(
                   "conversationSilenceMs",
-                  Number.isFinite(seconds) && seconds > 0 ? Math.round(Math.min(4, Math.max(0.5, seconds)) * 1000) : 1200,
+                  Number.isFinite(seconds) && seconds > 0 ? Math.round(Math.min(4, Math.max(0.5, seconds)) * 1000) : 800,
                 );
               }}
             />
             <span className="settings-field-hint">
-              In hands-free mode (headphones button in the chat), your words are sent after you&apos;ve been quiet this long.
+              In hands-free mode (headphones button in the chat), your words are sent after you&apos;ve been quiet this long. Shorter feels snappier; raise it if Jarvis jumps in while you&apos;re still thinking.
             </span>
           </label>
           <div className="settings-toggles">

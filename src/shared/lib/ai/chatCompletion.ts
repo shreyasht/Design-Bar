@@ -39,7 +39,7 @@ export async function chatCompletion(
   apiKey: string,
   model: string,
   messages: ChatMessage[],
-  options?: { temperature?: number; maxTokens?: number },
+  options?: { temperature?: number; maxTokens?: number; onDelta?: (text: string) => void },
 ): Promise<string> {
   if (LOCAL_AI) {
     // Local mode: Claude Code on this computer answers instead of OpenRouter.

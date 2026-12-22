@@ -5,7 +5,7 @@ import { askChatbot, type InterviewTiming } from "../../features/chatbot";
 import { loadChatDraft, saveChatDraft } from "../../shared/lib/storage/sessionDrafts";
 import { VoiceInput } from "../../features/chatbot";
 import type { Settings } from "../../features/settings";
-import { isSpeaking, speakText, stopSpeaking } from "../../shared/lib/audio/speech";
+import { isAudiblySpeaking, isSpeaking, speakText, startSpeechStream, stopSpeaking, type SpeechStream } from "../../shared/lib/audio/speech";
 import { ConversationListener } from "../../shared/lib/audio/ConversationListener";
 import { transcribeAudio } from "../../shared/lib/gemini";
 import type { ConversationPhase } from "../../entities/chatbot";
@@ -113,6 +113,8 @@ export function useChatbotProcess(options: ChatbotProcessOptions) {
 
       onRecordCustomEvent?.("candidate_question", `[${source}] ${question}`);
 
+      // Speak the reply as it streams in, starting after the first sentence.
+      const stream: SpeechStream | null = settings.speakReplies ? startSpeechStream(settings.replyVoice) : null;
       try {
         const response = await askChatbot(
           settings.openRouterApiKey,
@@ -123,6 +125,7 @@ export function useChatbotProcess(options: ChatbotProcessOptions) {
           getTiming?.(),
           targetLevelLabels[normalizeTargetLevel(settings.targetLevel)],
           settings.interviewerName || "Jarvis",
+          stream ? (delta) => stream.push(delta) : undefined,
         );
 
         const assistantMsg: ChatbotMessage = {
@@ -141,10 +144,9 @@ export function useChatbotProcess(options: ChatbotProcessOptions) {
 
         onRecordCustomEvent?.("interviewer_response", response);
 
-        if (settings.speakReplies) {
-          speakText(response, settings.replyVoice);
-        }
+        stream?.end(response);
       } catch (e) {
+        if (stream) stopSpeaking();
         updateChatbotState((prev) => ({
           ...prev,
           isThinking: false,
@@ -259,7 +261,7 @@ export function useChatbotProcess(options: ChatbotProcessOptions) {
       await voiceInputRef.current.stopAndTranscribe().catch(() => "");
     }
     const listener = new ConversationListener({
-      silenceMs: settingsRef.current.conversationSilenceMs || 1200,
+      silenceMs: settingsRef.current.conversationSilenceMs || 800,
       isBlocked: () => {
         const state = chatbotStateRef.current;
         return Boolean(state.conversationMuted) || transcribingRef.current || state.isThinking || isSpeaking();
@@ -270,7 +272,7 @@ export function useChatbotProcess(options: ChatbotProcessOptions) {
       onUtterance: (wav) => {
         transcribingRef.current = true;
         const s = settingsRef.current;
-        void transcribeAudio(s.geminiApiKey, s.audioModel, wav)
+        void transcribeAudio(s.geminiApiKey, s.audioModel, wav, { quick: true })
           .then(async (segments) => {
             const text = segments.map((seg) => seg.text).join(" ").trim();
             transcribingRef.current = false;
@@ -328,6 +330,7 @@ export function useChatbotProcess(options: ChatbotProcessOptions) {
       let phase: ConversationPhase;
       if (state.conversationMuted) phase = "muted";
       else if (transcribingRef.current) phase = "transcribing";
+      else if (isAudiblySpeaking()) phase = "speaking";
       else if (state.isThinking) phase = "thinking";
       else if (isSpeaking()) phase = "speaking";
       else if (listenerRef.current?.hearingSpeech) phase = "hearing";

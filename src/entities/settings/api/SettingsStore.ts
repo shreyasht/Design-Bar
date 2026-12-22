@@ -26,7 +26,10 @@ function withoutLocalKeys(settings: Settings): Settings {
 // The first Kokoro default (af_heart) was replaced by Jarvis's British voice;
 // move settings saved with the old default over once.
 function withJarvisVoice(settings: Settings): Settings {
-  return settings.kokoroVoice === "af_heart" ? { ...settings, kokoroVoice: "bm_george" } : settings;
+  let next = settings.kokoroVoice === "af_heart" ? { ...settings, kokoroVoice: "bm_george" } : settings;
+  // The hands-free pause used to default to 1.2 s; the new default is 0.8 s.
+  if (next.conversationSilenceMs === 1200) next = { ...next, conversationSilenceMs: 800 };
+  return next;
 }
 
 export async function loadSettings(): Promise<Settings> {

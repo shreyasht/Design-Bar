@@ -119,6 +119,10 @@ that key (and bill it) instead of your plan: unset it if you want plan usage.
 
 ### 4. Install Whisper (faster-whisper) and Kokoro (kokoro-onnx)
 
+**The easy way:** run `npm run setup`. It does this whole step (and checks steps 1 and 3), downloads
+both models with progress, and tells you in plain words how to fix anything that's missing. The manual
+steps below do the same thing.
+
 Use a virtual environment named `.venv-whisper` in the repo folder; the server finds it
 automatically, so nothing else needs setting. Kokoro needs Python 3.10 to 3.13.
 

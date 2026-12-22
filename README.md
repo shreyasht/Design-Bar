@@ -10,6 +10,9 @@
 
 ---
 
+<!-- Demo: replace docs/media/demo.gif with a short screen recording (see docs/RECORDING_A_DEMO.md). -->
+<p align="center"><em>A short demo GIF goes here: see <a href="docs/RECORDING_A_DEMO.md">how to record one</a>.</em></p>
+
 Design Bar runs on your own computer, in your browser. You draw on an
 [Excalidraw](https://excalidraw.com) canvas and talk through your design; **Jarvis**, the interviewer,
 listens, answers clarifying questions, pushes back on your choices, drops a curveball halfway through
@@ -38,6 +41,10 @@ plus **Whisper** for transcription and **Kokoro** for a natural voice, both runn
   that matter at senior levels (reliability and operations, cost and security, leading through
   ambiguity, delivery and org judgment or technical strategy, pacing, handling the curveball), and a
   hire verdict.
+- **Classic questions or fresh ones.** Start in one click on a well-known question (URL shortener, rate
+  limiter, chat app, news feed, ride hailing, payments and more), or have a new one written for you.
+- **Your choice of AI.** Claude Code by default, or Pi, or any command-line AI tool, with separate
+  models for the interviewer and the judge.
 - **A home dashboard.** Every interview, named after its question, with status, score, verdict and a
   scores-over-time chart.
 - **Nothing gets lost.** Sessions save continuously: after a refresh or crash you can resume where you
@@ -47,11 +54,9 @@ plus **Whisper** for transcription and **Kokoro** for a natural voice, both runn
 
 ## Requirements
 
-- A **Claude subscription** and **Claude Code** installed and signed in (`claude` in a terminal).
-  Design Bar only runs the unmodified `claude` program for you; it never reads, copies or stores your
-  Claude login or tokens. Use it with your own plan, for your own practice. Usage counts against your
-  plan's normal limits.
-- Node.js 20+, Python 3.10 to 3.13, and Git.
+- An AI command-line tool you're signed in to with your own account. **Claude Code** is the default
+  (a Claude subscription, `claude` signed in); **Pi** and other tools work too (see below).
+- Node.js 20+, Python 3.10 to 3.13, and Git. macOS and Linux are tested most; Windows works.
 - A microphone (Chrome, Edge or Firefox).
 
 ## Get started
@@ -59,27 +64,51 @@ plus **Whisper** for transcription and **Kokoro** for a natural voice, both runn
 ```bash
 git clone <this repository's URL> design-bar
 cd design-bar
-npm ci
-
-python3 -m venv .venv-whisper
-.venv-whisper/bin/pip install --upgrade pip faster-whisper kokoro-onnx "av==16.0.1"
-
-npm run local:check   # checks Claude Code, Whisper and Kokoro (downloads the voice model once, ~355 MB)
-npm run local         # builds the app and opens the server at http://127.0.0.1:5180
+npm run setup   # installs everything, downloads the Whisper and Kokoro models, checks your AI tool
+npm run local   # builds the app and starts it at http://127.0.0.1:5180
 ```
 
-Full instructions (Windows too, options, troubleshooting) are in **[LOCAL_SETUP.md](LOCAL_SETUP.md)**.
-Everything listens on `127.0.0.1` only.
+`npm run setup` needs no admin rights: everything goes into this folder and your user cache. If
+something's missing it tells you what and how to fix it, and you can run it again any time. Full
+instructions, options and troubleshooting are in **[LOCAL_SETUP.md](LOCAL_SETUP.md)**.
+
+## Privacy and usage
+
+- **Your audio and transcripts stay on your computer.** Your voice is transcribed by Whisper on your
+  machine, Jarvis's voice is made by Kokoro on your machine, and your canvases, recordings, chats and
+  scores are kept in your browser's storage and in `~/DesignBar`. Design Bar has no server of its own,
+  no account and no analytics.
+- **Only prompts go out, through your own AI tool.** The interviewer, question generator and judge send
+  text prompts to the tool you chose (Claude Code by default), which sends them to its provider under
+  your account. Those prompts hold the interviewer's instructions, the question, what you said (as
+  text), the chat so far and, for the judge, a summary of your drawing and the session's timing. Audio
+  is never sent.
+- **You run it on your own plan, under that tool's terms.** Design Bar only starts the tool's normal
+  command; it never reads, copies or stores your login or tokens, and usage counts against your plan's
+  limits. It's meant for your own practice on your own computer: don't host it for others.
+- **Optional scorecards go only where you point them.** If you turn them on, a Markdown scorecard is
+  committed and pushed, with your own git, to the repo you chose. Nothing else is pushed anywhere.
+- **What else the page loads.** The first setup downloads packages (npm, pip) and the Whisper and Kokoro
+  models. In use, the page loads its fonts from Google Fonts and Excalidraw's drawing fonts from a public
+  CDN; those requests carry no interview content.
+- The separate web build (`npm run build:web`) is different: it sends prompts to OpenRouter and audio to
+  Google Gemini with your own keys. Local mode, described above, is the default.
 
 ## How it works
 
-| Part | Where it runs |
-|---|---|
-| Canvas, recorder, dashboard | Your browser (React + Excalidraw); data in the browser's storage |
-| Interviewer, question generator, judge | `claude -p` (Claude Code, your plan), started by a small local server (`server/local-ai-server.mjs`) |
-| Transcription | Whisper on your computer (`faster-whisper`) |
-| Voice | Kokoro on your computer (`kokoro-onnx`), or the browser's voice as a fallback |
-| Backups | Plain files in `~/DesignBar` |
+```mermaid
+flowchart LR
+  B["Browser: canvas, Jarvis voice pill,<br/>dashboard, IndexedDB"] -- localhost --> S["Local bridge<br/>127.0.0.1 only"]
+  S --> A["AI tool: Claude Code,<br/>Pi or custom command"]
+  S --> W["Whisper (speech to text)"]
+  S --> K["Kokoro (Jarvis's voice)"]
+  S --> D[("~/DesignBar backup")]
+  S -. optional .-> R[("Your notes repo")]
+  A -. prompts only .-> P(("AI provider"))
+```
+
+The full picture, one interview turn step by step, a code map and the bridge's safety rails are in
+**[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
 
 The app can still be built as a plain website that calls OpenRouter and Gemini with your own keys
 (`npm run build:web`, see [docs/API_SETUP.md](docs/API_SETUP.md)), or as the original Electron desktop app
@@ -154,11 +183,16 @@ voice, hands-free pause, backup folder and scorecard repo. To keep personal defa
 
 ```bash
 npm run dev:local     # Vite with hot reload; run `npm run local:server` alongside it
+npm test              # app and bridge tests (no models or network needed)
+npm run coverage      # the same, with a coverage report in coverage/
+npm run test:python   # tests for the Whisper and Kokoro helpers
 npm run build:web     # plain web build
 npm run build         # Electron build
 ```
 
-See [CLAUDE.md](CLAUDE.md) for the code layout and conventions.
+Every push runs the tests with coverage, CodeQL, a dependency audit (npm and pip) and a secret scan on
+GitHub Actions. Contributions are welcome: see **[CONTRIBUTING.md](CONTRIBUTING.md)**, the
+[code of conduct](CODE_OF_CONDUCT.md) and [how to report a security issue](SECURITY.md).
 
 ## License
 

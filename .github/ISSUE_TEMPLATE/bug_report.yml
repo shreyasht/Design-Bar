@@ -1,0 +1,58 @@
+name: Bug report
+description: Something doesn't work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Please check the logs below for anything private (names, file paths, questions or answers) before you post.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Start with `npm run local`
+        2. Pick "URL Shortener" on the home page
+        3. ...
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options: [macOS (Apple Silicon), macOS (Intel), Linux, Windows, Other]
+    validations:
+      required: true
+  - type: dropdown
+    id: backend
+    attributes:
+      label: AI tool
+      options: [Claude Code, Pi, Custom command, Web build (OpenRouter/Gemini)]
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and version
+      placeholder: Chrome 131
+  - type: textarea
+    id: setup
+    attributes:
+      label: Output of `npm run setup` or `npm run local:check`
+      render: text
+  - type: textarea
+    id: logs
+    attributes:
+      label: Bridge, Whisper or Kokoro logs
+      description: The terminal output from `npm run local` around the problem (lines like `[chat]`, `[transcribe]`, `[voice]`, `[error]`), and any red errors from the browser console.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Design Bar version or commit
+      description: Output of `git rev-parse --short HEAD`

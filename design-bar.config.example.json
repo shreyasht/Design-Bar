@@ -1,4 +1,9 @@
 {
+  "ai": {
+    "backend": "claude",
+    "interviewerModel": "sonnet",
+    "judgeModel": "opus"
+  },
   "settings": {
     "appName": "My Design Bar",
     "feedbackEnabled": true,

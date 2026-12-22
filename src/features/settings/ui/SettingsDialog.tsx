@@ -13,7 +13,7 @@ import {
 import { Input } from "../../../shared/components/ui/input";
 import type { Settings, SettingsValidationError } from "../model/types";
 import { validateSettings } from "../model/types";
-import { LOCAL_AI } from "../../../shared/lib/ai/localMode";
+import { LOCAL_AI, fetchLocalAiInfo, type LocalAiInfo } from "../../../shared/lib/ai/localMode";
 import {
   normalizeTargetLevel,
   targetLevelLabels,
@@ -55,6 +55,11 @@ export function SettingsDialog({
   const voices = useSpeechVoices();
   const kokoroVoices = useKokoroVoices();
   const [errors, setErrors] = useState<SettingsValidationError[]>([]);
+  // Local mode: which AI tool the server runs, and its default models.
+  const [aiInfo, setAiInfo] = useState<LocalAiInfo | null>(null);
+  useEffect(() => {
+    if (LOCAL_AI && open) void fetchLocalAiInfo().then(setAiInfo);
+  }, [open]);
 
   useEffect(() => {
     if (open) {
@@ -274,36 +279,70 @@ export function SettingsDialog({
           </section>
         ) : null}
 
+        {LOCAL_AI ? (
+          <section className="settings-section">
+            <div className="settings-section-heading">
+              <Cpu size={14} />
+              <span>AI models</span>
+            </div>
+            <p className="settings-field-hint">
+              AI tool: <strong>{aiInfo?.label ?? "Claude Code"}</strong>. To switch to Pi or your own command, set
+              &quot;ai&quot; in design-bar.config.json (see the README). Leave a model empty to use the tool&apos;s default.
+            </p>
+            <label className="settings-field">
+              Interviewer model
+              <Input
+                value={form.localInterviewerModel}
+                placeholder={aiInfo?.models.interviewer || (aiInfo ? "the tool's default" : "sonnet")}
+                onChange={(e) => patch("localInterviewerModel", e.target.value)}
+              />
+              <span className="settings-field-hint">Talks with you and writes questions. A fast model keeps replies quick.</span>
+            </label>
+            <label className="settings-field">
+              Judge model
+              <Input
+                value={form.localJudgeModel}
+                placeholder={aiInfo?.models.judge || (aiInfo ? "the tool's default" : "opus")}
+                onChange={(e) => patch("localJudgeModel", e.target.value)}
+              />
+              <span className="settings-field-hint">
+                Scores the session at the end. For Claude Code: sonnet, opus, haiku or a full model name. For Pi, any model
+                Pi knows, like provider/model.
+              </span>
+            </label>
+          </section>
+        ) : (
         <section className="settings-section">
-          <div className="settings-section-heading">
-            <Cpu size={14} />
-            <span>Models</span>
-          </div>
-          <div className="settings-field">
-            Audio transcription model
-            <Input
-              value={form.audioModel}
-              onChange={(e) => patch("audioModel", e.target.value)}
-            />
-            <span className="settings-field-hint">Gemini model for audio → text</span>
-          </div>
-          <label className="settings-field">
-            Smart model (reasoning)
-            <Input
-              value={form.smartModel}
-              onChange={(e) => patch("smartModel", e.target.value)}
-            />
-            <span className="settings-field-hint">Used for judge evaluation</span>
-          </label>
-          <label className="settings-field">
-            Fast model (quick tasks)
-            <Input
-              value={form.fastModel}
-              onChange={(e) => patch("fastModel", e.target.value)}
-            />
-            <span className="settings-field-hint">Used for question gen and chatbot</span>
-          </label>
-        </section>
+            <div className="settings-section-heading">
+              <Cpu size={14} />
+              <span>Models</span>
+            </div>
+            <div className="settings-field">
+              Audio transcription model
+              <Input
+                value={form.audioModel}
+                onChange={(e) => patch("audioModel", e.target.value)}
+              />
+              <span className="settings-field-hint">Gemini model for audio → text</span>
+            </div>
+            <label className="settings-field">
+              Smart model (reasoning)
+              <Input
+                value={form.smartModel}
+                onChange={(e) => patch("smartModel", e.target.value)}
+              />
+              <span className="settings-field-hint">Used for judge evaluation</span>
+            </label>
+            <label className="settings-field">
+              Fast model (quick tasks)
+              <Input
+                value={form.fastModel}
+                onChange={(e) => patch("fastModel", e.target.value)}
+              />
+              <span className="settings-field-hint">Used for question gen and chatbot</span>
+            </label>
+          </section>
+        )}
 
         <section className="settings-section">
           <div className="settings-section-heading">

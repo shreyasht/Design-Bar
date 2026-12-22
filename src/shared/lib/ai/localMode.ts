@@ -37,16 +37,30 @@ async function postJson<T>(path: string, body: unknown, timeoutMs: number): Prom
 
 export type LocalChatMessage = { role: "system" | "user" | "assistant"; content: string };
 
-// Which Claude model answers: the app's "fast" model id maps to the interviewer
-// model (default Sonnet) and its "smart" id to the judge model (default Opus).
-const models = { fastId: "", smartId: "", fast: "sonnet", smart: "opus" };
+// Which model answers: the app's "fast" model id is the interviewer role and its
+// "smart" id the judge role. An empty model lets the server use the AI tool's
+// default for that role (Sonnet and Opus for Claude Code).
+const models = { fastId: "", smartId: "", interviewer: "", judge: "" };
 
 export function configureLocalModels(next: Partial<typeof models>): void {
   Object.assign(models, next);
 }
 
-function claudeModelFor(model: string): string {
-  return model && model === models.smartId && models.smartId !== models.fastId ? models.smart : models.fast;
+function routeFor(model: string): { role: "interviewer" | "judge"; aiModel: string } {
+  const judge = Boolean(model) && model === models.smartId && models.smartId !== models.fastId;
+  return judge ? { role: "judge", aiModel: models.judge } : { role: "interviewer", aiModel: models.interviewer };
+}
+
+export type LocalAiInfo = { backend: string; label: string; models: { interviewer: string; judge: string } };
+
+/** Which AI tool the local server uses and its default models. */
+export async function fetchLocalAiInfo(): Promise<LocalAiInfo | null> {
+  try {
+    const response = await fetch("/api/ai");
+    return response.ok ? ((await response.json()) as LocalAiInfo) : null;
+  } catch {
+    return null;
+  }
 }
 
 export async function localChat(
@@ -55,11 +69,11 @@ export async function localChat(
   options?: { temperature?: number; maxTokens?: number; onDelta?: (text: string) => void },
 ): Promise<string> {
   const { onDelta, ...rest } = options ?? {};
-  const claudeModel = claudeModelFor(model);
+  const route = routeFor(model);
   if (!onDelta) {
     const data = await postJson<{ content: string }>(
       "/api/chat",
-      { model, claudeModel, messages, ...rest },
+      { model, ...route, messages, ...rest },
       300_000,
     );
     return data.content;
@@ -71,7 +85,7 @@ export async function localChat(
     const response = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ model, claudeModel, messages, ...rest, stream: true }),
+      body: JSON.stringify({ model, ...route, messages, ...rest, stream: true }),
       signal: controller.signal,
     });
     if (!response.ok || !response.body) {

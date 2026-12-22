@@ -85,6 +85,65 @@ The app can still be built as a plain website that calls OpenRouter and Gemini w
 (`npm run build:web`, see [docs/API_SETUP.md](docs/API_SETUP.md)), or as the original Electron desktop app
 (`npm run build`).
 
+## Choose your AI tool and models
+
+Claude Code is the default. You can switch to **[Pi](https://github.com/badlogic/pi-mono)** or any other
+command-line AI tool, and pick the models for the interviewer and the judge. The tool and its command
+are set only in `design-bar.config.json` on your computer (never from the browser), so a web page can't
+make the server run anything.
+
+**Models.** In Settings → AI models, set the **Interviewer model** (talks with you and writes questions;
+a fast model keeps replies quick) and the **Judge model** (scores the session). Leave them empty for the
+tool's default: Sonnet and Opus for Claude Code. If your plan doesn't include a model, put one it does,
+like `haiku`. You can also set defaults in the config file:
+
+```json
+{ "ai": { "interviewerModel": "sonnet", "judgeModel": "opus" } }
+```
+
+**Pi.** Install and sign in to Pi, then:
+
+```json
+{ "ai": { "backend": "pi", "interviewerModel": "anthropic/claude-sonnet-4-5", "judgeModel": "openai/gpt-5" } }
+```
+
+Design Bar runs `pi --print` with tools, sessions, context files, skills and extensions turned off. If
+your Pi version doesn't know one of those flags, override them with `"pi": { "args": [...] }` (see
+`server/ai-backends.mjs` for the defaults).
+
+**Any other tool (custom command).** Describe how to run it once, without a shell:
+
+```json
+{
+  "ai": {
+    "backend": "custom",
+    "custom": {
+      "label": "Codex",
+      "command": "codex",
+      "args": ["exec", "--skip-git-repo-check", "--output-last-message", "{output_file}", "-"],
+      "modelArgs": ["--model", "{model}"]
+    }
+  }
+}
+```
+
+Placeholders you can use in `args`:
+
+| Placeholder | Becomes |
+|---|---|
+| `{prompt}` | The prompt as an argument. Without it, the prompt goes to the tool on stdin (required on Windows). |
+| `{system_file}` | A file holding the system prompt. Without it, the system prompt goes at the top of the prompt. |
+| `{output_file}` | A file the tool writes its reply to. Without it, the tool's printed output is the reply. |
+| `{model_args}` | Where `modelArgs` go (default: at the end). `modelArgs` are left out when no model is set. |
+
+Another example, for a tool that takes the prompt as an argument (macOS and Linux):
+`"command": "opencode", "args": ["run", "{prompt}"], "modelArgs": ["--model", "{model}"]`.
+Check your tool's own docs for its non-interactive flags. The command runs in an empty temporary
+folder with your normal login for that tool; Design Bar doesn't read or store any tool's credentials.
+Only Claude Code is kept warm and streamed; other tools answer once the whole reply is ready.
+
+`npm run local:check` tells you which tool and models are in use, and the server prints them on start.
+
 ## Personal settings
 
 Most things are in the app's Settings: target level, interview length, curveballs, interviewer name and

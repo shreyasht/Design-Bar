@@ -21,6 +21,8 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { buildCliInvocation, buildPrompt, modelFor, resolveBackend } from "./ai-backends.mjs";
+
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DIST = path.resolve(HERE, "..", "dist");
 const HOST = "127.0.0.1";
@@ -139,26 +141,6 @@ function isAllowed(req) {
 
 // ---------- Claude Code ----------
 
-function buildPrompt(messages) {
-  const system = messages
-    .filter((m) => m.role === "system")
-    .map((m) => m.content)
-    .join("\n\n");
-  const turns = messages.filter((m) => m.role !== "system");
-  let prompt;
-  if (turns.length === 1 && turns[0].role === "user") {
-    prompt = turns[0].content;
-  } else {
-    const transcript = turns
-      .map((m) => `${m.role === "assistant" ? "Assistant" : "User"}: ${m.content}`)
-      .join("\n\n");
-    prompt =
-      `Here is the conversation so far:\n\n${transcript}\n\n` +
-      "Write only the assistant's next reply to the last user message, with no label in front.";
-  }
-  return { system, prompt };
-}
-
 // ---- Warm Claude Code processes ----
 // Starting Claude Code takes a moment (loading, signing in), so the server keeps
 // one already-started `claude -p` waiting per model. A request goes to that warm
@@ -232,7 +214,7 @@ function spawnWarm(model, dir) {
   return proc;
 }
 
-async function takeWarm(model) {
+async function takeWarm(model, keepNext = true) {
   const dir = await ensureWarmDir();
   let proc = warmPool.get(model);
   warmPool.delete(model);
@@ -241,8 +223,8 @@ async function takeWarm(model) {
     if (proc && !proc.exited) proc.child.kill();
     proc = spawnWarm(model, dir);
   }
-  // Start the next one now, so it's ready by the next turn.
-  warmPool.set(model, spawnWarm(model, dir));
+  // Start the next one now, so it's ready by the next turn (the judge runs once, so it skips this).
+  if (keepNext) warmPool.set(model, spawnWarm(model, dir));
   return proc;
 }
 
@@ -254,9 +236,9 @@ function prewarm(model) {
 }
 
 /** Ask the kept-ready Claude Code process; `onDelta` receives the reply as it streams. */
-async function askClaudeWarm(messages, { model = "", onDelta } = {}) {
+async function askClaudeWarm(messages, { model = "", onDelta, keepWarm = true } = {}) {
   const { system, prompt } = buildPrompt(messages);
-  const proc = await takeWarm(model || CLAUDE_MODEL);
+  const proc = await takeWarm(model || CLAUDE_MODEL, keepWarm);
   const text = system ? `<instructions>\n${system}\n</instructions>\n\n${prompt}` : prompt;
   return new Promise((resolve, reject) => {
     let full = "";
@@ -334,12 +316,13 @@ async function askClaudeCold(messages, { model = "" } = {}) {
 let warmBroken = false;
 
 /** Ask Claude Code. Streams through `onDelta` when the kept-ready process works. */
-async function askClaude(messages, { model = "", onDelta } = {}) {
+async function askClaude(messages, { model = "", onDelta, keepWarm = true } = {}) {
   if (!warmBroken) {
     let streamed = false;
     try {
       return await askClaudeWarm(messages, {
         model,
+        keepWarm,
         onDelta: (d) => {
           streamed = true;
           onDelta?.(d);
@@ -360,6 +343,43 @@ async function askClaude(messages, { model = "", onDelta } = {}) {
   const reply = await askClaudeCold(messages, { model });
   onDelta?.(reply);
   return reply;
+}
+
+// ---------- other AI CLIs (Pi, custom command) ----------
+
+async function askCli(spec, messages, { model = "" } = {}) {
+  const { system, prompt } = buildPrompt(messages);
+  // An empty temporary folder, so the tool has no project files to look at.
+  const dir = await mkdtemp(path.join(os.tmpdir(), "design-bar-ai-"));
+  try {
+    const systemFile = path.join(dir, "system-prompt.txt");
+    const outputFile = path.join(dir, "reply.txt");
+    const call = buildCliInvocation(spec, { model, system, prompt, systemFile, outputFile });
+    if (call.usesSystemFile) await writeFile(systemFile, system, "utf8");
+    const { code, stdout, stderr } = await run(call.command, call.args, {
+      input: call.input,
+      cwd: dir,
+      timeoutMs: CHAT_TIMEOUT_MS,
+    });
+    if (code !== 0) {
+      throw new Error(`${spec.label} failed (exit ${code}): ${(stderr.trim() || stdout.trim()).slice(-2000)}`);
+    }
+    const reply = call.usesOutputFile && existsSync(outputFile) ? await readFile(outputFile, "utf8") : stdout;
+    if (!reply.trim()) throw new Error(`${spec.label} returned an empty reply. ${stderr.trim().slice(-1000)}`);
+    return reply.trim();
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
+/** Ask whichever AI backend is configured. `role` picks the default model. */
+async function askAI(messages, { role = "interviewer", model: requested = "", onDelta } = {}) {
+  const model = modelFor(BACKEND, role, requested);
+  if (BACKEND.name === "claude") return { model, content: await askClaude(messages, { model, onDelta, keepWarm: role !== "judge" }) };
+  const content = await askCli(BACKEND.spec, messages, { model });
+  // These tools print the reply at the end, so it arrives as one piece.
+  onDelta?.(content);
+  return { model, content };
 }
 
 // ---------- Whisper ----------
@@ -564,6 +584,15 @@ async function readLocalConfig() {
 }
 const DEFAULT_BACKUP_DIR = path.join(HOME, "DesignBar");
 
+// The AI backend (Claude Code, Pi or a custom command), from the config file.
+let BACKEND;
+try {
+  BACKEND = resolveBackend(await readLocalConfig(), process.env);
+} catch (err) {
+  console.error(`[config] ${err.message}`);
+  process.exit(1);
+}
+
 function expandHome(p) {
   if (!p) return "";
   if (p === "~") return HOME;
@@ -747,7 +776,7 @@ async function saveScorecard(body) {
 
 async function health() {
   const result = {
-    claude: { ok: false },
+    ai: { ok: false },
     whisper: { ok: false },
     voice: { ok: false },
     backup: { ok: false },
@@ -774,11 +803,20 @@ async function health() {
       detail: dry.code === 0 ? `git push works for ${repoDir}` : `git push failed in ${repoDir}: ${dry.out.slice(-300)}`,
     };
   }
+  const aiCommand = BACKEND.name === "claude" ? CLAUDE_BIN : BACKEND.spec.command;
   try {
-    const { code, stdout, stderr } = await run(CLAUDE_BIN, ["--version"], { timeoutMs: 30_000 });
-    result.claude = { ok: code === 0, detail: (stdout || stderr).trim() };
+    const { code, stdout, stderr } = await run(aiCommand, ["--version"], { timeoutMs: 30_000 });
+    // Some custom tools don't know --version; finding the command is enough for them.
+    const ok = code === 0 || BACKEND.name === "custom";
+    result.ai = {
+      ok,
+      backend: BACKEND.name,
+      label: BACKEND.label,
+      models: BACKEND.defaults,
+      detail: `${BACKEND.label}: ${(stdout || stderr).trim().split("\n")[0] || `exit ${code}`}`,
+    };
   } catch (err) {
-    result.claude = { ok: false, detail: err.message };
+    result.ai = { ok: false, backend: BACKEND.name, label: BACKEND.label, detail: `${BACKEND.label} (${aiCommand}) wasn't found: ${err.message}` };
   }
   try {
     const { code, stdout, stderr } = await run(PYTHON_BIN, [TRANSCRIBE_SCRIPT, "--check"], {
@@ -836,6 +874,11 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === "/api/config" && req.method === "GET") {
       const config = await readLocalConfig();
       send(res, 200, { settings: config.settings && typeof config.settings === "object" ? config.settings : {} });
+      return;
+    }
+
+    if (url.pathname === "/api/ai" && req.method === "GET") {
+      send(res, 200, { backend: BACKEND.name, label: BACKEND.label, models: BACKEND.defaults });
       return;
     }
 
@@ -933,33 +976,35 @@ const server = http.createServer(async (req, res) => {
         send(res, 400, { error: "messages must be a list of {role, content}" });
         return;
       }
-      const model =
-        typeof body.claudeModel === "string" && /^[A-Za-z0-9.\-\[\]]{1,60}$/.test(body.claudeModel)
-          ? body.claudeModel
-          : "";
+      const requested = typeof body.aiModel === "string" ? body.aiModel : typeof body.claudeModel === "string" ? body.claudeModel : "";
+      const role = body.role === "judge" ? "judge" : "interviewer";
       const started = Date.now();
       let firstAt = 0;
+      let used = "";
       if (body.stream) {
         // Stream the reply as NDJSON lines so the app can start speaking early.
         res.writeHead(200, { "Content-Type": "application/x-ndjson", "Cache-Control": "no-store" });
         try {
-          const content = await askClaude(messages, {
-            model,
+          const { model, content } = await askAI(messages, {
+            role,
+            model: requested,
             onDelta: (delta) => {
               if (!firstAt) firstAt = Date.now();
               res.write(`${JSON.stringify({ delta })}\n`);
             },
           });
+          used = model;
           res.end(`${JSON.stringify({ done: true, content })}\n`);
         } catch (err) {
           res.end(`${JSON.stringify({ error: err.message })}\n`);
         }
       } else {
-        const content = await askClaude(messages, { model });
+        const { model, content } = await askAI(messages, { role, model: requested });
+        used = model;
         send(res, 200, { content });
       }
       console.log(
-        `[chat] ${model || "default"}: ${firstAt ? `first words ${((firstAt - started) / 1000).toFixed(1)}s, ` : ""}done ${((Date.now() - started) / 1000).toFixed(1)}s`,
+        `[chat] ${BACKEND.label} ${role} (${used || "default model"}): ${firstAt ? `first words ${((firstAt - started) / 1000).toFixed(1)}s, ` : ""}done ${((Date.now() - started) / 1000).toFixed(1)}s`,
       );
       return;
     }
@@ -1000,10 +1045,10 @@ const server = http.createServer(async (req, res) => {
 if (process.argv.includes("--check")) {
   const result = await health();
   console.log(JSON.stringify(result, null, 2));
-  const ok = result.claude.ok && result.whisper.ok;
+  const ok = result.ai.ok && result.whisper.ok;
   console.log(
     ok
-      ? `\nClaude Code and Whisper are ready.${result.voice.ok ? " Kokoro voice is ready." : " Kokoro voice isn't set up, so the browser's voice will be used (see LOCAL_SETUP.md)."}`
+      ? `\n${BACKEND.label} and Whisper are ready.${result.voice.ok ? " Kokoro voice is ready." : " Kokoro voice isn't set up, so the browser's voice will be used (see LOCAL_SETUP.md)."}`
       : "\nSomething is missing. See LOCAL_SETUP.md.",
   );
   process.exit(ok ? 0 : 1);
@@ -1022,7 +1067,10 @@ server.listen(PORT, HOST, () => {
   worker = startWorker();
   ttsWorker = startTtsWorker();
   // Have Claude Code started and waiting for the interviewer's first turn.
-  prewarm(process.env.CLAUDE_FAST_MODEL || CLAUDE_MODEL || "sonnet");
+  if (BACKEND.name === "claude") prewarm(BACKEND.defaults.interviewer);
   console.log(`Design Bar is running at http://${HOST}:${PORT}`);
-  console.log("AI: Claude Code (claude -p). Transcription: local Whisper. Press Ctrl+C to stop.");
+  console.log(
+    `AI: ${BACKEND.label} (interviewer: ${BACKEND.defaults.interviewer || "its default model"}, judge: ${BACKEND.defaults.judge || "its default model"}). ` +
+      "Transcription: local Whisper. Press Ctrl+C to stop.",
+  );
 });

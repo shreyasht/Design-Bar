@@ -66,8 +66,13 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
 
   // Local mode: the app's fast model is the interviewer, its smart model the judge.
   useEffect(() => {
-    if (LOCAL_AI) configureLocalModels({ fastId: settings.fastModel, smartId: settings.smartModel });
-  }, [settings.fastModel, settings.smartModel]);
+    if (LOCAL_AI) configureLocalModels({
+        fastId: settings.fastModel,
+        smartId: settings.smartModel,
+        interviewer: settings.localInterviewerModel?.trim() ?? "",
+        judge: settings.localJudgeModel?.trim() ?? "",
+      });
+  }, [settings.fastModel, settings.smartModel, settings.localInterviewerModel, settings.localJudgeModel]);
 
   const value = useMemo(() => ({ settings, updateSettings }), [settings, updateSettings]);
 

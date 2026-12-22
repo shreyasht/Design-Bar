@@ -154,7 +154,8 @@ Optional settings:
 | `WHISPER_MODEL` | `base` | `tiny`, `base`, `small`, `medium`, `large-v3` (bigger = more accurate, slower). `base.en`/`small.en` for English only. |
 | `WHISPER_LANGUAGE` | detect | e.g. `en` |
 | `WHISPER_DEVICE` | `auto` | `cpu` or `cuda` (NVIDIA GPU) |
-| `CLAUDE_MODEL` | Claude Code default | e.g. `sonnet`, `opus`, `haiku` |
+| `DESIGN_BAR_BACKEND` | `claude` | `claude`, `pi` or `custom` (overrides `"ai"."backend"` in `design-bar.config.json`; see README "Choose your AI tool and models") |
+| `CLAUDE_MODEL` | `sonnet` interviewer, `opus` judge | One Claude model for both; Settings → AI models is the easier place to choose |
 | `CLAUDE_BIN` | `claude` | Full path to the `claude` program if it isn't on your PATH |
 | `PORT` | `5180` | Port for the local server |
 
@@ -189,7 +190,7 @@ When a repo is configured, `npm run local:check` runs `git push --dry-run` there
 npm run local:check
 ```
 
-Expected: `"claude"`, `"whisper"`, `"voice"`, `"backup"` and `"feedbackRepo"` all `"ok": true`, and
+Expected: `"ai"`, `"whisper"`, `"voice"`, `"backup"` and `"feedbackRepo"` all `"ok": true`, and
 `Claude Code and Whisper are ready. Kokoro voice is ready.` The first run downloads the Kokoro model
 (about 355 MB), so it can take a few minutes.
 

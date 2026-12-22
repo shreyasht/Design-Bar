@@ -55,6 +55,10 @@ export type Settings = {
   interviewerName: string;
   /** Name shown in the header and browser tab. */
   appName: string;
+  /** Local mode: model for the interviewer and question writing; empty = the AI tool's default (Sonnet for Claude Code). */
+  localInterviewerModel: string;
+  /** Local mode: model for the judge; empty = the AI tool's default (Opus for Claude Code). */
+  localJudgeModel: string;
 };
 
 export const defaultSettings: Settings = {
@@ -84,4 +88,6 @@ export const defaultSettings: Settings = {
   feedbackFolder: "interview-feedback",
   interviewerName: "Jarvis",
   appName: "Design Bar",
+  localInterviewerModel: "",
+  localJudgeModel: "",
 };

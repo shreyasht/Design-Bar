@@ -501,16 +501,14 @@ export function EditorPage({ onGoHome }: EditorPageProps = {}) {
               onToggleMute={chatbot.toggleConversationMute}
               onEnd={chatbot.stopConversation}
               interviewerName={settings.interviewerName || "Jarvis"}
+              caption={
+                !chatbot.chatbotState.isOpen && chatbot.chatbotState.conversationPhase === "speaking"
+                  ? [...chatbot.chatbotState.messages].reverse().find((m) => m.role === "assistant")?.text
+                  : undefined
+              }
             />
           ) : null}
-          {settings.enableChatbot &&
-          chatbot.chatbotState.conversationOn &&
-          !chatbot.chatbotState.isOpen &&
-          chatbot.chatbotState.conversationPhase === "speaking" ? (
-            <div className="voice-caption" aria-hidden="true">
-              {[...chatbot.chatbotState.messages].reverse().find((m) => m.role === "assistant")?.text}
-            </div>
-          ) : null}
+
 
           {settings.enableChatbot && (
             <ChatbotPanel

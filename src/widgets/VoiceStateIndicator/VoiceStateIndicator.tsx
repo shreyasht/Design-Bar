@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Loader2, Mic, MicOff, PhoneOff, Volume2 } from "lucide-react";
 import type { ConversationPhase } from "../../entities/chatbot";
 
@@ -9,7 +9,23 @@ type Props = {
   onToggleMute: () => void;
   onEnd: () => void;
   interviewerName?: string;
+  /** Text shown above the pill while the interviewer speaks. */
+  caption?: string;
 };
+
+type Position = { left: number; top: number };
+const POSITION_KEY = "design-bar.voicePill.position";
+const MARGIN = 12;
+
+function loadPosition(): Position | null {
+  try {
+    const raw = localStorage.getItem(POSITION_KEY);
+    const p = raw ? (JSON.parse(raw) as Position) : null;
+    return p && Number.isFinite(p.left) && Number.isFinite(p.top) ? p : null;
+  } catch {
+    return null;
+  }
+}
 
 function label(phase: ConversationPhase, name: string): string {
   switch (phase) {
@@ -31,8 +47,79 @@ function label(phase: ConversationPhase, name: string): string {
 const BARS = 5;
 
 /** Floating voice-call style status: listening (live mic meter), thinking, speaking, muted. */
-export function VoiceStateIndicator({ phase, muted, getLevel, onToggleMute, onEnd, interviewerName = "Jarvis" }: Props) {
+export function VoiceStateIndicator({
+  phase,
+  muted,
+  getLevel,
+  onToggleMute,
+  onEnd,
+  interviewerName = "Jarvis",
+  caption,
+}: Props) {
   const barsRef = useRef<HTMLSpanElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  // Where the pill sits inside the canvas area. Null = the default corner (bottom left).
+  const [position, setPosition] = useState<Position | null>(() => loadPosition());
+
+  const clamp = useCallback((p: Position): Position => {
+    const el = rootRef.current;
+    const parent = el?.offsetParent as HTMLElement | null;
+    if (!el || !parent) return p;
+    const maxLeft = Math.max(MARGIN, parent.clientWidth - el.offsetWidth - MARGIN);
+    const maxTop = Math.max(MARGIN, parent.clientHeight - el.offsetHeight - MARGIN);
+    return { left: Math.min(Math.max(MARGIN, p.left), maxLeft), top: Math.min(Math.max(MARGIN, p.top), maxTop) };
+  }, []);
+
+  // Keep a saved position on screen if the window got smaller.
+  useEffect(() => {
+    if (!position) return undefined;
+    const onResize = () => setPosition((p) => (p ? clamp(p) : p));
+    onResize();
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clamp]);
+
+  // Drag the pill by anything except its buttons; the spot is remembered.
+  const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if ((event.target as HTMLElement).closest("button") || event.button !== 0) return;
+    const el = rootRef.current;
+    if (!el) return;
+    event.preventDefault();
+    const startX = event.clientX;
+    const startY = event.clientY;
+    const start = { left: el.offsetLeft, top: el.offsetTop };
+    el.setPointerCapture(event.pointerId);
+    el.classList.add("voice-indicator--dragging");
+    let latest = start;
+    const move = (e: PointerEvent) => {
+      latest = clamp({ left: start.left + e.clientX - startX, top: start.top + e.clientY - startY });
+      setPosition(latest);
+    };
+    const up = () => {
+      el.removeEventListener("pointermove", move);
+      el.removeEventListener("pointerup", up);
+      el.removeEventListener("pointercancel", up);
+      el.classList.remove("voice-indicator--dragging");
+      try {
+        localStorage.setItem(POSITION_KEY, JSON.stringify(latest));
+      } catch {
+        // ignore
+      }
+    };
+    el.addEventListener("pointermove", move);
+    el.addEventListener("pointerup", up);
+    el.addEventListener("pointercancel", up);
+  };
+
+  const resetPosition = () => {
+    setPosition(null);
+    try {
+      localStorage.removeItem(POSITION_KEY);
+    } catch {
+      // ignore
+    }
+  };
 
   // Animate the mic level meter without re-rendering React on every frame.
   useEffect(() => {
@@ -56,7 +143,19 @@ export function VoiceStateIndicator({ phase, muted, getLevel, onToggleMute, onEn
   }, [phase, getLevel]);
 
   return (
-    <div className={`voice-indicator voice-indicator--${phase}`} role="status" aria-live="polite">
+    <div
+      ref={rootRef}
+      className={`voice-indicator voice-indicator--${phase} ${position ? "voice-indicator--placed" : ""}`}
+      style={position ? { left: position.left, top: position.top } : undefined}
+      role="status"
+      aria-live="polite"
+      onPointerDown={onPointerDown}
+      onDoubleClick={resetPosition}
+      title="Drag to move. Double-click to put it back in the corner."
+    >
+      {caption ? (
+        <div className={`voice-caption ${position && position.top < 120 ? "voice-caption--below" : ""}`}>{caption}</div>
+      ) : null}
       <span className="voice-indicator-orb" aria-hidden="true">
         {phase === "speaking" ? (
           <Volume2 size={16} />

@@ -2829,10 +2829,12 @@ button {
 /* Conversation mode: floating voice-call status */
 .voice-indicator {
   position: absolute;
-  top: 14px;
-  left: 50%;
-  transform: translateX(-50%);
+  /* Default: bottom-left corner, above Excalidraw's zoom controls, off the drawing. */
+  left: 14px;
+  bottom: 64px;
   z-index: 30;
+  cursor: grab;
+  touch-action: none;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -2961,27 +2963,30 @@ button {
   .chatbot-panel { animation: none; }
 }
 
-/* Live caption under the voice pill while the interviewer speaks */
+/* Live caption above the voice pill while the interviewer speaks */
 .voice-caption {
   position: absolute;
-  top: 60px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 29;
-  max-width: min(620px, 70%);
+  bottom: calc(100% + 8px);
+  left: 0;
+  width: max-content;
+  max-width: min(560px, 60vw);
   padding: 8px 14px;
   border-radius: 12px;
-  background: rgba(17, 24, 39, 0.85);
+  background: rgba(17, 24, 39, 0.88);
   color: #f3f4f6;
   font-size: 14px;
+  font-weight: 400;
   line-height: 1.4;
-  text-align: center;
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
   pointer-events: none;
 }
+.voice-caption--below { bottom: auto; top: calc(100% + 8px); }
+.voice-indicator--placed { bottom: auto; }
+.voice-indicator--dragging { cursor: grabbing; opacity: 0.92; }
+.voice-indicator-button { cursor: pointer; }
 
 /* Home dashboard */
 .home-page {

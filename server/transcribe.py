@@ -18,7 +18,53 @@ import os
 import sys
 
 
+def patch_av():
+    """faster-whisper passes metadata_errors= to av.open, which PyAV 19 removed.
+    If the installed PyAV doesn't take it, drop that argument instead of failing."""
+    try:
+        import av
+    except ImportError:
+        return
+    if getattr(av.open, "_design_bar_patched", False):
+        return
+    original = av.open
+
+    def open_compat(*args, **kwargs):
+        try:
+            return original(*args, **kwargs)
+        except TypeError as exc:
+            if "metadata_errors" not in str(exc):
+                raise
+            kwargs.pop("metadata_errors", None)
+            return original(*args, **kwargs)
+
+    open_compat._design_bar_patched = True
+    av.open = open_compat
+
+
+def self_test():
+    """Decode a short silent WAV the way a real turn does, so setup problems show up in --check."""
+    import struct
+    import tempfile
+    import wave
+
+    from faster_whisper.audio import decode_audio
+
+    with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as f:
+        path = f.name
+    try:
+        with wave.open(path, "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(16000)
+            w.writeframes(struct.pack("<h", 0) * 1600)
+        decode_audio(path, sampling_rate=16000)
+    finally:
+        os.remove(path)
+
+
 def load_model():
+    patch_av()
     from faster_whisper import WhisperModel
 
     model_name = os.environ.get("WHISPER_MODEL", "base")
@@ -71,7 +117,17 @@ def main() -> int:
         return 1
 
     if sys.argv[1] == "--check":
-        print("faster-whisper is installed; model:", os.environ.get("WHISPER_MODEL", "base"))
+        patch_av()
+        try:
+            self_test()
+        except Exception as exc:
+            print(
+                f"faster-whisper is installed but can't decode audio ({exc}). "
+                "Run: .venv-whisper/bin/pip install -r server/requirements.txt",
+                file=sys.stderr,
+            )
+            return 1
+        print("faster-whisper is installed and decodes audio; model:", os.environ.get("WHISPER_MODEL", "base"))
         return 0
 
     if sys.argv[1] == "--serve":

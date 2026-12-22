@@ -1,0 +1,359 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { ChatbotMessage, ChatbotState } from "../../entities/chatbot";
+import type { RecordedAction } from "../../features/recorder";
+import { askChatbot, type InterviewTiming } from "../../features/chatbot";
+import { loadChatDraft, saveChatDraft } from "../../shared/lib/storage/sessionDrafts";
+import { VoiceInput } from "../../features/chatbot";
+import type { Settings } from "../../features/settings";
+import { isSpeaking, speakText, stopSpeaking } from "../../shared/lib/audio/speech";
+import { ConversationListener } from "../../shared/lib/audio/ConversationListener";
+import { transcribeAudio } from "../../shared/lib/gemini";
+import type { ConversationPhase } from "../../entities/chatbot";
+import { normalizeTargetLevel, targetLevelLabels } from "../../entities/settings/model/types";
+
+const defaultChatbotState: ChatbotState = {
+  isOpen: false,
+  interviewQuestion: "",
+  interviewQuestionFull: "",
+  messages: [],
+  isThinking: false,
+  isListening: false,
+  isTranscribing: false,
+  voiceTranscript: "",
+};
+
+type ChatbotProcessOptions = {
+  settings: Settings;
+  chatbotStateRef: React.MutableRefObject<ChatbotState>;
+  startedAtMs?: number;
+  /** Current interview clock, when a recording is running. */
+  getTiming?: () => InterviewTiming | undefined;
+  /** The open canvas; the chat is saved and restored per canvas. */
+  canvasId?: string;
+  onRecordCustomEvent?: (action: RecordedAction, summary: string) => void;
+};
+
+export function useChatbotProcess(options: ChatbotProcessOptions) {
+  const { settings, chatbotStateRef, startedAtMs, getTiming, canvasId, onRecordCustomEvent } = options;
+  const [chatbotState, setChatbotState] = useState<ChatbotState>(defaultChatbotState);
+  const voiceInputRef = useRef<VoiceInput>();
+  const loadedCanvasRef = useRef<string>();
+
+  // Restore this canvas's chat and question when it opens (after a refresh,
+  // crash or switching canvases)...
+  useEffect(() => {
+    if (!canvasId) return;
+    let cancelled = false;
+    loadedCanvasRef.current = undefined;
+    void loadChatDraft(canvasId).then((draft) => {
+      if (cancelled) return;
+      setChatbotState((prev) => {
+        const next: ChatbotState = {
+          ...prev,
+          messages: draft?.messages ?? [],
+          interviewQuestion: draft?.interviewQuestion ?? "",
+          interviewQuestionFull: draft?.interviewQuestionFull ?? "",
+          isThinking: false,
+          error: undefined,
+        };
+        chatbotStateRef.current = next;
+        return next;
+      });
+      loadedCanvasRef.current = canvasId;
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [canvasId, chatbotStateRef]);
+
+  // ...and save it whenever it changes.
+  useEffect(() => {
+    if (!canvasId || loadedCanvasRef.current !== canvasId) return;
+    void saveChatDraft({
+      canvasId,
+      messages: chatbotState.messages,
+      interviewQuestion: chatbotState.interviewQuestion,
+      interviewQuestionFull: chatbotState.interviewQuestionFull,
+    });
+  }, [canvasId, chatbotState.messages, chatbotState.interviewQuestion, chatbotState.interviewQuestionFull]);
+
+  // Stop any spoken reply when the chat goes away, or when spoken replies are turned off.
+  useEffect(() => stopSpeaking, []);
+  useEffect(() => {
+    if (!settings.speakReplies) stopSpeaking();
+  }, [settings.speakReplies]);
+
+  const updateChatbotState = useCallback((updater: (prev: ChatbotState) => ChatbotState) => {
+    setChatbotState((prev) => {
+      const next = updater(prev);
+      chatbotStateRef.current = next;
+      return next;
+    });
+  }, [chatbotStateRef]);
+
+  const handleSend = useCallback(
+    async (question: string, source: "text" | "voice") => {
+      stopSpeaking();
+      const current = chatbotStateRef.current;
+      const userMsg: ChatbotMessage = {
+        role: "user",
+        text: question,
+        timestamp: new Date().toISOString(),
+        elapsedMs: startedAtMs ? Date.now() - startedAtMs : 0,
+        source,
+      };
+
+      updateChatbotState((prev) => ({
+        ...prev,
+        messages: [...prev.messages, userMsg],
+        isThinking: true,
+        error: undefined,
+        voiceTranscript: "",
+      }));
+
+      onRecordCustomEvent?.("candidate_question", `[${source}] ${question}`);
+
+      try {
+        const response = await askChatbot(
+          settings.openRouterApiKey,
+          settings.fastModel,
+          current.interviewQuestionFull || current.interviewQuestion,
+          [...current.messages, userMsg],
+          question,
+          getTiming?.(),
+          targetLevelLabels[normalizeTargetLevel(settings.targetLevel)],
+          settings.interviewerName || "Jarvis",
+        );
+
+        const assistantMsg: ChatbotMessage = {
+          role: "assistant",
+          text: response,
+          timestamp: new Date().toISOString(),
+          elapsedMs: startedAtMs ? Date.now() - startedAtMs : 0,
+          source: "text",
+        };
+
+        updateChatbotState((prev) => ({
+          ...prev,
+          messages: [...prev.messages, assistantMsg],
+          isThinking: false,
+        }));
+
+        onRecordCustomEvent?.("interviewer_response", response);
+
+        if (settings.speakReplies) {
+          speakText(response, settings.replyVoice);
+        }
+      } catch (e) {
+        updateChatbotState((prev) => ({
+          ...prev,
+          isThinking: false,
+          error: e instanceof Error ? e.message : "Failed to get response",
+        }));
+      }
+    },
+    [settings, chatbotStateRef, startedAtMs, getTiming, onRecordCustomEvent, updateChatbotState],
+  );
+
+  /** A message the interviewer starts on their own: a pacing nudge or a curveball. */
+  const addInterviewerMessage = useCallback(
+    (text: string, action: RecordedAction | null) => {
+      const msg: ChatbotMessage = {
+        role: "assistant",
+        text,
+        timestamp: new Date().toISOString(),
+        elapsedMs: startedAtMs ? Date.now() - startedAtMs : 0,
+        source: "text",
+      };
+      updateChatbotState((prev) => ({ ...prev, messages: [...prev.messages, msg] }));
+      if (action) onRecordCustomEvent?.(action, text);
+      // Don't talk over the candidate while they're speaking a question.
+      if (settings.speakReplies && !chatbotStateRef.current.isListening) {
+        speakText(text, settings.replyVoice);
+      }
+    },
+    [startedAtMs, onRecordCustomEvent, updateChatbotState, settings.speakReplies, settings.replyVoice, chatbotStateRef],
+  );
+
+  const handleStartListening = useCallback(() => {
+    // Stop talking while you ask, so the mic doesn't pick up the reply.
+    stopSpeaking();
+    // Push-to-talk and hands-free mode share the mic; pressing the button switches to push-to-talk.
+    if (listenerRef.current) {
+      listenerRef.current.stop();
+      listenerRef.current = undefined;
+      updateChatbotState((prev) => ({ ...prev, conversationOn: false, conversationPhase: undefined }));
+    }
+    if (!voiceInputRef.current) {
+      voiceInputRef.current = new VoiceInput(settings.geminiApiKey, settings.audioModel);
+    } else {
+      voiceInputRef.current.updateModel(settings.audioModel);
+    }
+    voiceInputRef.current.setOnPartialTranscript((text) => {
+      updateChatbotState((prev) => ({ ...prev, voiceTranscript: text }));
+    });
+    voiceInputRef.current.startListening();
+    updateChatbotState((prev) => ({ ...prev, isListening: true, voiceTranscript: "" }));
+  }, [settings, updateChatbotState]);
+
+  const handleStopListening = useCallback(async () => {
+    if (!voiceInputRef.current) return;
+    updateChatbotState((prev) => ({ ...prev, isListening: false, isTranscribing: true }));
+    try {
+      const text = await voiceInputRef.current.stopAndTranscribe();
+      if (text.trim()) {
+        const { isThinking } = chatbotStateRef.current;
+        if (!isThinking) {
+          await handleSend(text.trim(), "voice");
+        } else {
+          updateChatbotState((prev) => ({ ...prev, voiceTranscript: "", error: "Still processing previous message" }));
+        }
+      }
+    } catch (err) {
+      updateChatbotState((prev) => ({
+        ...prev,
+        isTranscribing: false,
+        error: err instanceof Error ? err.message : "Voice transcription failed",
+      }));
+    } finally {
+      updateChatbotState((prev) => ({ ...prev, isTranscribing: false, voiceTranscript: "" }));
+    }
+  }, [handleSend, updateChatbotState]);
+
+  const clearMessages = useCallback(() => {
+    stopSpeaking();
+    updateChatbotState((prev) => ({ ...prev, messages: [], error: undefined }));
+  }, [updateChatbotState]);
+
+  const toggleOpen = useCallback(() => {
+    updateChatbotState((prev) => ({ ...prev, isOpen: !prev.isOpen }));
+  }, [updateChatbotState]);
+
+  const setQuestion = useCallback((full: string, short: string) => {
+    updateChatbotState((prev) => ({ ...prev, interviewQuestion: short, interviewQuestionFull: full }));
+  }, [updateChatbotState]);
+
+  // ---- Hands-free conversation mode ----
+  const listenerRef = useRef<ConversationListener>();
+  const transcribingRef = useRef(false);
+  const handleSendRef = useRef(handleSend);
+  handleSendRef.current = handleSend;
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
+
+  const stopConversation = useCallback(() => {
+    listenerRef.current?.stop();
+    listenerRef.current = undefined;
+    transcribingRef.current = false;
+    updateChatbotState((prev) => ({
+      ...prev,
+      conversationOn: false,
+      conversationMuted: false,
+      conversationPhase: undefined,
+    }));
+  }, [updateChatbotState]);
+
+  const startConversation = useCallback(async () => {
+    if (listenerRef.current) return;
+    if (voiceInputRef.current && chatbotStateRef.current.isListening) {
+      await voiceInputRef.current.stopAndTranscribe().catch(() => "");
+    }
+    const listener = new ConversationListener({
+      silenceMs: settingsRef.current.conversationSilenceMs || 1200,
+      isBlocked: () => {
+        const state = chatbotStateRef.current;
+        return Boolean(state.conversationMuted) || transcribingRef.current || state.isThinking || isSpeaking();
+      },
+      allowBargeIn: () => settingsRef.current.conversationBargeIn,
+      isInterviewerSpeaking: isSpeaking,
+      onBargeIn: () => stopSpeaking(),
+      onUtterance: (wav) => {
+        transcribingRef.current = true;
+        const s = settingsRef.current;
+        void transcribeAudio(s.geminiApiKey, s.audioModel, wav)
+          .then(async (segments) => {
+            const text = segments.map((seg) => seg.text).join(" ").trim();
+            transcribingRef.current = false;
+            // Whisper sometimes "hears" noise as a lone word or a filler phrase; skip those.
+            if (text.replace(/[^\p{L}\p{N}]/gu, "").length < 2) return;
+            await handleSendRef.current(text, "voice");
+          })
+          .catch((err) => {
+            transcribingRef.current = false;
+            updateChatbotState((prev) => ({
+              ...prev,
+              error: err instanceof Error ? err.message : "Voice transcription failed",
+            }));
+          });
+      },
+    });
+    try {
+      await listener.start();
+    } catch (err) {
+      updateChatbotState((prev) => ({
+        ...prev,
+        error:
+          err instanceof Error && err.name === "NotAllowedError"
+            ? "Microphone access was blocked. Allow the microphone for this site to talk hands-free."
+            : "Couldn't start the microphone for conversation mode.",
+      }));
+      return;
+    }
+    listenerRef.current = listener;
+    updateChatbotState((prev) => ({
+      ...prev,
+      conversationOn: true,
+      conversationMuted: false,
+      conversationPhase: "listening",
+    }));
+  }, [chatbotStateRef, updateChatbotState]);
+
+  const toggleConversation = useCallback(() => {
+    if (listenerRef.current) stopConversation();
+    else void startConversation();
+  }, [startConversation, stopConversation]);
+
+  const toggleConversationMute = useCallback(() => {
+    updateChatbotState((prev) => ({ ...prev, conversationMuted: !prev.conversationMuted }));
+  }, [updateChatbotState]);
+
+  /** Live mic level (0..1) for the on-screen meter. */
+  const getConversationLevel = useCallback(() => listenerRef.current?.level ?? 0, []);
+
+  // Keep the on-screen state (listening / hearing / thinking / speaking / muted) current.
+  useEffect(() => {
+    if (!chatbotState.conversationOn) return undefined;
+    const interval = window.setInterval(() => {
+      const state = chatbotStateRef.current;
+      let phase: ConversationPhase;
+      if (state.conversationMuted) phase = "muted";
+      else if (transcribingRef.current) phase = "transcribing";
+      else if (state.isThinking) phase = "thinking";
+      else if (isSpeaking()) phase = "speaking";
+      else if (listenerRef.current?.hearingSpeech) phase = "hearing";
+      else phase = "listening";
+      if (phase !== state.conversationPhase) {
+        updateChatbotState((prev) => ({ ...prev, conversationPhase: phase }));
+      }
+    }, 120);
+    return () => window.clearInterval(interval);
+  }, [chatbotState.conversationOn, chatbotStateRef, updateChatbotState]);
+
+  // Close the mic when the page goes away.
+  useEffect(() => () => listenerRef.current?.stop(), []);
+
+  return {
+    chatbotState,
+    handleSend,
+    handleStartListening,
+    handleStopListening,
+    toggleOpen,
+    setQuestion,
+    clearMessages,
+    addInterviewerMessage,
+    toggleConversation,
+    stopConversation,
+    toggleConversationMute,
+    getConversationLevel,
+  };
+}

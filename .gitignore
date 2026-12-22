@@ -1,0 +1,32 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+dist-electron/
+release/
+build/
+
+# TypeScript compiled output
+*.d.ts
+!src/vite-env.d.ts
+*.js
+*.tsbuildinfo
+
+# OS
+.DS_Store
+
+# Logs
+*.log
+
+# Environment
+*.local
+
+# Python
+__pycache__/
+
+# Local Whisper virtual environment (LOCAL_SETUP.md)
+.venv-whisper/
+
+# Personal settings for the local server (see design-bar.config.example.json)
+design-bar.config.json

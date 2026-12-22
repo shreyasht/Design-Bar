@@ -1,0 +1,309 @@
+import { useEffect, useMemo, useState } from "react";
+import { CheckCircle2, CircleDashed, Clock3, Mic, Play, Plus, Settings } from "lucide-react";
+import { Button } from "../../shared/components/ui/button";
+import { SettingsDialog } from "../../features/settings";
+import { useSettings } from "../../app/providers/SettingsProvider";
+import type { CanvasMeta } from "../../entities/canvas";
+import type { JudgeReport, RecordingSummary } from "../../entities/recording";
+import { loadChatDraft, loadRecordingDraft } from "../../shared/lib/storage/sessionDrafts";
+import { formatDuration } from "../../shared/utils/utils";
+import { LOCAL_AI } from "../../shared/lib/ai/localMode";
+import { restoreFromBackup } from "../../shared/lib/storage/restoreBackup";
+import { normalizeTargetLevel, targetLevelLabels } from "../../entities/settings/model/types";
+
+export const NEW_INTERVIEW_PREFIX = "New interview";
+
+type SessionStatus = "in-progress" | "completed" | "recorded" | "not-started";
+
+type SessionRow = {
+  canvas: CanvasMeta;
+  title: string;
+  status: SessionStatus;
+  score?: number;
+  verdict?: string;
+  level?: string;
+  lastActivity: string;
+  recordings: number;
+  durationMs?: number;
+  extensions?: number;
+};
+
+type ScorePoint = { date: string; score: number; title: string };
+
+const STATUS_LABEL: Record<SessionStatus, string> = {
+  "in-progress": "In progress",
+  completed: "Completed",
+  recorded: "Recorded, not scored",
+  "not-started": "Not started",
+};
+
+export async function loadSessions(): Promise<{ rows: SessionRow[]; points: ScorePoint[] }> {
+  const index = await window.canvasAPI.list();
+  const points: ScorePoint[] = [];
+  const rows = await Promise.all(
+    index.canvases.map(async (canvas): Promise<SessionRow> => {
+      const [recordings, chat, draft] = await Promise.all([
+        window.recordingAPI.list(canvas.id).catch(() => [] as RecordingSummary[]),
+        loadChatDraft(canvas.id),
+        loadRecordingDraft(canvas.id),
+      ]);
+      const reports = await Promise.all(
+        recordings.map(async (r) => ({
+          summary: r,
+          report: (await window.recordingAPI.loadJudge(canvas.id, r.sessionId).catch(() => null)) as JudgeReport | null,
+        })),
+      );
+      const judged = reports.filter((r) => r.report && typeof r.report.overallScore === "number");
+      const title = chat?.interviewQuestion?.trim() || canvas.name;
+      for (const j of judged) {
+        points.push({ date: j.report!.judgedAt || j.summary.endedAt, score: j.report!.overallScore, title });
+      }
+      // Recordings come newest first.
+      const latestJudged = judged[0];
+      const status: SessionStatus = draft
+        ? "in-progress"
+        : latestJudged
+          ? "completed"
+          : recordings.length > 0
+            ? "recorded"
+            : "not-started";
+      return {
+        canvas,
+        title,
+        status,
+        score: latestJudged?.report?.overallScore,
+        verdict: latestJudged?.report?.levelVerdict,
+        level: latestJudged?.report?.targetLevel,
+        lastActivity: [canvas.updatedAt, recordings[0]?.endedAt, chat?.savedAt]
+          .filter(Boolean)
+          .sort()
+          .pop() as string,
+        recordings: recordings.length,
+        durationMs: (latestJudged?.summary ?? recordings[0])?.durationMs,
+        extensions: latestJudged?.report?.timeExtensions,
+      };
+    }),
+  );
+  rows.sort((a, b) => b.lastActivity.localeCompare(a.lastActivity));
+  points.sort((a, b) => a.date.localeCompare(b.date));
+  return { rows, points };
+}
+
+function ScoreChart({ points }: { points: ScorePoint[] }) {
+  if (points.length === 0) {
+    return <p className="home-empty">Your scores show up here after the judge scores an interview.</p>;
+  }
+  const width = 640;
+  const height = 180;
+  const pad = { left: 28, right: 12, top: 12, bottom: 26 };
+  const innerW = width - pad.left - pad.right;
+  const innerH = height - pad.top - pad.bottom;
+  const x = (i: number) => pad.left + (points.length === 1 ? innerW / 2 : (i / (points.length - 1)) * innerW);
+  const y = (score: number) => pad.top + innerH - ((score - 1) / 4) * innerH;
+  const path = points.map((p, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(p.score).toFixed(1)}`).join(" ");
+  return (
+    <svg className="home-chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Interview scores over time">
+      {[1, 2, 3, 4, 5].map((s) => (
+        <g key={s}>
+          <line x1={pad.left} x2={width - pad.right} y1={y(s)} y2={y(s)} className="home-chart-grid" />
+          <text x={pad.left - 8} y={y(s) + 4} className="home-chart-label" textAnchor="end">
+            {s}
+          </text>
+        </g>
+      ))}
+      <line x1={pad.left} x2={width - pad.right} y1={y(3)} y2={y(3)} className="home-chart-bar" />
+      <path d={path} className="home-chart-line" />
+      {points.map((p, i) => (
+        <g key={i}>
+          <circle cx={x(i)} cy={y(p.score)} r={4.5} className="home-chart-dot">
+            <title>{`${p.title}: ${p.score}/5 on ${new Date(p.date).toLocaleDateString()}`}</title>
+          </circle>
+          <text x={x(i)} y={height - 8} className="home-chart-label" textAnchor="middle">
+            {new Date(p.date).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
+          </text>
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+type Props = {
+  onOpenSession: (canvasId: string) => void;
+  onNewSession: () => void;
+};
+
+/** Start page: past interviews, whether each finished, scores, and the trend over time. */
+export function HomePage({ onOpenSession, onNewSession }: Props) {
+  const { settings, updateSettings } = useSettings();
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [data, setData] = useState<{ rows: SessionRow[]; points: ScorePoint[] }>();
+  const [error, setError] = useState<string>();
+  const [restoreNote, setRestoreNote] = useState<string>();
+  const [restoring, setRestoring] = useState(false);
+
+  const reload = () =>
+    loadSessions()
+      .then(setData)
+      .catch((err) => setError(err instanceof Error ? err.message : "Could not load your sessions"));
+
+  async function handleRestore(auto = false) {
+    setRestoring(true);
+    try {
+      const result = await restoreFromBackup();
+      if (result.restored > 0) {
+        setRestoreNote(
+          `Restored ${result.restored} interview${result.restored === 1 ? "" : "s"} and ${result.recordings} recording${result.recordings === 1 ? "" : "s"} from your backup folder.`,
+        );
+      } else if (!auto) {
+        setRestoreNote(
+          result.found > 0
+            ? "Everything in your backup folder is already here."
+            : "Your backup folder has no interviews yet.",
+        );
+      }
+      await reload();
+    } catch (err) {
+      if (!auto) setRestoreNote(err instanceof Error ? err.message : "Couldn't restore from the backup folder.");
+    } finally {
+      setRestoring(false);
+    }
+  }
+
+  useEffect(() => {
+    void (async () => {
+      const loaded = await loadSessions().catch((err) => {
+        setError(err instanceof Error ? err.message : "Could not load your sessions");
+        return undefined;
+      });
+      if (loaded) setData(loaded);
+      // A fresh browser (or cleared site data): bring interviews back from the disk backup.
+      if (LOCAL_AI && settings.backupEnabled && loaded && loaded.rows.length === 0) {
+        await handleRestore(true);
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const stats = useMemo(() => {
+    const rows = data?.rows ?? [];
+    const scores = (data?.points ?? []).map((p) => p.score);
+    const last5 = scores.slice(-5);
+    return {
+      completed: rows.filter((r) => r.status === "completed").length,
+      total: rows.length,
+      average: scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : undefined,
+      recent: last5.length ? last5.reduce((a, b) => a + b, 0) / last5.length : undefined,
+      best: scores.length ? Math.max(...scores) : undefined,
+    };
+  }, [data]);
+
+  return (
+    <div className="home-page">
+      <header className="home-header">
+        <div>
+          <h1>{settings.appName || "Design Bar"}</h1>
+          <p>System design practice, graded against the {targetLevelLabels[normalizeTargetLevel(settings.targetLevel)]} bar.</p>
+        </div>
+        <div className="home-header-actions">
+          <Button variant="outline" size="icon" onClick={() => setSettingsOpen(true)} aria-label="Settings">
+            <Settings size={16} />
+          </Button>
+          {LOCAL_AI ? (
+            <Button variant="outline" onClick={() => void handleRestore()} disabled={restoring}>
+              {restoring ? "Restoring…" : "Restore from backup"}
+            </Button>
+          ) : null}
+          <Button onClick={onNewSession}>
+            <Plus size={16} /> New interview
+          </Button>
+        </div>
+      </header>
+
+      {error ? <p className="home-error">{error}</p> : null}
+      {restoreNote ? <p className="home-hint">{restoreNote}</p> : null}
+
+      <section className="home-stats">
+        <div className="home-stat">
+          <span className="home-stat-value">
+            {stats.completed}/{stats.total}
+          </span>
+          <span className="home-stat-label">Interviews completed</span>
+        </div>
+        <div className="home-stat">
+          <span className="home-stat-value">{stats.recent != null ? stats.recent.toFixed(1) : "–"}</span>
+          <span className="home-stat-label">Average of last 5 scores</span>
+        </div>
+        <div className="home-stat">
+          <span className="home-stat-value">{stats.average != null ? stats.average.toFixed(1) : "–"}</span>
+          <span className="home-stat-label">Average score overall</span>
+        </div>
+        <div className="home-stat">
+          <span className="home-stat-value">{stats.best ?? "–"}</span>
+          <span className="home-stat-label">Best score</span>
+        </div>
+      </section>
+
+      <section className="home-card">
+        <h2>Scores over time</h2>
+        <p className="home-hint">3 means you met the bar for your target level.</p>
+        {data ? <ScoreChart points={data.points} /> : <p className="home-empty">Loading…</p>}
+      </section>
+
+      <section className="home-card">
+        <h2>Your interviews</h2>
+        {!data ? (
+          <p className="home-empty">Loading…</p>
+        ) : data.rows.length === 0 ? (
+          <p className="home-empty">No interviews yet. Start one with New interview.</p>
+        ) : (
+          <ul className="home-sessions">
+            {data.rows.map((row) => (
+              <li key={row.canvas.id}>
+                <button type="button" className="home-session" onClick={() => onOpenSession(row.canvas.id)}>
+                  <span className={`home-session-status home-session-status--${row.status}`}>
+                    {row.status === "completed" ? (
+                      <CheckCircle2 size={16} />
+                    ) : row.status === "in-progress" ? (
+                      <Mic size={16} />
+                    ) : row.status === "recorded" ? (
+                      <Clock3 size={16} />
+                    ) : (
+                      <CircleDashed size={16} />
+                    )}
+                    {STATUS_LABEL[row.status]}
+                  </span>
+                  <span className="home-session-main">
+                    <span className="home-session-title">{row.title}</span>
+                    <span className="home-session-meta">
+                      {new Date(row.lastActivity).toLocaleString(undefined, {
+                        dateStyle: "medium",
+                        timeStyle: "short",
+                      })}
+                      {row.durationMs ? ` · ${formatDuration(row.durationMs)}` : ""}
+                      {row.extensions ? ` · extended ${row.extensions}/2` : ""}
+                      {row.level ? ` · graded as ${row.level}` : ""}
+                    </span>
+                    {row.verdict ? <span className="home-session-verdict">{row.verdict}</span> : null}
+                  </span>
+                  <span className={`home-session-score ${row.score != null ? `home-session-score--${row.score}` : ""}`}>
+                    {row.score != null ? `${row.score}/5` : "–"}
+                  </span>
+                  <span className="home-session-open" aria-hidden="true">
+                    <Play size={14} />
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <SettingsDialog
+        open={settingsOpen}
+        onOpenChange={setSettingsOpen}
+        settings={settings}
+        onUpdateSettings={updateSettings}
+      />
+    </div>
+  );
+}

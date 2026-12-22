@@ -1,0 +1,845 @@
+#!/usr/bin/env node
+// Local AI server for Design Bar (local mode).
+//
+// - Serves the built web app from ../dist.
+// - POST /api/chat        -> runs your installed Claude Code CLI (`claude -p`)
+// - POST /api/transcribe  -> runs local Whisper (server/transcribe.py, faster-whisper)
+// - GET  /api/health      -> reports whether Claude Code and Whisper are ready
+//
+// It listens on 127.0.0.1 only, so nothing outside this computer can reach it.
+// It never reads Claude Code's login or tokens: it only starts the unmodified
+// `claude` program, which signs in with your own Claude plan by itself.
+//
+// Uses Node built-ins only. Run: `npm run local` (build + start) or
+// `node server/local-ai-server.mjs` (start, after a build). `--check` tests setup.
+
+import { spawn } from "node:child_process";
+import { createReadStream, existsSync, statSync } from "node:fs";
+import { mkdir, mkdtemp, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import http from "node:http";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const DIST = path.resolve(HERE, "..", "dist");
+const HOST = "127.0.0.1";
+const PORT = Number(process.env.PORT || 5180);
+const IS_WIN = process.platform === "win32";
+const CLAUDE_BIN = process.env.CLAUDE_BIN || "claude";
+const CLAUDE_MODEL = process.env.CLAUDE_MODEL || ""; // e.g. "sonnet", "haiku"; empty = Claude Code default
+// Use the repo's .venv-whisper (made by LOCAL_SETUP.md) automatically if it exists.
+const VENV_PYTHON = path.resolve(
+  HERE,
+  "..",
+  ".venv-whisper",
+  IS_WIN ? path.join("Scripts", "python.exe") : path.join("bin", "python"),
+);
+const PYTHON_BIN =
+  process.env.WHISPER_PYTHON || (existsSync(VENV_PYTHON) ? VENV_PYTHON : IS_WIN ? "python" : "python3");
+const TRANSCRIBE_SCRIPT = path.join(HERE, "transcribe.py");
+const TTS_SCRIPT = path.join(HERE, "tts.py");
+const TTS_PYTHON_BIN = process.env.TTS_PYTHON || PYTHON_BIN;
+const TTS_TIMEOUT_MS = Number(process.env.TTS_TIMEOUT_MS || 60_000);
+const CHAT_TIMEOUT_MS = Number(process.env.CHAT_TIMEOUT_MS || 300_000);
+const TRANSCRIBE_TIMEOUT_MS = Number(process.env.TRANSCRIBE_TIMEOUT_MS || 900_000);
+const MAX_CHAT_BYTES = 20 * 1024 * 1024;
+const MAX_AUDIO_BYTES = 500 * 1024 * 1024;
+
+const MIME = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".json": "application/json",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".ico": "image/x-icon",
+  ".woff": "font/woff",
+  ".woff2": "font/woff2",
+  ".ttf": "font/ttf",
+  ".wasm": "application/wasm",
+};
+
+// ---------- helpers ----------
+
+function run(cmd, args, { input, cwd, timeoutMs }) {
+  return new Promise((resolve, reject) => {
+    // On Windows, npm-installed CLIs are .cmd files that need a shell. Our
+    // arguments are fixed flags and temp-file paths (prompts go through stdin),
+    // so quoting paths with spaces is enough.
+    const finalArgs = IS_WIN
+      ? args.map((a) => (a === "" ? '""' : /[\s"]/.test(a) ? `"${a.replace(/"/g, '\\"')}"` : a))
+      : args;
+    const finalCmd = IS_WIN && /\s/.test(cmd) ? `"${cmd}"` : cmd;
+    const child = spawn(finalCmd, finalArgs, { cwd, shell: IS_WIN, windowsHide: true });
+    let stdout = "";
+    let stderr = "";
+    const timer = setTimeout(() => {
+      child.kill();
+      reject(new Error(`${cmd} timed out after ${Math.round(timeoutMs / 1000)}s`));
+    }, timeoutMs);
+    child.stdout.on("data", (d) => (stdout += d));
+    child.stderr.on("data", (d) => (stderr += d));
+    child.on("error", (err) => {
+      clearTimeout(timer);
+      reject(new Error(`Could not start "${cmd}": ${err.message}`));
+    });
+    child.on("close", (code) => {
+      clearTimeout(timer);
+      resolve({ code, stdout, stderr });
+    });
+    if (input != null) child.stdin.end(input);
+    else child.stdin.end();
+  });
+}
+
+function readBody(req, limit) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let size = 0;
+    req.on("data", (chunk) => {
+      size += chunk.length;
+      if (size > limit) {
+        reject(Object.assign(new Error("Request too large"), { status: 413 }));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on("end", () => resolve(Buffer.concat(chunks)));
+    req.on("error", reject);
+  });
+}
+
+function send(res, status, body, type = "application/json") {
+  const data = typeof body === "string" || Buffer.isBuffer(body) ? body : JSON.stringify(body);
+  res.writeHead(status, { "Content-Type": type, "Cache-Control": "no-store" });
+  res.end(data);
+}
+
+// Only accept requests addressed to this server from this app's own page.
+// Blocks other websites (and DNS-rebinding tricks) from using your Claude plan.
+function isAllowed(req) {
+  const allowedHosts = new Set([`127.0.0.1:${PORT}`, `localhost:${PORT}`]);
+  const host = req.headers.host || "";
+  const origin = req.headers.origin;
+  // Allow the Vite dev server (npm run dev:local) on its default port too.
+  const allowedOrigins = new Set([
+    `http://127.0.0.1:${PORT}`,
+    `http://localhost:${PORT}`,
+    "http://127.0.0.1:5173",
+    "http://localhost:5173",
+  ]);
+  const hostOk = allowedHosts.has(host) || host === "127.0.0.1:5173" || host === "localhost:5173";
+  if (!hostOk) return false;
+  if (origin && !allowedOrigins.has(origin)) return false;
+  return true;
+}
+
+// ---------- Claude Code ----------
+
+function buildPrompt(messages) {
+  const system = messages
+    .filter((m) => m.role === "system")
+    .map((m) => m.content)
+    .join("\n\n");
+  const turns = messages.filter((m) => m.role !== "system");
+  let prompt;
+  if (turns.length === 1 && turns[0].role === "user") {
+    prompt = turns[0].content;
+  } else {
+    const transcript = turns
+      .map((m) => `${m.role === "assistant" ? "Assistant" : "User"}: ${m.content}`)
+      .join("\n\n");
+    prompt =
+      `Here is the conversation so far:\n\n${transcript}\n\n` +
+      "Write only the assistant's next reply to the last user message, with no label in front.";
+  }
+  return { system, prompt };
+}
+
+async function askClaude(messages) {
+  const { system, prompt } = buildPrompt(messages);
+  // Run in an empty temporary folder with all tools turned off, so Claude Code
+  // only answers the prompt and can't read or change files.
+  const dir = await mkdtemp(path.join(os.tmpdir(), "sdai-claude-"));
+  try {
+    const args = [
+      "-p",
+      "--output-format",
+      "json",
+      "--tools",
+      "",
+      "--max-turns",
+      "1",
+      "--no-session-persistence",
+      "--strict-mcp-config",
+    ];
+    if (system) {
+      const systemFile = path.join(dir, "system-prompt.txt");
+      await writeFile(systemFile, system, "utf8");
+      args.push("--system-prompt-file", systemFile);
+    }
+    if (CLAUDE_MODEL) args.push("--model", CLAUDE_MODEL);
+
+    const { code, stdout, stderr } = await run(CLAUDE_BIN, args, {
+      input: prompt,
+      cwd: dir,
+      timeoutMs: CHAT_TIMEOUT_MS,
+    });
+
+    let parsed;
+    try {
+      parsed = JSON.parse(stdout.trim().split("\n").filter(Boolean).pop() || "");
+    } catch {
+      throw new Error(
+        `Claude Code returned no JSON (exit ${code}). ${stderr.trim() || stdout.trim()}`.slice(0, 2000),
+      );
+    }
+    if (parsed.is_error || typeof parsed.result !== "string") {
+      throw new Error(
+        `Claude Code reported an error: ${parsed.result || parsed.subtype || stderr.trim()}`.slice(0, 2000),
+      );
+    }
+    return parsed.result;
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
+// ---------- Whisper ----------
+
+function extensionFor(mime) {
+  if (mime.includes("webm")) return ".webm";
+  if (mime.includes("ogg")) return ".ogg";
+  if (mime.includes("mp4") || mime.includes("m4a") || mime.includes("aac")) return ".m4a";
+  if (mime.includes("wav")) return ".wav";
+  if (mime.includes("mpeg") || mime.includes("mp3")) return ".mp3";
+  return ".webm";
+}
+
+// A long-running Whisper process keeps the model loaded, so short voice turns
+// in hands-free mode come back in about a second instead of reloading each time.
+let worker = null;
+
+function startWorker() {
+  // Python is a real program (not a .cmd), so no shell is needed, even on Windows.
+  const child = spawn(PYTHON_BIN, [TRANSCRIBE_SCRIPT, "--serve"], { windowsHide: true });
+  const state = { child, ready: false, queue: [], buffer: "", failed: false };
+  child.stdout.on("data", (data) => {
+    state.buffer += data;
+    let nl;
+    while ((nl = state.buffer.indexOf("\n")) >= 0) {
+      const line = state.buffer.slice(0, nl).trim();
+      state.buffer = state.buffer.slice(nl + 1);
+      if (!line) continue;
+      let msg;
+      try {
+        msg = JSON.parse(line);
+      } catch {
+        continue;
+      }
+      if (msg.ready) {
+        state.ready = true;
+        continue;
+      }
+      const job = state.queue.shift();
+      if (!job) continue;
+      clearTimeout(job.timer);
+      if (msg.error) job.reject(new Error(`Whisper failed: ${msg.error}`));
+      else job.resolve(Array.isArray(msg.segments) ? msg.segments : []);
+    }
+  });
+  child.stderr.on("data", () => {}); // model download progress etc.
+  const fail = (err) => {
+    state.failed = true;
+    for (const job of state.queue.splice(0)) {
+      clearTimeout(job.timer);
+      job.reject(err);
+    }
+    if (worker === state) worker = null;
+  };
+  child.on("error", (err) => fail(new Error(`Could not start Whisper: ${err.message}`)));
+  child.on("close", (code) => fail(new Error(`Whisper worker stopped (exit ${code})`)));
+  return state;
+}
+
+function transcribeWithWorker(file) {
+  if (!worker || worker.failed) worker = startWorker();
+  const state = worker;
+  return new Promise((resolve, reject) => {
+    const job = { resolve, reject, timer: null };
+    job.timer = setTimeout(() => {
+      reject(new Error("Whisper timed out"));
+      state.child.kill();
+    }, TRANSCRIBE_TIMEOUT_MS);
+    state.queue.push(job);
+    state.child.stdin.write(`${file}\n`);
+  });
+}
+
+async function transcribeOnce(file, dir) {
+  const { code, stdout, stderr } = await run(PYTHON_BIN, [TRANSCRIBE_SCRIPT, file], {
+    cwd: dir,
+    timeoutMs: TRANSCRIBE_TIMEOUT_MS,
+  });
+  if (code !== 0) {
+    throw new Error(`Whisper failed (exit ${code}): ${stderr.trim().slice(-2000)}`);
+  }
+  const segments = JSON.parse(stdout.trim().split("\n").filter(Boolean).pop() || "[]");
+  return Array.isArray(segments) ? segments : [];
+}
+
+async function transcribe(audio, mime) {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "sdai-whisper-"));
+  try {
+    const file = path.join(dir, `audio${extensionFor(mime)}`);
+    await writeFile(file, audio);
+    try {
+      return await transcribeWithWorker(file);
+    } catch (err) {
+      console.warn(`[transcribe] worker failed (${err.message}); trying a one-off run`);
+      return await transcribeOnce(file, dir);
+    }
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
+// ---------- Kokoro voice ----------
+// A long-running Kokoro process (server/tts.py --serve) turns interviewer
+// replies into natural speech. It downloads its model on first start.
+let ttsWorker = null;
+
+function startTtsWorker() {
+  const child = spawn(TTS_PYTHON_BIN, [TTS_SCRIPT, "--serve"], { windowsHide: true });
+  const state = { child, ready: false, voices: [], queue: [], buffer: "", failed: false, error: "" };
+  state.readyPromise = new Promise((resolve) => (state.resolveReady = resolve));
+  child.stdout.on("data", (data) => {
+    state.buffer += data;
+    let nl;
+    while ((nl = state.buffer.indexOf("\n")) >= 0) {
+      const line = state.buffer.slice(0, nl).trim();
+      state.buffer = state.buffer.slice(nl + 1);
+      if (!line) continue;
+      let msg;
+      try {
+        msg = JSON.parse(line);
+      } catch {
+        continue;
+      }
+      if (msg.ready) {
+        state.ready = true;
+        state.voices = Array.isArray(msg.voices) ? msg.voices : [];
+        state.resolveReady(true);
+        console.log(`[voice] Kokoro ready (${state.voices.length} voices)`);
+        continue;
+      }
+      const job = state.queue.shift();
+      if (!job) continue;
+      clearTimeout(job.timer);
+      if (msg.error) job.reject(new Error(`Kokoro failed: ${msg.error}`));
+      else job.resolve();
+    }
+  });
+  child.stderr.on("data", (d) => {
+    const text = String(d).trim();
+    if (text) {
+      state.error = text.slice(-500);
+      if (text.includes("Downloading")) console.log(`[voice] ${text}`);
+    }
+  });
+  const fail = () => {
+    state.failed = true;
+    state.resolveReady(false);
+    for (const job of state.queue.splice(0)) {
+      clearTimeout(job.timer);
+      job.reject(new Error(`Kokoro isn't available: ${state.error || "worker stopped"}`));
+    }
+    if (ttsWorker === state) ttsWorker = null;
+  };
+  child.on("error", (err) => {
+    state.error = err.message;
+    fail();
+  });
+  child.on("close", fail);
+  return state;
+}
+
+async function synthesize(text, voice, speed) {
+  if (!ttsWorker || ttsWorker.failed) ttsWorker = startTtsWorker();
+  const state = ttsWorker;
+  const ok = await state.readyPromise;
+  if (!ok) throw Object.assign(new Error(`Kokoro isn't available: ${state.error}`), { status: 503 });
+  const dir = await mkdtemp(path.join(os.tmpdir(), "sdai-tts-"));
+  const out = path.join(dir, "speech.wav");
+  try {
+    await new Promise((resolve, reject) => {
+      const job = { resolve, reject, timer: null };
+      job.timer = setTimeout(() => reject(new Error("Kokoro timed out")), TTS_TIMEOUT_MS);
+      state.queue.push(job);
+      state.child.stdin.write(`${JSON.stringify({ text, voice, speed, out })}\n`);
+    });
+    return await readFile(out);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
+// ---------- disk backup (~/DesignBar) ----------
+// Every canvas, chat, recording, audio file and scorecard is mirrored here as
+// plain files, so nothing is lost if the browser's storage is cleared.
+
+const HOME = os.homedir();
+
+// Optional personal settings that stay out of git (design-bar.config.json in
+// the repo folder, see design-bar.config.example.json). Its "settings" become
+// the app's defaults, e.g. your scorecard repo or app name.
+const CONFIG_FILE = path.resolve(HERE, "..", "design-bar.config.json");
+async function readLocalConfig() {
+  if (!existsSync(CONFIG_FILE)) return {};
+  try {
+    const parsed = JSON.parse(await readFile(CONFIG_FILE, "utf8"));
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch (err) {
+    console.warn(`[config] Couldn't read ${CONFIG_FILE}: ${err.message}`);
+    return {};
+  }
+}
+const DEFAULT_BACKUP_DIR = path.join(HOME, "DesignBar");
+
+function expandHome(p) {
+  if (!p) return "";
+  if (p === "~") return HOME;
+  if (p.startsWith("~/") || p.startsWith("~\\")) return path.join(HOME, p.slice(2));
+  return p;
+}
+
+/** A folder the user chose, which must be inside their home folder (never the home folder itself). */
+function safeUserDir(raw, fallback) {
+  const dir = path.resolve(expandHome(String(raw || "").trim()) || fallback);
+  if (!path.isAbsolute(dir) || dir === HOME || !dir.startsWith(HOME + path.sep)) {
+    throw Object.assign(new Error("The folder must be inside your home folder."), { status: 400 });
+  }
+  return dir;
+}
+
+/** A file path inside `root`, from simple segments only (no "..", no absolute paths). */
+function safeChild(root, rel) {
+  const parts = String(rel || "").split("/").filter(Boolean);
+  if (!parts.length || parts.some((p) => p === "." || p === ".." || !/^[A-Za-z0-9._ -]+$/.test(p))) {
+    throw Object.assign(new Error("Invalid file path."), { status: 400 });
+  }
+  const full = path.resolve(root, ...parts);
+  if (!full.startsWith(root + path.sep)) {
+    throw Object.assign(new Error("Path is outside the folder."), { status: 400 });
+  }
+  return full;
+}
+
+async function writeFileSafely(full, data) {
+  await mkdir(path.dirname(full), { recursive: true });
+  const tmp = `${full}.tmp-${process.pid}`;
+  await writeFile(tmp, data);
+  await rename(tmp, full);
+}
+
+/** Move a file or folder into <dir>/_deleted instead of deleting it. */
+async function trashInBackup(dir, rel) {
+  const full = safeChild(dir, rel);
+  if (!existsSync(full)) return;
+  const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+  const target = path.join(dir, "_deleted", `${stamp}--${rel.split("/").filter(Boolean).join("--")}`);
+  await mkdir(path.dirname(target), { recursive: true });
+  await rename(full, target);
+}
+
+async function listBackup(dir) {
+  const sessionsDir = path.join(dir, "sessions");
+  const result = { dir, index: null, canvases: [] };
+  const indexFile = path.join(dir, "index.json");
+  if (existsSync(indexFile)) {
+    try {
+      result.index = JSON.parse(await readFile(indexFile, "utf8"));
+    } catch {
+      result.index = null;
+    }
+  }
+  if (!existsSync(sessionsDir)) return result;
+  for (const entry of await readdir(sessionsDir, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const folder = path.join(sessionsDir, entry.name);
+    const item = { id: entry.name, meta: null, hasCanvas: false, hasChat: false, recordings: [] };
+    try {
+      item.meta = JSON.parse(await readFile(path.join(folder, "meta.json"), "utf8"));
+    } catch {
+      continue; // not a canvas folder
+    }
+    item.hasCanvas = existsSync(path.join(folder, "canvas.excalidraw"));
+    item.hasChat = existsSync(path.join(folder, "chat.json"));
+    const recDir = path.join(folder, "recordings");
+    if (existsSync(recDir)) {
+      const files = await readdir(recDir);
+      for (const f of files) {
+        const m = f.match(/^(.+)\.session\.json$/);
+        if (!m) continue;
+        item.recordings.push({
+          sessionId: m[1],
+          hasAudio: files.includes(`${m[1]}.audio`),
+          hasJudge: files.includes(`${m[1]}.judge.json`),
+        });
+      }
+    }
+    result.canvases.push(item);
+  }
+  return result;
+}
+
+// ---------- scorecards pushed to a git repo ----------
+// Writes <folder>/<date>-<name>.md in a local clone you choose in Settings,
+// then commits and pushes with your own git. Never force-pushes; only touches
+// files in that folder. Failed pushes are retried later.
+
+const pendingPushes = new Map(); // repoDir -> last error
+let pushTimer = null;
+
+async function git(repoDir, args, timeoutMs = 120_000) {
+  // git is a real program, so no shell; arguments are fixed or validated paths.
+  return new Promise((resolve) => {
+    const child = spawn("git", args, { cwd: repoDir, windowsHide: true, env: { ...process.env, GIT_TERMINAL_PROMPT: "0" } });
+    let out = "";
+    const timer = setTimeout(() => child.kill(), timeoutMs);
+    child.stdout.on("data", (d) => (out += d));
+    child.stderr.on("data", (d) => (out += d));
+    child.on("error", (err) => {
+      clearTimeout(timer);
+      resolve({ code: -1, out: err.message });
+    });
+    child.on("close", (code) => {
+      clearTimeout(timer);
+      resolve({ code, out: out.trim() });
+    });
+  });
+}
+
+async function pushRepo(repoDir) {
+  const result = await git(repoDir, ["push"]);
+  if (result.code === 0) {
+    pendingPushes.delete(repoDir);
+    return { pushed: true };
+  }
+  // A rejected push usually means the remote moved on: rebase our commits on top and try once more.
+  if (/rejected|fetch first|non-fast-forward/i.test(result.out)) {
+    const pull = await git(repoDir, ["pull", "--rebase", "--autostash"]);
+    if (pull.code === 0) {
+      const again = await git(repoDir, ["push"]);
+      if (again.code === 0) {
+        pendingPushes.delete(repoDir);
+        return { pushed: true };
+      }
+      pendingPushes.set(repoDir, again.out);
+      schedulePushRetry();
+      return { pushed: false, error: again.out.slice(-400) };
+    }
+    await git(repoDir, ["rebase", "--abort"]);
+  }
+  pendingPushes.set(repoDir, result.out);
+  schedulePushRetry();
+  return { pushed: false, error: result.out.slice(-400) };
+}
+
+function schedulePushRetry() {
+  if (pushTimer) return;
+  pushTimer = setTimeout(async () => {
+    pushTimer = null;
+    for (const repoDir of [...pendingPushes.keys()]) {
+      const r = await pushRepo(repoDir);
+      console.log(r.pushed ? `[feedback] pushed ${repoDir} on retry` : `[feedback] push still failing for ${repoDir}`);
+    }
+  }, 5 * 60_000);
+}
+
+async function saveScorecard(body) {
+  if (!String(body.repoPath || "").trim()) {
+    throw Object.assign(new Error("Choose the scorecard repo folder in Settings first."), { status: 400 });
+  }
+  const repoDir = safeUserDir(body.repoPath, HOME);
+  if (!existsSync(path.join(repoDir, ".git"))) {
+    throw Object.assign(new Error(`No git clone found at ${repoDir}. Clone the repo there (see LOCAL_SETUP.md) or change the folder in Settings.`), { status: 404 });
+  }
+  const folder = String(body.folder || "interview-feedback");
+  const fileName = String(body.fileName || "");
+  if (!/^[A-Za-z0-9._-]+\.md$/.test(fileName)) {
+    throw Object.assign(new Error("Invalid scorecard file name."), { status: 400 });
+  }
+  const full = safeChild(repoDir, `${folder}/${fileName}`);
+  const rel = path.relative(repoDir, full).split(path.sep).join("/");
+  await writeFileSafely(full, String(body.markdown || ""));
+  const add = await git(repoDir, ["add", "--", rel]);
+  if (add.code !== 0) return { written: true, committed: false, pushed: false, error: add.out.slice(-400), file: full };
+  // Commit only this file, so nothing else staged in the repo is swept in.
+  const message = String(body.message || `Interview feedback: ${fileName}`).replace(/[\r\n]+/g, " ").slice(0, 200);
+  const commit = await git(repoDir, ["commit", "-m", message, "--", rel]);
+  if (commit.code !== 0 && !/nothing to commit|no changes added/i.test(commit.out)) {
+    return { written: true, committed: false, pushed: false, error: commit.out.slice(-400), file: full };
+  }
+  const push = await pushRepo(repoDir);
+  return { written: true, committed: commit.code === 0, file: full, ...push };
+}
+
+// ---------- health ----------
+
+async function health() {
+  const result = {
+    claude: { ok: false },
+    whisper: { ok: false },
+    voice: { ok: false },
+    backup: { ok: false },
+    feedbackRepo: { ok: false },
+    app: { ok: existsSync(path.join(DIST, "index.html")) },
+  };
+  try {
+    await mkdir(DEFAULT_BACKUP_DIR, { recursive: true });
+    result.backup = { ok: true, detail: `Sessions are backed up to ${DEFAULT_BACKUP_DIR}` };
+  } catch (err) {
+    result.backup = { ok: false, detail: err.message };
+  }
+  const config = await readLocalConfig();
+  const configuredRepo = process.env.FEEDBACK_REPO || config.settings?.feedbackRepoPath || "";
+  const repoDir = expandHome(configuredRepo);
+  if (!configuredRepo) {
+    result.feedbackRepo = { ok: true, detail: "Scorecards to a git repo aren't set up (optional, see LOCAL_SETUP.md)." };
+  } else if (!existsSync(path.join(repoDir, ".git"))) {
+    result.feedbackRepo = { ok: false, detail: `No clone at ${repoDir}. See LOCAL_SETUP.md step 5.` };
+  } else {
+    const dry = await git(repoDir, ["push", "--dry-run"], 60_000);
+    result.feedbackRepo = {
+      ok: dry.code === 0,
+      detail: dry.code === 0 ? `git push works for ${repoDir}` : `git push failed in ${repoDir}: ${dry.out.slice(-300)}`,
+    };
+  }
+  try {
+    const { code, stdout, stderr } = await run(CLAUDE_BIN, ["--version"], { timeoutMs: 30_000 });
+    result.claude = { ok: code === 0, detail: (stdout || stderr).trim() };
+  } catch (err) {
+    result.claude = { ok: false, detail: err.message };
+  }
+  try {
+    const { code, stdout, stderr } = await run(PYTHON_BIN, [TRANSCRIBE_SCRIPT, "--check"], {
+      timeoutMs: 60_000,
+    });
+    result.whisper = { ok: code === 0, detail: (stdout || stderr).trim().slice(-500) };
+  } catch (err) {
+    result.whisper = { ok: false, detail: err.message };
+  }
+  try {
+    // --check also downloads the Kokoro model the first time (about 355 MB).
+    const { code, stdout, stderr } = await run(TTS_PYTHON_BIN, [TTS_SCRIPT, "--check"], {
+      timeoutMs: 1_800_000,
+    });
+    result.voice = { ok: code === 0, detail: (stdout || stderr).trim().slice(-500) };
+  } catch (err) {
+    result.voice = { ok: false, detail: err.message };
+  }
+  return result;
+}
+
+// ---------- static files ----------
+
+function serveStatic(req, res) {
+  if (!existsSync(DIST)) {
+    send(res, 503, "The app isn't built yet. Run: npm run local", "text/plain; charset=utf-8");
+    return;
+  }
+  const urlPath = decodeURIComponent(new URL(req.url, `http://${HOST}`).pathname);
+  let file = path.resolve(DIST, `.${urlPath}`);
+  // Never serve anything outside dist/.
+  if (file !== DIST && !file.startsWith(DIST + path.sep)) {
+    send(res, 403, "Forbidden", "text/plain");
+    return;
+  }
+  if (!existsSync(file) || statSync(file).isDirectory()) {
+    file = path.join(DIST, "index.html"); // single-page app fallback
+  }
+  res.writeHead(200, {
+    "Content-Type": MIME[path.extname(file).toLowerCase()] || "application/octet-stream",
+  });
+  createReadStream(file).pipe(res);
+}
+
+// ---------- server ----------
+
+const server = http.createServer(async (req, res) => {
+  try {
+    if (!isAllowed(req)) {
+      send(res, 403, { error: "Requests are only accepted from this app on this computer." });
+      return;
+    }
+    const url = new URL(req.url, `http://${HOST}`);
+
+    if (url.pathname === "/api/config" && req.method === "GET") {
+      const config = await readLocalConfig();
+      send(res, 200, { settings: config.settings && typeof config.settings === "object" ? config.settings : {} });
+      return;
+    }
+
+    if (url.pathname === "/api/health" && req.method === "GET") {
+      send(res, 200, await health());
+      return;
+    }
+
+    if (url.pathname.startsWith("/api/backup/")) {
+      const dir = safeUserDir(url.searchParams.get("dir"), DEFAULT_BACKUP_DIR);
+      if (url.pathname === "/api/backup/info" && req.method === "GET") {
+        send(res, 200, { dir, exists: existsSync(dir) });
+        return;
+      }
+      if (url.pathname === "/api/backup/list" && req.method === "GET") {
+        send(res, 200, await listBackup(dir));
+        return;
+      }
+      if (url.pathname === "/api/backup/file" && req.method === "GET") {
+        const full = safeChild(dir, url.searchParams.get("path"));
+        if (!existsSync(full) || !(await stat(full)).isFile()) {
+          send(res, 404, { error: "Not found" });
+          return;
+        }
+        res.writeHead(200, { "Content-Type": "application/octet-stream", "Cache-Control": "no-store" });
+        createReadStream(full).pipe(res);
+        return;
+      }
+      if (url.pathname === "/api/backup/write" && req.method === "PUT") {
+        const full = safeChild(dir, url.searchParams.get("path"));
+        await writeFileSafely(full, await readBody(req, MAX_AUDIO_BYTES));
+        send(res, 200, { ok: true });
+        return;
+      }
+      if (url.pathname === "/api/backup/trash" && req.method === "POST") {
+        await trashInBackup(dir, String(url.searchParams.get("path") || ""));
+        send(res, 200, { ok: true });
+        return;
+      }
+      send(res, 404, { error: "Not found" });
+      return;
+    }
+
+    if (url.pathname === "/api/feedback" && req.method === "POST") {
+      if (!(req.headers["content-type"] || "").includes("application/json")) {
+        send(res, 415, { error: "Expected JSON" });
+        return;
+      }
+      const body = JSON.parse((await readBody(req, 2 * 1024 * 1024)).toString("utf8"));
+      const result = await saveScorecard(body);
+      console.log(
+        `[feedback] ${result.file}: ${result.pushed ? "pushed" : `not pushed yet (${(result.error || "").split("\n").pop()})`}`,
+      );
+      send(res, 200, result);
+      return;
+    }
+
+    if (url.pathname === "/api/tts/voices" && req.method === "GET") {
+      if (!ttsWorker || ttsWorker.failed) ttsWorker = startTtsWorker();
+      const ok = await ttsWorker.readyPromise;
+      send(res, ok ? 200 : 503, ok ? { voices: ttsWorker.voices } : { error: ttsWorker.error || "Kokoro isn't available" });
+      return;
+    }
+
+    if (url.pathname === "/api/tts" && req.method === "POST") {
+      if (!(req.headers["content-type"] || "").includes("application/json")) {
+        send(res, 415, { error: "Expected JSON" });
+        return;
+      }
+      const body = JSON.parse((await readBody(req, 64 * 1024)).toString("utf8"));
+      const text = typeof body.text === "string" ? body.text.trim() : "";
+      if (!text) {
+        send(res, 400, { error: "text is required" });
+        return;
+      }
+      const voice = typeof body.voice === "string" && /^[a-z]{2}_[a-z0-9_]+$/i.test(body.voice) ? body.voice : "";
+      const speed = Number.isFinite(Number(body.speed)) ? Math.min(1.5, Math.max(0.6, Number(body.speed))) : 1;
+      const wav = await synthesize(text.slice(0, 2000), voice, speed);
+      res.writeHead(200, { "Content-Type": "audio/wav", "Cache-Control": "no-store" });
+      res.end(wav);
+      return;
+    }
+
+    if (url.pathname === "/api/chat" && req.method === "POST") {
+      if (!(req.headers["content-type"] || "").includes("application/json")) {
+        send(res, 415, { error: "Expected JSON" });
+        return;
+      }
+      const body = JSON.parse((await readBody(req, MAX_CHAT_BYTES)).toString("utf8"));
+      const messages = Array.isArray(body.messages) ? body.messages : [];
+      const valid = messages.every(
+        (m) => m && ["system", "user", "assistant"].includes(m.role) && typeof m.content === "string",
+      );
+      if (!messages.length || !valid) {
+        send(res, 400, { error: "messages must be a list of {role, content}" });
+        return;
+      }
+      const started = Date.now();
+      const content = await askClaude(messages);
+      console.log(`[chat] answered in ${((Date.now() - started) / 1000).toFixed(1)}s`);
+      send(res, 200, { content });
+      return;
+    }
+
+    if (url.pathname === "/api/transcribe" && req.method === "POST") {
+      const mime = String(req.headers["content-type"] || "audio/webm");
+      if (!mime.startsWith("audio/") && !mime.startsWith("video/")) {
+        send(res, 415, { error: "Expected audio" });
+        return;
+      }
+      const audio = await readBody(req, MAX_AUDIO_BYTES);
+      const started = Date.now();
+      const segments = await transcribe(audio, mime);
+      console.log(
+        `[transcribe] ${segments.length} segments in ${((Date.now() - started) / 1000).toFixed(1)}s`,
+      );
+      send(res, 200, { segments });
+      return;
+    }
+
+    if (url.pathname.startsWith("/api/")) {
+      send(res, 404, { error: "Not found" });
+      return;
+    }
+
+    if (req.method === "GET" || req.method === "HEAD") {
+      serveStatic(req, res);
+      return;
+    }
+    send(res, 405, { error: "Method not allowed" });
+  } catch (err) {
+    console.error(`[error] ${err.message}`);
+    send(res, err.status || 500, { error: err.message });
+  }
+});
+
+if (process.argv.includes("--check")) {
+  const result = await health();
+  console.log(JSON.stringify(result, null, 2));
+  const ok = result.claude.ok && result.whisper.ok;
+  console.log(
+    ok
+      ? `\nClaude Code and Whisper are ready.${result.voice.ok ? " Kokoro voice is ready." : " Kokoro voice isn't set up, so the browser's voice will be used (see LOCAL_SETUP.md)."}`
+      : "\nSomething is missing. See LOCAL_SETUP.md.",
+  );
+  process.exit(ok ? 0 : 1);
+}
+
+process.on("exit", () => {
+  worker?.child.kill();
+  ttsWorker?.child.kill();
+});
+process.on("SIGINT", () => process.exit(0));
+process.on("SIGTERM", () => process.exit(0));
+
+server.listen(PORT, HOST, () => {
+  // Load the Whisper model in the background so the first voice turn is quick.
+  worker = startWorker();
+  ttsWorker = startTtsWorker();
+  console.log(`Design Bar is running at http://${HOST}:${PORT}`);
+  console.log("AI: Claude Code (claude -p). Transcription: local Whisper. Press Ctrl+C to stop.");
+});

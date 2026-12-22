@@ -1,0 +1,127 @@
+// A Markdown scorecard for one interview, saved to a git repo you choose
+// by the local server, which commits and pushes it with your own git.
+
+import { LOCAL_AI } from "../../../shared/lib/ai/localMode";
+import type { JudgeReport, RecordingSession } from "../../../entities/recording";
+import { EXTENSION_MINUTES } from "../../../entities/recording/model/types";
+import { formatDuration } from "../../../shared/utils/utils";
+
+export type ScorecardStatus = { completed: boolean; reason: string };
+
+/** Completed means it ran to (most of) the planned time and wasn't cut short. */
+export function scorecardStatus(session: RecordingSession): ScorecardStatus {
+  const meta = session.interview;
+  if (!meta) return { completed: true, reason: "Completed" };
+  const plannedMs = meta.baseMinutes * 60_000;
+  const minutes = Math.round(session.durationMs / 60_000);
+  if (meta.savedAfterInterruption) {
+    return { completed: false, reason: `Not completed: saved after an interruption at ${minutes} of ${meta.baseMinutes} minutes` };
+  }
+  if (session.durationMs < plannedMs * 0.8) {
+    return { completed: false, reason: `Not completed: stopped at ${minutes} of ${meta.baseMinutes} minutes` };
+  }
+  return { completed: true, reason: "Completed" };
+}
+
+function slug(text: string): string {
+  return (
+    text
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 60) || "interview"
+  );
+}
+
+/** Same session, same file: a resumed and finished session updates its scorecard. */
+export function scorecardFileName(session: RecordingSession, title: string): string {
+  const date = session.startedAt.slice(0, 10);
+  return `${date}-${slug(title)}-${session.sessionId.slice(0, 8)}.md`;
+}
+
+export function buildScorecard(
+  session: RecordingSession,
+  report: JudgeReport,
+  title: string,
+  appName = "Design Bar",
+): string {
+  const status = scorecardStatus(session);
+  const meta = session.interview;
+  const lines: string[] = [];
+  lines.push(`# ${title}`);
+  lines.push("");
+  lines.push(`- **Date:** ${new Date(session.startedAt).toLocaleString()}`);
+  lines.push(`- **Status:** ${status.reason}`);
+  lines.push(`- **Target level:** ${report.targetLevel ?? "not set"}`);
+  lines.push(
+    `- **${status.completed ? "Overall score" : "Score so far"}:** ${report.overallScore}/5 (3 = meets the bar for the target level)`,
+  );
+  if (report.levelVerdict) lines.push(`- **Verdict:** ${report.levelVerdict}`);
+  lines.push(`- **Duration:** ${formatDuration(session.durationMs)}`);
+  if (meta) {
+    lines.push(
+      `- **Time:** planned ${meta.baseMinutes} min, ${meta.extensions} of 2 extensions used (${meta.extensions * EXTENSION_MINUTES} extra min)`,
+    );
+    lines.push(`- **Curveball:** ${meta.curveball ? meta.curveball.text : "none"}`);
+  }
+  if (session.question) {
+    lines.push("");
+    lines.push("## Question");
+    lines.push("");
+    lines.push(session.question.trim());
+  }
+  lines.push("");
+  lines.push("## Scores");
+  lines.push("");
+  lines.push("| Area | Score |");
+  lines.push("|---|---|");
+  for (const d of report.dimensions) lines.push(`| ${d.name} | ${d.score}/5 |`);
+  for (const d of report.dimensions) {
+    lines.push("");
+    lines.push(`### ${d.name}: ${d.score}/5`);
+    lines.push("");
+    for (const o of d.observations ?? []) lines.push(`- ${o}`);
+  }
+  if (report.strengths?.length) {
+    lines.push("");
+    lines.push("## Strengths");
+    lines.push("");
+    for (const s of report.strengths) lines.push(`- ${s}`);
+  }
+  if (report.improvements?.length) {
+    lines.push("");
+    lines.push("## To improve");
+    lines.push("");
+    for (const s of report.improvements) lines.push(`- ${s}`);
+  }
+  lines.push("");
+  lines.push(`_Saved by ${appName} on ${new Date().toLocaleString()}._`);
+  lines.push("");
+  return lines.join("\n");
+}
+
+export type ScorecardResult = { written: boolean; pushed: boolean; file?: string; error?: string };
+
+export async function saveScorecardToRepo(
+  session: RecordingSession,
+  report: JudgeReport,
+  title: string,
+  options: { repoPath: string; folder: string; appName?: string },
+): Promise<ScorecardResult> {
+  if (!LOCAL_AI) return { written: false, pushed: false, error: "Only available when running locally" };
+  const status = scorecardStatus(session);
+  const response = await fetch("/api/feedback", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      repoPath: options.repoPath,
+      folder: options.folder,
+      fileName: scorecardFileName(session, title),
+      markdown: buildScorecard(session, report, title, options.appName),
+      message: `Interview feedback: ${title} (${status.completed ? "completed" : "not completed"}, ${report.overallScore}/5)`,
+    }),
+  });
+  const data = (await response.json().catch(() => ({}))) as Partial<ScorecardResult> & { error?: string };
+  if (!response.ok) return { written: false, pushed: false, error: data.error || `Error ${response.status}` };
+  return { written: Boolean(data.written), pushed: Boolean(data.pushed), file: data.file, error: data.error };
+}

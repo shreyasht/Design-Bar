@@ -1,0 +1,12 @@
+{
+  "settings": {
+    "appName": "My Design Bar",
+    "feedbackEnabled": true,
+    "feedbackRepoPath": "~/my-notes-repo",
+    "feedbackFolder": "interview-feedback",
+    "backupDir": "~/DesignBar",
+    "targetLevel": "em",
+    "interviewerName": "Jarvis",
+    "kokoroVoice": "bm_george"
+  }
+}

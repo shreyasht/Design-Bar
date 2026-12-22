@@ -1,0 +1,95 @@
+{
+  "name": "design-bar",
+  "version": "1.0.0",
+  "description": "System design interview practice: Excalidraw canvas, a voice interviewer and a level-calibrated judge, running locally with Claude Code.",
+  "private": true,
+  "type": "module",
+  "main": "dist-electron/main.js",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -p tsconfig.json && tsc -p tsconfig.node.json && vite build",
+    "icon": "python3 scripts/create-icon.py",
+    "pack:mac": "npm run icon && npm run build && electron-builder --mac --dir",
+    "dist:mac": "npm run icon && npm run build && electron-builder --mac",
+    "pack:linux": "npm run icon && npm run build && electron-builder --linux --dir",
+    "dist:linux": "npm run icon && npm run build && electron-builder --linux AppImage tar.xz",
+    "dist:linux:pacman": "npm run icon && npm run build && electron-builder --linux pacman",
+    "install:mac": "npm run pack:mac && rm -rf \"/Applications/Design Bar.app\" && cp -R \"release/mac-arm64/Design Bar.app\" \"/Applications/\" && rm -rf \"release/mac-arm64\"",
+    "pack:win": "npm run icon && npm run build && electron-builder --win --dir",
+    "dist:win": "npm run icon && npm run build && electron-builder --win",
+    "build:web": "tsc -p tsconfig.json && vite build --mode web",
+    "dev:web": "vite --mode web",
+    "local": "tsc -p tsconfig.json && vite build --mode claude && node server/local-ai-server.mjs",
+    "local:server": "node server/local-ai-server.mjs",
+    "dev:local": "vite --mode claude",
+    "local:check": "node server/local-ai-server.mjs --check",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@excalidraw/excalidraw": "^0.18.1",
+    "@radix-ui/react-collapsible": "^1.1.13",
+    "@radix-ui/react-dialog": "^1.1.16",
+    "@radix-ui/react-scroll-area": "^1.2.11",
+    "@radix-ui/react-slot": "^1.2.5",
+    "class-variance-authority": "^0.7.1",
+    "lucide-react": "^1.18.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.43",
+    "@types/react": "^18.3.31",
+    "@types/react-dom": "^18.3.7",
+    "@vitejs/plugin-react": "^4.7.0",
+    "electron": "^31.7.7",
+    "electron-builder": "^26.15.3",
+    "typescript": "^5.9.3",
+    "vite": "^5.4.21",
+    "vite-plugin-electron": "^0.28.8"
+  },
+  "build": {
+    "appId": "com.local.design-bar",
+    "productName": "Design Bar",
+    "directories": {
+      "output": "release"
+    },
+    "artifactName": "${productName}-${version}-${arch}.${ext}",
+    "files": [
+      "dist/**/*",
+      "dist-electron/**/*",
+      "package.json"
+    ],
+    "mac": {
+      "category": "public.app-category.productivity",
+      "icon": "build/icon.png",
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "identity": null
+    },
+    "linux": {
+      "category": "Utility",
+      "icon": "build/icon.png",
+      "target": [
+        "AppImage",
+        "tar.xz"
+      ]
+    },
+    "win": {
+      "icon": "build/icon.png",
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "dmg": {
+      "artifactName": "${productName}-${version}-${arch}.${ext}"
+    }
+  }
+}

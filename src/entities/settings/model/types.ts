@@ -1,0 +1,87 @@
+export type TargetLevel = "senior" | "staff" | "principal" | "em" | "senior-em";
+
+export const targetLevelLabels: Record<TargetLevel, string> = {
+  senior: "Senior Engineer",
+  staff: "Staff Engineer",
+  principal: "Principal Engineer / Architect",
+  em: "Engineering Manager",
+  "senior-em": "Senior Engineering Manager",
+};
+
+export function normalizeTargetLevel(level: unknown): TargetLevel {
+  return typeof level === "string" && level in targetLevelLabels ? (level as TargetLevel) : "em";
+}
+
+export type Settings = {
+  openRouterApiKey: string;
+  geminiApiKey: string;
+  audioModel: string;
+  smartModel: string;
+  fastModel: string;
+  enableAudioRecording: boolean;
+  enableAudioTranscription: boolean;
+  enableJudge: boolean;
+  enableQuestionGen: boolean;
+  enableChatbot: boolean;
+  /** Read the interviewer's chat replies aloud with the browser's built-in voice. */
+  speakReplies: boolean;
+  /** Name of the browser voice to use; empty = the browser's default voice. */
+  replyVoice: string;
+  /** The role level the judge grades against and the interviewer pitches to. */
+  targetLevel: TargetLevel;
+  /** Planned interview length in minutes before any extensions. */
+  interviewMinutes: number;
+  /** Interviewer throws one realistic curveball partway through. */
+  enableCurveballs: boolean;
+  /** Conversation mode: silence (ms) after you stop talking before your words are sent. */
+  conversationSilenceMs: number;
+  /** Conversation mode: speaking over the interviewer stops it (can misfire on speakers without headphones). */
+  conversationBargeIn: boolean;
+  /** Voice engine for spoken replies: Kokoro (natural, local mode) or the browser's voice. */
+  ttsEngine: "kokoro" | "browser";
+  /** Kokoro voice name, e.g. "af_heart". */
+  kokoroVoice: string;
+  /** Local mode: mirror everything to plain files on disk. */
+  backupEnabled: boolean;
+  /** Backup folder; empty = ~/DesignBar. */
+  backupDir: string;
+  /** Local mode: after each session, score it and save the scorecard to a git repo, then push. */
+  feedbackEnabled: boolean;
+  /** Local clone of the repo that gets the scorecards. */
+  feedbackRepoPath: string;
+  /** Folder inside that repo. */
+  feedbackFolder: string;
+  /** The interviewer's name, used in the chat, the voice pill and how it introduces itself. */
+  interviewerName: string;
+  /** Name shown in the header and browser tab. */
+  appName: string;
+};
+
+export const defaultSettings: Settings = {
+  openRouterApiKey: "",
+  geminiApiKey: "",
+  audioModel: "gemini-3.5-transcribe-live",
+  smartModel: "nvidia/nemotron-3-ultra-550b-a55b:free",
+  fastModel: "google/gemini-3.1-flash-lite",
+  enableAudioRecording: true,
+  enableAudioTranscription: true,
+  enableJudge: true,
+  enableQuestionGen: true,
+  enableChatbot: true,
+  speakReplies: true,
+  replyVoice: "",
+  targetLevel: "em",
+  interviewMinutes: 45,
+  enableCurveballs: true,
+  conversationSilenceMs: 1200,
+  conversationBargeIn: false,
+  ttsEngine: "kokoro",
+  kokoroVoice: "bm_george",
+  backupEnabled: true,
+  backupDir: "~/DesignBar",
+  feedbackEnabled: false,
+  feedbackRepoPath: "",
+  feedbackFolder: "interview-feedback",
+  interviewerName: "Jarvis",
+  appName: "Design Bar",
+};

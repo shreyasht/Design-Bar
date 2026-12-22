@@ -3071,3 +3071,16 @@ button {
   .home-session { grid-template-columns: 1fr 56px; }
   .home-session-status, .home-session-open { display: none; }
 }
+
+/* Home: built-in sample questions */
+.home-samples { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.home-sample {
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border, #d1d5db);
+  background: transparent;
+  color: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.home-sample:hover { background: rgba(124, 58, 237, 0.08); border-color: #7c3aed; }

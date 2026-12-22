@@ -2,7 +2,8 @@
 
 Usage:
     python3 server/transcribe.py <audio-file>   -> prints JSON segments
-    python3 server/transcribe.py --check        -> checks faster-whisper is installed
+    python3 server/transcribe.py --check        -> checks faster-whisper is installed and can decode audio
+    python3 server/transcribe.py --download     -> downloads and caches the Whisper model
     python3 server/transcribe.py --serve        -> keeps the model loaded; reads one
                                                    audio path (or {"path", "quick"} JSON)
                                                    per line on stdin and writes one
@@ -145,6 +146,12 @@ def main() -> int:
             )
             return 1
         print("faster-whisper is installed and decodes audio; model:", os.environ.get("WHISPER_MODEL", "base"))
+        return 0
+
+    if sys.argv[1] == "--download":
+        # Load the model once so it's downloaded and cached before the first interview.
+        load_model()
+        print("Whisper model ready:", os.environ.get("WHISPER_MODEL", "base"))
         return 0
 
     if sys.argv[1] == "--serve":

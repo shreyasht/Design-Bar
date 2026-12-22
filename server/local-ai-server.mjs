@@ -571,7 +571,7 @@ const HOME = os.homedir();
 // Optional personal settings that stay out of git (design-bar.config.json in
 // the repo folder, see design-bar.config.example.json). Its "settings" become
 // the app's defaults, e.g. your scorecard repo or app name.
-const CONFIG_FILE = path.resolve(HERE, "..", "design-bar.config.json");
+const CONFIG_FILE = process.env.DESIGN_BAR_CONFIG || path.resolve(HERE, "..", "design-bar.config.json");
 async function readLocalConfig() {
   if (!existsSync(CONFIG_FILE)) return {};
   try {
@@ -1042,7 +1042,37 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-if (process.argv.includes("--check")) {
+/** Stop the background workers and kept-ready processes (used on exit and by tests). */
+export function stopWorkers() {
+  worker?.child.kill();
+  ttsWorker?.child.kill();
+  for (const proc of warmPool.values()) proc.child.kill();
+  warmPool.clear();
+  worker = null;
+  ttsWorker = null;
+}
+
+/** Start listening. Tests pass port 0 and no warm-up. */
+export function startServer({ port = PORT, warm = true } = {}) {
+  return new Promise((resolve) => {
+    server.listen(port, HOST, () => {
+      if (warm) {
+        // Load the Whisper model in the background so the first voice turn is quick.
+        worker = startWorker();
+        ttsWorker = startTtsWorker();
+        // Have Claude Code started and waiting for the interviewer's first turn.
+        if (BACKEND.name === "claude") prewarm(BACKEND.defaults.interviewer);
+      }
+      resolve(server.address().port);
+    });
+  });
+}
+
+export { server, health, BACKEND };
+
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+
+if (isMain && process.argv.includes("--check")) {
   const result = await health();
   console.log(JSON.stringify(result, null, 2));
   const ok = result.ai.ok && result.whisper.ok;
@@ -1054,23 +1084,14 @@ if (process.argv.includes("--check")) {
   process.exit(ok ? 0 : 1);
 }
 
-process.on("exit", () => {
-  worker?.child.kill();
-  ttsWorker?.child.kill();
-  for (const proc of warmPool.values()) proc.child.kill();
-});
-process.on("SIGINT", () => process.exit(0));
-process.on("SIGTERM", () => process.exit(0));
-
-server.listen(PORT, HOST, () => {
-  // Load the Whisper model in the background so the first voice turn is quick.
-  worker = startWorker();
-  ttsWorker = startTtsWorker();
-  // Have Claude Code started and waiting for the interviewer's first turn.
-  if (BACKEND.name === "claude") prewarm(BACKEND.defaults.interviewer);
+if (isMain) {
+  process.on("exit", stopWorkers);
+  process.on("SIGINT", () => process.exit(0));
+  process.on("SIGTERM", () => process.exit(0));
+  await startServer();
   console.log(`Design Bar is running at http://${HOST}:${PORT}`);
   console.log(
     `AI: ${BACKEND.label} (interviewer: ${BACKEND.defaults.interviewer || "its default model"}, judge: ${BACKEND.defaults.judge || "its default model"}). ` +
       "Transcription: local Whisper. Press Ctrl+C to stop.",
   );
-});
+}

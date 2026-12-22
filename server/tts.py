@@ -43,11 +43,20 @@ def download(name: str) -> Path:
     url = f"{RELEASE}/{name}"
     print(f"Downloading {url} ...", file=sys.stderr, flush=True)
     with urllib.request.urlopen(url) as response, open(partial, "wb") as out:
+        total = int(response.headers.get("Content-Length") or 0)
+        done = 0
+        shown = -1
         while True:
             chunk = response.read(1 << 20)
             if not chunk:
                 break
             out.write(chunk)
+            done += len(chunk)
+            if total:
+                pct = done * 100 // total
+                if pct // 10 != shown:
+                    shown = pct // 10
+                    print(f"  {name}: {pct}% of {total // (1 << 20)} MB", file=sys.stderr, flush=True)
     partial.replace(target)
     return target
 

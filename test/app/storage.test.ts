@@ -1,0 +1,129 @@
+import { beforeAll, describe, expect, it } from "vitest";
+import { fetchCalls } from "./setup";
+import { installBrowserStorage } from "../../src/shared/lib/storage/browserStorage";
+import {
+  clearCanvasDrafts,
+  clearRecordingDraft,
+  loadAudioParts,
+  loadChatDraft,
+  loadRecordingDraft,
+  saveAudioPiece,
+  saveChatDraft,
+  saveRecordingDraft,
+  type RecordingDraft,
+} from "../../src/shared/lib/storage/sessionDrafts";
+import { backupPaths, configureBackup, withoutBackup } from "../../src/shared/lib/storage/diskBackup";
+import { defaultSettings } from "../../src/entities/settings/model/types";
+import { loadSettings, saveSettings } from "../../src/entities/settings/api/SettingsStore";
+
+beforeAll(() => {
+  installBrowserStorage();
+  configureBackup({ enabled: true, dir: "~/DesignBarTest" });
+});
+
+describe("browser storage (canvases, recordings, settings)", () => {
+  it("creates, saves, renames and deletes canvases", async () => {
+    const canvas = await window.canvasAPI.create("  URL Shortener ");
+    expect(canvas.name).toBe("URL Shortener");
+    await expect(window.canvasAPI.create(" ")).rejects.toThrow(/required/);
+
+    await window.canvasAPI.save(canvas.id, { type: "excalidraw", version: 2, source: "test", elements: [], appState: {}, files: {} } as never);
+    const index = await window.canvasAPI.list();
+    expect(index.canvases.map((c) => c.id)).toContain(canvas.id);
+
+    await window.canvasAPI.rename(canvas.id, "Rate Limiter");
+    expect((await window.canvasAPI.list()).canvases.find((c) => c.id === canvas.id)?.name).toBe("Rate Limiter");
+
+    await window.canvasAPI.delete(canvas.id);
+    expect((await window.canvasAPI.list()).canvases.find((c) => c.id === canvas.id)).toBeUndefined();
+  });
+
+  it("saves recordings with audio and a judge report", async () => {
+    const session = {
+      schemaVersion: "1",
+      app: "system-design-ai",
+      sessionId: "s1",
+      canvasId: "c1",
+      canvasName: "Chat App",
+      startedAt: "2026-01-01T10:00:00.000Z",
+      endedAt: "2026-01-01T10:45:00.000Z",
+      durationMs: 45 * 60_000,
+      eventCount: 0,
+      events: [],
+      finalScene: { elements: [] },
+    };
+    const list = await window.recordingAPI.save("c1", session as never);
+    expect(list.map((r) => r.sessionId)).toEqual(["s1"]);
+    await window.recordingAPI.saveAudio("c1", "s1", new Uint8Array([1, 2, 3]).buffer);
+    expect(new Uint8Array((await window.recordingAPI.loadAudio("c1", "s1"))!)).toEqual(new Uint8Array([1, 2, 3]));
+    await window.recordingAPI.saveJudge("c1", "s1", { overallScore: 3 } as never);
+    expect((await window.recordingAPI.loadJudge("c1", "s1"))?.overallScore).toBe(3);
+    expect(await window.recordingAPI.delete("c1", "s1")).toEqual([]);
+  });
+
+  it("migrates old defaults when settings load", async () => {
+    await window.settingsAPI.save({ ...defaultSettings, kokoroVoice: "af_heart", conversationSilenceMs: 1200 });
+    const loaded = await loadSettings();
+    expect(loaded.kokoroVoice).toBe("bm_george");
+    expect(loaded.conversationSilenceMs).toBe(800);
+    // Local mode fills key fields in memory but never saves the placeholder.
+    expect(loaded.openRouterApiKey).toBe("local");
+    await saveSettings(loaded);
+    expect((await window.settingsAPI.load()).openRouterApiKey).toBe("");
+  });
+});
+
+describe("crash-safe drafts", () => {
+  it("keeps the chat for each canvas", async () => {
+    await saveChatDraft({ canvasId: "c2", interviewQuestion: "Q", interviewQuestionFull: "Full Q", messages: [] });
+    expect((await loadChatDraft("c2"))?.interviewQuestionFull).toBe("Full Q");
+    expect(await loadChatDraft("missing")).toBeUndefined();
+  });
+
+  it("keeps a recording in progress with its audio, and clears it", async () => {
+    const draft: RecordingDraft = {
+      sessionId: "r1",
+      canvasId: "c3",
+      canvasName: "News Feed",
+      startedAt: "2026-01-01T10:00:00.000Z",
+      startedAtMs: 0,
+      totalPausedMs: 0,
+      events: [],
+      audioParts: [{ offsetMs: 0, pieces: 0 }],
+    } as unknown as RecordingDraft;
+    await saveRecordingDraft(draft);
+    await saveAudioPiece("r1", 0, 0, new Blob([new Uint8Array([7, 8])]));
+    draft.audioParts = [{ offsetMs: 0, pieces: 1 }];
+    await saveRecordingDraft(draft);
+    const loaded = await loadRecordingDraft("c3");
+    expect(loaded?.sessionId).toBe("r1");
+    const parts = await loadAudioParts(loaded!);
+    expect(parts).toHaveLength(1);
+    await clearRecordingDraft("c3", "r1");
+    expect(await loadRecordingDraft("c3")).toBeUndefined();
+    await saveChatDraft({ canvasId: "c3", interviewQuestion: "", interviewQuestionFull: "", messages: [] });
+    await clearCanvasDrafts("c3");
+    expect(await loadChatDraft("c3")).toBeUndefined();
+  });
+});
+
+describe("disk backup", () => {
+  it("mirrors saves to the local server under the chosen folder", async () => {
+    fetchCalls.length = 0;
+    const canvas = await window.canvasAPI.create("Payments");
+    // JSON backups are batched for 0.8 s.
+    await new Promise((r) => setTimeout(r, 1000));
+    const writes = fetchCalls.filter((c) => c.url.startsWith("/api/backup/write"));
+    expect(writes.some((c) => c.url.includes(encodeURIComponent(backupPaths.canvas(canvas.id))))).toBe(true);
+    expect(writes.every((c) => c.url.includes("dir=%7E%2FDesignBarTest"))).toBe(true);
+  });
+
+  it("pauses backups while restoring", async () => {
+    let id = "";
+    await withoutBackup(async () => {
+      id = (await window.canvasAPI.create("Restored")).id;
+    });
+    await new Promise((r) => setTimeout(r, 900));
+    expect(fetchCalls.filter((c) => c.url.includes(id))).toEqual([]);
+  });
+});

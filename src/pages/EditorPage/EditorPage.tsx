@@ -3,7 +3,7 @@ import { Home, PanelLeftClose, PanelLeftOpen, Settings } from "lucide-react";
 import { renameCanvas } from "../../features/canvas/api/CanvasStore";
 import { NEW_INTERVIEW_PREFIX } from "../HomePage";
 import { createTextElement } from "../../features/canvas";
-import { generateQuestion } from "../../features/questions";
+import { generateQuestion, takePendingQuestion } from "../../features/questions";
 import type { QuestionGenStatus } from "../../features/questions";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChatbotPanel } from "../../widgets/ChatbotPanel";
@@ -374,6 +374,32 @@ export function EditorPage({ onGoHome }: EditorPageProps = {}) {
   const handleExcalidrawApi = useCallback((api: ExcalidrawApi) => {
     excalidrawApiRef.current = api;
   }, []);
+
+  // A question picked on the home page: write it on the canvas and give it to the interviewer.
+  const pendingQuestionRef = useRef(takePendingQuestion());
+  useEffect(() => {
+    if (!pendingQuestionRef.current) return undefined;
+    const timer = window.setInterval(() => {
+      const q = pendingQuestionRef.current;
+      const api = excalidrawApiRef.current;
+      if (!q) return window.clearInterval(timer);
+      if (!api || !canvas.activeCanvasId) return;
+      pendingQuestionRef.current = null;
+      window.clearInterval(timer);
+      // Give the blank canvas a moment to finish loading so it doesn't replace the text.
+      window.setTimeout(() => {
+        const textElement = createTextElement({ text: q.full, x: 100, y: 60, fontSize: 28, theme: canvas.activeTheme });
+        api.updateScene({ elements: [...api.getSceneElements(), textElement] });
+        chatbot.setQuestion(q.full, q.title);
+      }, 600);
+    }, 200);
+    const stop = window.setTimeout(() => window.clearInterval(timer), 15_000);
+    return () => {
+      window.clearInterval(timer);
+      window.clearTimeout(stop);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canvas.activeCanvasId]);
 
   const handleExcalidrawChange = useCallback(
     (elements: unknown, appState: unknown, files: unknown) =>

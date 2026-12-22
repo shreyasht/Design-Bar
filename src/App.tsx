@@ -4,6 +4,7 @@ import { ToastProvider } from "./app/providers/ToastProvider";
 import { ToastContainer } from "./widgets/ToastContainer";
 import { EditorPage } from "./pages/EditorPage";
 import { HomePage, NEW_INTERVIEW_PREFIX } from "./pages/HomePage";
+import { setPendingQuestion, type SampleQuestion } from "./features/questions";
 
 type View = "home" | "editor";
 
@@ -17,9 +18,11 @@ export function App() {
     setView("editor");
   }
 
-  async function newSession() {
+  async function newSession(sample?: SampleQuestion) {
     const stamp = new Date().toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
-    await window.canvasAPI.create(`${NEW_INTERVIEW_PREFIX} · ${stamp}`);
+    // A sample question names the session after itself; the editor puts it on the canvas.
+    await window.canvasAPI.create(sample ? sample.title : `${NEW_INTERVIEW_PREFIX} · ${stamp}`);
+    setPendingQuestion(sample ?? null);
     setView("editor");
   }
 
@@ -27,7 +30,11 @@ export function App() {
     <SettingsProvider>
       <ToastProvider>
         {view === "home" ? (
-          <HomePage onOpenSession={(id) => void openSession(id)} onNewSession={() => void newSession()} />
+          <HomePage
+            onOpenSession={(id) => void openSession(id)}
+            onNewSession={() => void newSession()}
+            onStartSample={(q) => void newSession(q)}
+          />
         ) : (
           <EditorPage onGoHome={() => setView("home")} />
         )}

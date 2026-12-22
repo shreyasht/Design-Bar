@@ -10,6 +10,7 @@ import { formatDuration } from "../../shared/utils/utils";
 import { LOCAL_AI } from "../../shared/lib/ai/localMode";
 import { restoreFromBackup } from "../../shared/lib/storage/restoreBackup";
 import { normalizeTargetLevel, targetLevelLabels } from "../../entities/settings/model/types";
+import { SAMPLE_QUESTIONS, type SampleQuestion } from "../../features/questions";
 
 export const NEW_INTERVIEW_PREFIX = "New interview";
 
@@ -130,10 +131,12 @@ function ScoreChart({ points }: { points: ScorePoint[] }) {
 type Props = {
   onOpenSession: (canvasId: string) => void;
   onNewSession: () => void;
+  /** Start a new interview on one of the built-in questions. */
+  onStartSample?: (question: SampleQuestion) => void;
 };
 
 /** Start page: past interviews, whether each finished, scores, and the trend over time. */
-export function HomePage({ onOpenSession, onNewSession }: Props) {
+export function HomePage({ onOpenSession, onNewSession, onStartSample }: Props) {
   const { settings, updateSettings } = useSettings();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [data, setData] = useState<{ rows: SessionRow[]; points: ScorePoint[] }>();
@@ -242,6 +245,20 @@ export function HomePage({ onOpenSession, onNewSession }: Props) {
           <span className="home-stat-label">Best score</span>
         </div>
       </section>
+
+      {onStartSample ? (
+        <section className="home-card">
+          <h2>Practice a classic</h2>
+          <p className="home-hint">Start right away on a well-known question, or use New interview to get a fresh one.</p>
+          <div className="home-samples">
+            {SAMPLE_QUESTIONS.map((q) => (
+              <button key={q.title} type="button" className="home-sample" title={q.full} onClick={() => onStartSample(q)}>
+                {q.title}
+              </button>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       <section className="home-card">
         <h2>Scores over time</h2>

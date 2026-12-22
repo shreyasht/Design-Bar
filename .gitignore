@@ -30,3 +30,8 @@ __pycache__/
 
 # Personal settings for the local server (see design-bar.config.example.json)
 design-bar.config.json
+
+coverage/
+.pytest_cache/
+.coverage
+__pycache__/

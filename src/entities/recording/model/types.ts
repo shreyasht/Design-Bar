@@ -1,12 +1,14 @@
 import type { ChatbotMessage, ExcalidrawElementData, TranscriptionSegment } from "../../../shared/types";
 
+import type { CodeRun, CodingRecord } from "../../coding";
+
 export type { ChatbotMessage, TranscriptionSegment };
 
 /** One claim behind a score. Every quote here was found in the recording by code, not taken on trust. */
 export type JudgeObservation = {
   note: string;
   quote?: string;
-  source?: "candidate" | "interviewer" | "canvas";
+  source?: "candidate" | "interviewer" | "canvas" | "code" | "tests";
   /** When it was said or drawn, on the interview clock. */
   atMs?: number;
 };
@@ -87,7 +89,9 @@ export type RecordedAction =
   | "interviewer_pacing"
   | "interviewer_curveball"
   | "interviewer_nudge"
-  | "recording_resumed";
+  | "recording_resumed"
+  | "code_changed"
+  | "code_run";
 
 export type EventChanges = Record<string, { from: unknown; to: unknown }>;
 
@@ -100,6 +104,10 @@ export type InteractionEvent = {
   elementId?: string;
   elementType?: string;
   snapshot?: Record<string, unknown>;
+  /** The whole code at this moment (code_changed). */
+  code?: string;
+  /** What a run gave back (code_run). */
+  run?: CodeRun;
 };
 
 /** Interview clock and curveball for one session. */
@@ -149,6 +157,8 @@ export type RecordingSession = {
   transcription?: TranscriptionSegment[];
   chatHistory?: ChatbotMessage[];
   interview?: InterviewMeta;
+  /** Only coding interviews have this. */
+  coding?: CodingRecord;
 };
 
 export type RecordingSummary = Pick<

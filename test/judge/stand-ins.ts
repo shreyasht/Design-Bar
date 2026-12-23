@@ -15,6 +15,58 @@ type StandIn = {
 };
 
 const STAND_INS: Record<string, StandIn> = {
+  "strong-longest-stretch": {
+    overall: 4,
+    verdict: "Hire at Engineering Manager: an efficient solution reached alone, explained well and tested on the risky input.",
+    areas: [
+      ["Understanding the Question", 4, ["Checks what counts as a repeat with an example.", "So for 3, 8, 5, 3 the answer is three, because the second 3 ends the stretch"]],
+      ["Approach & Algorithm", 4, ["Goes from the simple way to the fast one by naming what's repeated.", "I'd be checking the same songs over and over"]],
+      ["Correctness", 4, ["Everything passes on the final code.", "2 of 2 examples and 5 of 5 hidden tests passed"]],
+      ["Code Quality", 3, ["The key line says what it does.", "if (before != null && before >= from) from = before + 1;"]],
+      ["Time & Memory Cost", 4, ["States both and where they come from.", "one pass, so linear time, and the map holds each song once, so linear memory"]],
+      ["Testing & Edge Cases", 4, ["Picks the input that breaks a common mistake.", "1, 2, 2, 1 is the nasty one, because the old 1 is outside the stretch"]],
+      ["Communication", 4, ["Says the plan before writing.", "I'll keep where the stretch starts, and where I last saw each song"]],
+      ["Independence", 4, ["Drives the talk without hints.", "Before I run it, let me trace the case I'm worried about"]],
+      ["Pacing & Time Management", 4, ["Has time to check the code.", "Before I run it, let me trace the case I'm worried about"]],
+      ["Handling the Follow-up", 3, ["Keeps the shape of the solution and changes what's stored.", "I'd remember the last two places for each song instead of one"]],
+    ],
+    wentWell: [
+      ["You named the waste", "Saying what the simple version repeats led you straight to the better one.", "I'd be checking the same songs over and over"],
+      ["You tested where it hurts", "You traced the one input that breaks most solutions before running anything.", "1, 2, 2, 1 is the nasty one, because the old 1 is outside the stretch"],
+    ],
+    toImprove: [
+      ["Name things for the reader", "A reviewer has to work out what this holds.", "Integer before = last.put(songs[i], i);", "Give the map a name that says what it maps, such as lastPlayedAt.", "I'll call it lastPlayedAt, so the check below reads like a sentence.", ["clean-code"]],
+      ["Say what an empty list gives", "You never said what happens when nothing was played.", ["empty", "no songs", "nothing played"], "Go through the smallest inputs aloud: none, one, all the same.", "With no songs the loop never runs, so it returns zero, which is right.", ["testing-edge-cases"]],
+      ["Cost the follow-up too", "You adapted the solution but didn't say what the new one costs.", "I'd remember the last two places for each song instead of one", "End every change with its time and memory cost.", "That's still one pass, with twice the memory.", ["complexity", "made-up-topic"]],
+    ],
+    strongAnswer: {
+      points: ["Ask whether ids can be anything.", "Keep the start of the stretch and the last place of each song.", "Never move the start backwards.", "Linear time and memory."],
+      status: ["partly", "covered", "covered", "covered"],
+    },
+  },
+  "weak-gift-card": {
+    overall: 2,
+    verdict: "Leans no hire at Engineering Manager: a slow approach with a bug that was never found.",
+    areas: [
+      ["Understanding the Question", 1, ["Starts typing at once.", "Okay, I'll just loop over everything"]],
+      ["Approach & Algorithm", 2, ["Knows it's slow but doesn't look further.", "It's probably slow but it should be fine"]],
+      ["Correctness", 2, ["Pairs an item with itself.", "for (int j = 0; j < prices.length; j++)"]],
+      ["Code Quality", 2, ["Leaves printing in the final code.", "System.out.println(i + j);"]],
+      ["Time & Memory Cost", 1, ["Never says what it costs.", ["n squared", "linear", "complexity", "big o"]]],
+      ["Testing & Edge Cases", 1, ["Only presses run.", "I think that's it, let me run it"]],
+      ["Debugging", 1, ["Guesses instead of reading the wrong answer.", "Weird. Maybe it's the test"]],
+      ["Communication", 2, ["Says little about why.", "Okay, I'll just loop over everything"]],
+      ["Independence", 2, ["Doesn't use the interviewer's question.", "What do you make of the answer it gave?"]],
+      ["Pacing & Time Management", 2, ["Stops early with it unsolved.", "I'll leave it there I guess"]],
+    ],
+    wentWell: [["You got something running quickly", "A simple version early is a good base to improve.", "I'll just loop over everything"]],
+    toImprove: [
+      ["Read the failure", "The answer named the same item twice, and you blamed the test.", "Weird. Maybe it's the test", "Compare what came back with what was expected, then trace that input by hand.", "It returned position 0 twice, so my second loop must be able to pick the same item.", ["debugging"]],
+      ["Say what it costs", "The cost never came up, though the list can be very long.", ["n squared", "complexity"], "Name the cost as soon as you have an approach and hold it against the limits.", "That's n squared, too slow for two hundred thousand items.", ["complexity", "hash-tables"]],
+      ["Ask before you type", "You didn't check whether one item may be used twice.", "Okay, I'll just loop over everything", "Restate the question and ask one thing that would change your code.", "The two items have to be different ones, right?", ["clarify"]],
+    ],
+    strongAnswer: { points: ["Two different items.", "One pass with a map.", "Same price twice.", "Why the simple way is too slow."], status: ["missed", "missed", "missed", "missed"] },
+  },
   "strong-url-shortener": {
     overall: 4,
     verdict: "Hire at Engineering Manager: the redirect path is treated as the product and the plan to deliver it is concrete.",

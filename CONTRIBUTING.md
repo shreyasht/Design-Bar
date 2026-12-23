@@ -1,6 +1,6 @@
 # Contributing to Design Bar
 
-Thanks for helping. Bug reports, fixes, new sample questions, reading links and presets for more AI
+Thanks for helping. Bug reports, fixes, new sample questions and coding problems, reading links and presets for more AI
 tools are all welcome. For ideas on where to start, see [TODO.md](TODO.md). Please be kind and constructive: see the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Set up for development
@@ -20,12 +20,13 @@ lives.
 
 ## How the bridge and AI backends work
 
-The browser app never runs commands. It calls the local bridge (`server/local-ai-server.mjs`) on
+The browser app never picks commands. It calls the local bridge (`server/local-ai-server.mjs`) on
 `127.0.0.1`, which:
 
 - answers `/api/chat` with the configured AI tool (`server/ai-backends.mjs`),
 - transcribes with a long-running Whisper worker (`server/transcribe.py --serve`),
 - speaks with a long-running Kokoro worker (`server/tts.py --serve`),
+- compiles and runs the code from coding interviews (`server/code-runner.mjs`),
 - mirrors data to the backup folder and, if asked, commits scorecards to a git repo.
 
 Claude Code is special-cased: one `claude -p` process is started ahead of time and its reply is
@@ -46,10 +47,22 @@ Rules for any backend: never read, copy or store the tool's credentials; build c
 lists, not shell strings; keep anything that chooses a command in `design-bar.config.json`, never in a
 request from the browser.
 
+## Adding a coding problem
+
+Problems are in `src/features/coding/model/problems.ts`. Add yours to the list with a statement, two or
+three examples, the limits, the signature, hidden tests and a follow-up for Jarvis to ask.
+
+- Write it yourself. The ideas behind well-known problems are free to use; the text, examples and test data
+  of LeetCode and other sites aren't. Give it a story of its own.
+- Make the hidden tests catch the usual mistakes, and one large enough that a slow approach runs out of time.
+- Give hidden tests a name that says what they check. It shows after the interview.
+- Put a solution in `test/fixtures/solutions/<id>.java`. The tests run it against everything, with real Java.
+
 ## Adding to the reading list
 
 After an interview, the feedback links to articles on the topics to work on. The judge only names topics;
-the links come from `src/features/judge/model/reading-list.json`. To add one, put a title, a source and an
+the links come from `reading-list.json` (system design) and `coding-reading-list.json` in
+`src/features/judge/model/`. To add one, put a title, a source and an
 address under a topic that's already there, or add a topic with a short `about`, which is what the judge
 chooses by.
 
@@ -63,9 +76,10 @@ chooses by.
 ## Changing the judge
 
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#when-you-stop) explains how judging works. The rubric is in
-`src/features/judge/model/rubric.ts` and the instructions in `src/features/judge/api/buildJudgePrompt.ts`.
-After changing either, run `npm run judge:check`: it puts three made-up interviews in front of your real AI
-tool and fails if the scores aren't fair. It uses your plan, 12 judge calls in all. Sample interviews must
+`src/features/judge/model/rubric.ts` and the instructions in `src/features/judge/api/buildJudgePrompt.ts`;
+coding interviews have `codingRubric.ts` and `buildCodingJudgePrompt.ts`. After changing any of them, run
+`npm run judge:check`: it puts five made-up interviews in front of your real AI tool and fails if the scores
+aren't fair. It uses your plan, 20 judge calls in all; `npm run judge:check -- -t weak-gift-card` runs one. Sample interviews must
 be made up, never someone's real session.
 
 ## Tests and checks
@@ -77,7 +91,8 @@ npm run test:python   # pytest for server/transcribe.py and server/tts.py
 npx tsc -p tsconfig.json
 ```
 
-Tests must run without network access, models or a signed-in AI tool. Put stand-in programs in
+Tests must run without network access, models or a signed-in AI tool. The code runner's tests use real Java
+and are skipped if you don't have it; GitHub runs them on Linux and macOS. Put stand-in programs in
 `test/fixtures`. Every pull request runs the same tests with coverage, CodeQL, `npm audit`,
 `pip-audit` and gitleaks; please keep them green and add tests for what you change.
 

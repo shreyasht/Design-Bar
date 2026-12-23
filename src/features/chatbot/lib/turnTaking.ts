@@ -18,6 +18,14 @@ export function joinAnswer(held: string, next: string): string {
 /** How long to wait for more after an answer that ends on a filler, before sending it anyway. */
 export const FILLER_GRACE_MS = 4000;
 
+/** Pauses between keys shorter than this still count as typing. */
+export const TYPING_PAUSE_MS = 5000;
+
+/** True while you're typing code: Jarvis neither re-asks nor speaks up then. */
+export function isTyping(lastTypedAt: number | undefined, now = Date.now()): boolean {
+  return lastTypedAt !== undefined && now - lastTypedAt < TYPING_PAUSE_MS;
+}
+
 export type ReaskInput = {
   /** Jarvis's latest message, if it's the last one in the chat. */
   lastAssistantText: string | undefined;

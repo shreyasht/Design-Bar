@@ -19,6 +19,8 @@ type ChatbotPanelProps = {
   conversationOn?: boolean;
   onToggleConversation?: () => void;
   interviewerName?: string;
+  /** Shown before anything has been said. */
+  emptyHint?: string;
 };
 
 function MessageBubble({ message, interviewerName }: { message: ChatbotMessage; interviewerName: string }) {
@@ -62,6 +64,7 @@ export function ChatbotPanel({
   conversationOn,
   onToggleConversation,
   interviewerName = "Jarvis",
+  emptyHint = "Ask clarifying questions about the design problem — just like a real interview.",
 }: ChatbotPanelProps) {
   const [input, setInput] = useState("");
   const scrollEndRef = useRef<HTMLDivElement>(null);
@@ -172,7 +175,7 @@ export function ChatbotPanel({
         {!hasMessages && (
           <div className="chatbot-empty-state">
             <MessageCircle size={32} />
-            <span>Ask clarifying questions about the design problem — just like a real interview.</span>
+            <span>{emptyHint}</span>
           </div>
         )}
         {state.messages.map((msg, i) => (

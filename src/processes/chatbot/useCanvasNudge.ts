@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { ChatbotState } from "../../entities/chatbot";
-import { CanvasWatcher, NUDGE_RULES, askForNudge } from "../../features/chatbot";
+import { CanvasWatcher, NUDGE_RULES, askForNudge, type NudgeInput } from "../../features/chatbot";
 import type { Settings } from "../../features/settings";
 import { normalizeTargetLevel, targetLevelLabels } from "../../entities/settings/model/types";
 
@@ -11,8 +11,10 @@ type CanvasNudgeOptions = {
   /** The interview clock is running. */
   running: boolean;
   getClock: () => { elapsedMs: number; limitMs: number } | undefined;
-  /** The canvas as text (see sceneGraph.ts). */
+  /** The canvas as text (see sceneGraph.ts), or the code in a coding interview. */
   readCanvas: () => string;
+  /** Asks the AI whether to speak up; the canvas version unless given another. */
+  ask?: (apiKey: string, model: string, input: NudgeInput) => Promise<string | undefined>;
   chatbotStateRef: React.MutableRefObject<ChatbotState>;
   /** Nobody's talking or thinking, so Jarvis may say something on his own. */
   canSpeakUp: () => boolean;
@@ -34,7 +36,7 @@ export function useCanvasNudge(options: CanvasNudgeOptions) {
     let looking = false;
     let waiting: { text: string; messages: number; sinceMs: number } | undefined;
     const tick = () => {
-      const { getClock, readCanvas, chatbotStateRef, canSpeakUp, say, settings } = latest.current;
+      const { getClock, readCanvas, chatbotStateRef, canSpeakUp, say, settings, ask = askForNudge } = latest.current;
       const clock = getClock();
       if (!clock) return;
       const state = chatbotStateRef.current;
@@ -54,7 +56,7 @@ export function useCanvasNudge(options: CanvasNudgeOptions) {
       if (!look) return;
       looking = true;
       const messages = state.messages.length;
-      void askForNudge(settings.openRouterApiKey, settings.fastModel, {
+      void ask(settings.openRouterApiKey, settings.fastModel, {
         question: state.interviewQuestionFull || state.interviewQuestion,
         history: state.messages,
         look,

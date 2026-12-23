@@ -84,6 +84,20 @@ function RecordingEventItem({
   );
 }
 
+/** The code as it stood at the playback position; the final code before you press play. */
+function CodeAtTime({ session, atMs }: { session: RecordingSession; atMs: number }) {
+  if (!session.coding) return null;
+  const kept = session.events.filter((e) => e.action === "code_changed" && e.code !== undefined);
+  const at = atMs > 0 ? [...kept].reverse().find((e) => (e.elapsedMs ?? 0) <= atMs) : undefined;
+  const code = atMs > 0 ? at?.code ?? session.coding.startCode : session.coding.code;
+  return (
+    <section className="recording-code-section">
+      <h3>{atMs > 0 ? `Code at ${formatDuration(atMs)}` : "Final code"}</h3>
+      <pre className="recording-code">{code}</pre>
+    </section>
+  );
+}
+
 function AudioPlayer({ audioUrl, onTimeUpdate, duration: knownDuration }: { audioUrl: string; onTimeUpdate?: (time: number) => void; duration?: number }) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
@@ -509,6 +523,8 @@ export function RecordingDetail({
 
           {audioUrl && <AudioPlayer audioUrl={audioUrl} onTimeUpdate={setCurrentTime} duration={session.durationMs} />}
 
+          <CodeAtTime session={session} atMs={currentTime * 1000} />
+
           <section className="event-section">
             <h3>
               <Activity size={14} style={{ display: "inline", verticalAlign: "-2px", marginRight: "6px" }} />
@@ -528,7 +544,7 @@ export function RecordingDetail({
               </ol>
             </ScrollArea>
             {events.length === 0 ? (
-              <p className="empty-state">No semantic drawing changes were captured.</p>
+              <p className="empty-state">Nothing was captured.</p>
             ) : null}
           </section>
         </div>

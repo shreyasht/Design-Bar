@@ -1,0 +1,108 @@
+{
+  "clarify": {
+    "about": "What to do in the first minutes: restating the question, asking, planning before coding",
+    "links": [
+      { "title": "What to do during the coding interview", "source": "Tech Interview Handbook", "url": "https://www.techinterviewhandbook.org/coding-interview-cheatsheet/" }
+    ]
+  },
+  "finding-approach": {
+    "about": "Getting from a simple solution to a faster one, and what to try when stuck",
+    "links": [
+      { "title": "Techniques to approach and solve coding questions", "source": "Tech Interview Handbook", "url": "https://www.techinterviewhandbook.org/coding-interview-techniques/" }
+    ]
+  },
+  "complexity": {
+    "about": "Working out time and memory cost, and saying where it comes from",
+    "links": [
+      { "title": "Analysis of algorithms", "source": "Algorithms, 4th edition", "url": "https://algs4.cs.princeton.edu/14analysis/" },
+      { "title": "Algorithms and data structures cheat sheet", "source": "Algorithms, 4th edition", "url": "https://algs4.cs.princeton.edu/cheatsheet/" }
+    ]
+  },
+  "hash-tables": {
+    "about": "Hash maps and sets: trading memory for quick lookups",
+    "links": [{ "title": "Hash tables", "source": "Algorithms, 4th edition", "url": "https://algs4.cs.princeton.edu/34hash/" }]
+  },
+  "two-pointers": {
+    "about": "Two pointers and sliding windows over a list or text",
+    "links": [
+      { "title": "Two pointers", "source": "USACO Guide", "url": "https://usaco.guide/silver/two-pointers" },
+      { "title": "Sliding window", "source": "USACO Guide", "url": "https://usaco.guide/gold/sliding-window" }
+    ]
+  },
+  "binary-search": {
+    "about": "Binary search, also on the answer itself",
+    "links": [{ "title": "Binary search", "source": "USACO Guide", "url": "https://usaco.guide/silver/binary-search" }]
+  },
+  "stacks-queues-lists": {
+    "about": "Stacks, queues and linked lists",
+    "links": [
+      { "title": "Bags, queues and stacks", "source": "Algorithms, 4th edition", "url": "https://algs4.cs.princeton.edu/13stacks/" },
+      { "title": "Queues that know their smallest value", "source": "cp-algorithms", "url": "https://cp-algorithms.com/data_structures/stack_queue_modification.html" }
+    ]
+  },
+  "sorting-intervals": {
+    "about": "Sorting first, and working with intervals that overlap",
+    "links": [
+      { "title": "Interval cheat sheet", "source": "Tech Interview Handbook", "url": "https://www.techinterviewhandbook.org/algorithms/interval/" },
+      { "title": "Sorting applications", "source": "Algorithms, 4th edition", "url": "https://algs4.cs.princeton.edu/25applications/" }
+    ]
+  },
+  "heaps": {
+    "about": "Priority queues: keeping the largest or smallest few",
+    "links": [{ "title": "Priority queues", "source": "Algorithms, 4th edition", "url": "https://algs4.cs.princeton.edu/24pq/" }]
+  },
+  "graphs-grids": {
+    "about": "Searching graphs and grids, and connected areas",
+    "links": [
+      { "title": "Breadth-first search", "source": "cp-algorithms", "url": "https://cp-algorithms.com/graph/breadth-first-search.html" },
+      { "title": "Flood fill", "source": "USACO Guide", "url": "https://usaco.guide/silver/flood-fill" }
+    ]
+  },
+  "ordering": {
+    "about": "Things that must come before other things: topological order and loops",
+    "links": [
+      { "title": "Topological sort", "source": "USACO Guide", "url": "https://usaco.guide/gold/toposort" },
+      { "title": "Directed graphs", "source": "Algorithms, 4th edition", "url": "https://algs4.cs.princeton.edu/42digraph/" }
+    ]
+  },
+  "trees": {
+    "about": "Binary trees and search trees",
+    "links": [{ "title": "Binary search trees", "source": "Algorithms, 4th edition", "url": "https://algs4.cs.princeton.edu/32bst/" }]
+  },
+  "dynamic-programming": {
+    "about": "Building an answer from answers to smaller questions, and remembering them",
+    "links": [
+      { "title": "Introduction to DP", "source": "USACO Guide", "url": "https://usaco.guide/gold/intro-dp" },
+      { "title": "Knapsack problems", "source": "cp-algorithms", "url": "https://cp-algorithms.com/dynamic_programming/knapsack.html" }
+    ]
+  },
+  "java-collections": {
+    "about": "Picking the right Java collection and using it well",
+    "links": [
+      { "title": "The Collections Framework", "source": "Dev.java", "url": "https://dev.java/learn/api/collections-and-streams/collections-framework/" }
+    ]
+  },
+  "clean-code": {
+    "about": "Names, structure and code that's easy to review",
+    "links": [
+      { "title": "What to look for in a code review", "source": "Google Engineering Practices", "url": "https://google.github.io/eng-practices/review/reviewer/looking-for.html" },
+      { "title": "Java style guide", "source": "Google", "url": "https://google.github.io/styleguide/javaguide" }
+    ]
+  },
+  "testing-edge-cases": {
+    "about": "Special cases worth checking, and trying your own code before calling it done",
+    "links": [
+      { "title": "Array cheat sheet, with its corner cases", "source": "Tech Interview Handbook", "url": "https://www.techinterviewhandbook.org/algorithms/array/" }
+    ]
+  },
+  "debugging": {
+    "about": "Finding the cause of a failure instead of guessing",
+    "links": [{ "title": "A debugging manifesto", "source": "Julia Evans", "url": "https://jvns.ca/blog/2022/12/08/a-debugging-manifesto/" }]
+  },
+  "what-interviewers-score": {
+    "about": "How interviewers judge communication, problem solving and code, and thinking aloud",
+    "links": [
+      { "title": "How candidates are evaluated in coding interviews", "source": "Tech Interview Handbook", "url": "https://www.techinterviewhandbook.org/coding-interview-rubrics/" }
+    ]
+  }
+}

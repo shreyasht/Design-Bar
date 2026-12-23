@@ -2,8 +2,10 @@
 // Run it with `npm run check:links`; GitHub runs it when the list changes.
 import { readFileSync } from "node:fs";
 
-const list = JSON.parse(readFileSync(new URL("../src/features/judge/model/reading-list.json", import.meta.url), "utf8"));
-const urls = [...new Set(Object.values(list).flatMap((topic) => topic.links.map((l) => l.url)))];
+const lists = ["reading-list.json", "coding-reading-list.json"].map((file) =>
+  JSON.parse(readFileSync(new URL(`../src/features/judge/model/${file}`, import.meta.url), "utf8")),
+);
+const urls = [...new Set(lists.flatMap((list) => Object.values(list)).flatMap((topic) => topic.links.map((l) => l.url)))];
 
 async function check(url) {
   try {

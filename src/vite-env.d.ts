@@ -2,6 +2,7 @@
 
 import type { RecordingSession, RecordingSummary } from "./entities/recording";
 import type { JudgeReport } from "./entities/recording";
+import type { SessionKind } from "./entities/coding";
 import type { Settings } from "./entities/settings/model/types";
 import type { CanvasMeta, CanvasIndex, ExcalidrawFile } from "./entities/canvas";
 
@@ -9,7 +10,7 @@ declare global {
   interface Window {
     canvasAPI: {
       list: () => Promise<CanvasIndex>;
-      create: (name: string) => Promise<CanvasMeta>;
+      create: (name: string, kind?: SessionKind) => Promise<CanvasMeta>;
       load: (canvasId: string) => Promise<unknown>;
       save: (canvasId: string, data: ExcalidrawFile) => Promise<CanvasMeta | undefined>;
       rename: (canvasId: string, name: string) => Promise<CanvasMeta | undefined>;

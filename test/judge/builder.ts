@@ -2,6 +2,7 @@
 // interviewer asked and what was drawn, each at a time on the interview clock.
 
 import type { InteractionEvent, RecordingSession } from "../../src/entities/recording";
+import { runSummary, type CodingRecord, type CodeRun, type TestOutcome } from "../../src/entities/coding";
 import type { ExcalidrawElementData } from "../../src/shared/types";
 
 export type El = ExcalidrawElementData;
@@ -43,6 +44,7 @@ export class InterviewBuilder {
   private elements: El[] = [];
   private speech: { startMs: number; endMs: number; text: string }[] = [];
   private curveballAt?: { atMs: number; text: string };
+  private coding?: CodingRecord;
 
   constructor(private info: { id: string; title: string; question: string; minutes: number }) {}
 
@@ -89,6 +91,38 @@ export class InterviewBuilder {
     return this;
   }
 
+  /** Makes this a coding interview. */
+  solving(coding: CodingRecord): this {
+    this.coding = { ...coding, code: coding.startCode };
+    return this;
+  }
+
+  /** The whole code as it stood at this moment. */
+  code(at: string, code: string): this {
+    this.coding!.code = code;
+    this.event(at, "code_changed", "Code changed");
+    this.events[this.events.length - 1].code = code;
+    return this;
+  }
+
+  /** A test run with this many tests passed; `failed` are the ones that weren't. */
+  run(at: string, passed: { example: number; hidden: number }, failed: Partial<TestOutcome>[] = []): this {
+    const pass = (group: "example" | "hidden") => (_: unknown, i: number): TestOutcome => ({ name: `${group} ${i + 1}`, group, status: "passed", input: "x = 1", expected: "1", output: "1" });
+    const run: CodeRun = {
+      status: "ok",
+      printed: "",
+      ms: 900,
+      tests: [
+        ...Array.from({ length: passed.example }, pass("example")),
+        ...Array.from({ length: passed.hidden }, pass("hidden")),
+        ...failed.map((f): TestOutcome => ({ name: "case", group: "hidden", status: "failed", input: "x = 1", ...f })),
+      ],
+    };
+    this.event(at, "code_run", runSummary(run));
+    this.events[this.events.length - 1].run = run;
+    return this;
+  }
+
   /** Nudging boxes around, which long sessions are full of. */
   fidget(at: string, times: number, id: string): this {
     for (let i = 0; i < times; i++) {
@@ -116,6 +150,7 @@ export class InterviewBuilder {
       eventCount: events.length,
       events,
       finalScene: { elements: this.elements },
+      ...(this.coding && { coding: this.coding }),
       transcription: this.speech,
       interview: {
         baseMinutes: 45,

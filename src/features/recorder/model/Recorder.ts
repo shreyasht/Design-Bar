@@ -16,6 +16,8 @@ import {
 } from "../../../shared/lib/storage/sessionDrafts";
 import { mergeAudioParts } from "../../../shared/lib/audio/mergeAudio";
 import type { InteractionEvent, RecordingSession, RecordedAction } from "./types";
+import type { CodeRun, CodingRecord } from "../../../entities/coding";
+import { lineDiff } from "../../../shared/utils/lineDiff";
 import type { InterviewMeta } from "../../../entities/recording/model/types";
 import type { ExcalidrawElementData } from "../../../shared/types";
 
@@ -35,9 +37,15 @@ type ActiveSession = {
   audioFailed?: boolean;
   pausedAtMs?: number;
   totalPausedMs: number;
+  coding?: CodingRecord;
 };
 
 const SNAPSHOT_INTERVAL = 10;
+
+/** Code is kept once you stop typing for a moment, and at least this often while you type. */
+const CODE_SETTLED_MS = 4_000;
+const CODE_SPACING_MS = 10_000;
+const CODE_LATEST_MS = 20_000;
 
 const RECORDING_SCHEMA_VERSION = "1.3";
 
@@ -244,6 +252,7 @@ export class Recorder {
   private priorAudio: Blob[] = [];
   private persistChain: Promise<void> = Promise.resolve();
   private interview?: InterviewMeta;
+  private codeTimer?: ReturnType<typeof setTimeout>;
 
   getInterview(): InterviewMeta | undefined {
     return this.interview ? { ...this.interview, nudges: [...this.interview.nudges] } : undefined;
@@ -302,6 +311,7 @@ export class Recorder {
       audioEnabled: this.audioEnabled,
       audioParts: this.audioParts.map((p) => ({ ...p })),
       interview: this.getInterview(),
+      ...(session.coding && { coding: { ...session.coding } }),
       savedAtMs: Date.now(),
     };
     await saveRecordingDraft(draft);
@@ -330,6 +340,7 @@ export class Recorder {
       startedAtMs: draft.startedAtMs + gap,
       events: draft.events as InternalInteractionEvent[],
       totalPausedMs: draft.totalPausedMs + pausedAtCrash,
+      ...(draft.coding && { coding: { ...draft.coding } }),
     };
     this.previousSnapshot = snapshot(scene);
     this.priorAudio = priorAudio.filter((b) => b.size > 0);
@@ -374,6 +385,7 @@ export class Recorder {
     enableAudio = false,
     question?: string,
     interviewMinutes = 45,
+    coding?: CodingRecord,
   ) {
     this.interview = { baseMinutes: interviewMinutes, extensions: 0, nudges: [] };
     const now = Date.now();
@@ -386,6 +398,7 @@ export class Recorder {
       startedAtMs: now,
       events: [],
       totalPausedMs: 0,
+      ...(coding && { coding: { ...coding } }),
     };
     this.previousSnapshot = snapshot(scene);
     this.priorAudio = [];
@@ -443,7 +456,7 @@ export class Recorder {
     this.audioRecorder.resume();
   }
 
-  recordCustomEvent(action: RecordedAction, summary: string): void {
+  recordCustomEvent(action: RecordedAction, summary: string, extra?: Pick<InteractionEvent, "code" | "run">): void {
     if (!this.activeSession) return;
     const now = Date.now();
     this.activeSession.events.push({
@@ -452,13 +465,47 @@ export class Recorder {
       summary,
       timestamp: new Date(now).toISOString(),
       elapsedMs: this.activeDurationMs,
+      ...extra,
     });
+  }
+
+  /** Follows the code as it's typed. A copy goes on the timeline whenever it settles. */
+  recordCode(code: string): void {
+    const coding = this.activeSession?.coding;
+    if (!coding) return;
+    coding.code = code;
+    clearTimeout(this.codeTimer);
+    const sinceKept = this.activeDurationMs - (this.lastKeptCode().elapsedMs ?? 0);
+    if (sinceKept >= CODE_LATEST_MS) this.keepCode();
+    else this.codeTimer = setTimeout(() => this.keepCode(), Math.max(CODE_SETTLED_MS, CODE_SPACING_MS - sinceKept));
+  }
+
+  recordRun(run: CodeRun, summary: string): void {
+    if (!this.activeSession) return;
+    this.keepCode();
+    this.recordCustomEvent("code_run", summary, { run });
+  }
+
+  private lastKeptCode(): { code: string; elapsedMs?: number } {
+    const kept = [...(this.activeSession?.events ?? [])].reverse().find((e) => e.action === "code_changed");
+    return { code: kept?.code ?? this.activeSession?.coding?.startCode ?? "", elapsedMs: kept?.elapsedMs };
+  }
+
+  private keepCode(): void {
+    clearTimeout(this.codeTimer);
+    const code = this.activeSession?.coding?.code;
+    if (code === undefined || this.activeSession?.pausedAtMs) return;
+    const before = this.lastKeptCode().code;
+    if (code === before) return;
+    const { added, removed } = lineDiff(before, code);
+    this.recordCustomEvent("code_changed", `Code: ${added.length} lines added, ${removed.length} removed`, { code });
   }
 
   async stop(scene: SceneInput) {
     if (!this.activeSession) {
       return undefined;
     }
+    this.keepCode();
 
     if (this.activeSession.events.length === 0) {
       const { canvasId, sessionId } = this.activeSession;
@@ -519,6 +566,7 @@ export class Recorder {
       hasAudio: Boolean(audioBlob),
       audioMimeType: audioBlob?.type,
       ...(this.interview && { interview: this.getInterview() }),
+      ...(this.activeSession.coding && { coding: this.activeSession.coding }),
     };
 
     this.activeSession = undefined;

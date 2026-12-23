@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import { CheckCircle2, CircleDashed, Clock3, Mic, Play, Plus, Settings } from "lucide-react";
+import { CheckCircle2, CircleDashed, ClipboardPaste, Clock3, Code2, Mic, Network, Play, Plus, Settings, Shuffle } from "lucide-react";
 import { Button } from "../../shared/components/ui/button";
 import { SettingsDialog } from "../../features/settings";
 import { useSettings } from "../../app/providers/SettingsProvider";
 import type { CanvasMeta } from "../../entities/canvas";
+import type { CodingProblem, SessionKind } from "../../entities/coding";
 import type { JudgeReport, RecordingSummary } from "../../entities/recording";
 import { loadChatDraft, loadRecordingDraft } from "../../shared/lib/storage/sessionDrafts";
 import { formatDuration } from "../../shared/utils/utils";
@@ -11,6 +12,7 @@ import { LOCAL_AI } from "../../shared/lib/ai/localMode";
 import { restoreFromBackup } from "../../shared/lib/storage/restoreBackup";
 import { normalizeTargetLevel, targetLevelLabels } from "../../entities/settings/model/types";
 import { SAMPLE_QUESTIONS, type SampleQuestion } from "../../features/questions";
+import { PROBLEMS, PasteQuestionDialog, setUpPasted } from "../../features/coding";
 import { areaTrends, type AreaTrend, type JudgedInterview } from "./areaTrends";
 
 export const NEW_INTERVIEW_PREFIX = "New interview";
@@ -32,6 +34,9 @@ type SessionRow = {
 
 type ScorePoint = { date: string; score: number; title: string };
 type HomeData = { rows: SessionRow[]; points: ScorePoint[]; judged: JudgedInterview[] };
+type AllData = Record<SessionKind, HomeData>;
+
+const KIND_KEY = "design-bar.home.kind";
 
 const STATUS_LABEL: Record<SessionStatus, string> = {
   "in-progress": "In progress",
@@ -40,11 +45,20 @@ const STATUS_LABEL: Record<SessionStatus, string> = {
   "not-started": "Not started",
 };
 
-export async function loadSessions(): Promise<HomeData> {
-  const index = await window.canvasAPI.list();
+/** Everything the dashboard shows, kept apart by kind of interview: their scores don't compare. */
+export async function loadSessions(): Promise<AllData> {
+  const { canvases } = await window.canvasAPI.list();
+  const [design, coding] = await Promise.all([
+    loadKind(canvases.filter((c) => c.kind !== "coding")),
+    loadKind(canvases.filter((c) => c.kind === "coding")),
+  ]);
+  return { "system-design": design, coding };
+}
+
+async function loadKind(canvases: CanvasMeta[]): Promise<HomeData> {
   const interviews: JudgedInterview[] = [];
   const rows = await Promise.all(
-    index.canvases.map(async (canvas): Promise<SessionRow> => {
+    canvases.map(async (canvas): Promise<SessionRow> => {
       const [recordings, chat, draft] = await Promise.all([
         window.recordingAPI.list(canvas.id).catch(() => [] as RecordingSummary[]),
         loadChatDraft(canvas.id),
@@ -182,24 +196,29 @@ function AreaCharts({ judged }: { judged: JudgedInterview[] }) {
 }
 
 type Props = {
-  onOpenSession: (canvasId: string) => void;
+  onOpenSession: (canvasId: string, kind?: SessionKind) => void;
   onNewSession: () => void;
   /** Start a new interview on one of the built-in questions. */
   onStartSample?: (question: SampleQuestion) => void;
+  /** Start a coding interview on this problem. */
+  onStartCoding: (problem: CodingProblem) => Promise<void>;
 };
 
 /** Start page: past interviews, whether each finished, scores, and the trend over time. */
-export function HomePage({ onOpenSession, onNewSession, onStartSample }: Props) {
+export function HomePage({ onOpenSession, onNewSession, onStartSample, onStartCoding }: Props) {
   const { settings, updateSettings } = useSettings();
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [data, setData] = useState<HomeData>();
+  const [all, setAll] = useState<AllData>();
+  const [kind, setKind] = useState<SessionKind>(() => (localStorage.getItem(KIND_KEY) === "coding" ? "coding" : "system-design"));
+  const [pasting, setPasting] = useState(false);
+  const data = all?.[kind];
   const [error, setError] = useState<string>();
   const [restoreNote, setRestoreNote] = useState<string>();
   const [restoring, setRestoring] = useState(false);
 
   const reload = () =>
     loadSessions()
-      .then(setData)
+      .then(setAll)
       .catch((err) => setError(err instanceof Error ? err.message : "Could not load your sessions"));
 
   async function handleRestore(auto = false) {
@@ -231,14 +250,27 @@ export function HomePage({ onOpenSession, onNewSession, onStartSample }: Props) 
         setError(err instanceof Error ? err.message : "Could not load your sessions");
         return undefined;
       });
-      if (loaded) setData(loaded);
+      if (loaded) setAll(loaded);
       // A fresh browser (or cleared site data): bring interviews back from the disk backup.
-      if (LOCAL_AI && settings.backupEnabled && loaded && loaded.rows.length === 0) {
+      if (LOCAL_AI && settings.backupEnabled && loaded && loaded["system-design"].rows.length + loaded.coding.rows.length === 0) {
         await handleRestore(true);
       }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  function chooseKind(next: SessionKind) {
+    localStorage.setItem(KIND_KEY, next);
+    setKind(next);
+  }
+
+  /** A problem you haven't done yet, or any once you've done them all. */
+  function surpriseMe() {
+    const done = new Set(all?.coding.rows.map((r) => r.title));
+    const left = PROBLEMS.filter((p) => !done.has(p.title));
+    const from = left.length ? left : PROBLEMS;
+    void onStartCoding(from[Math.floor(Math.random() * from.length)]);
+  }
 
   const stats = useMemo(() => {
     const rows = data?.rows ?? [];
@@ -258,7 +290,7 @@ export function HomePage({ onOpenSession, onNewSession, onStartSample }: Props) 
       <header className="home-header">
         <div>
           <h1>{settings.appName || "Design Bar"}</h1>
-          <p>System design practice, graded against the {targetLevelLabels[normalizeTargetLevel(settings.targetLevel)]} bar.</p>
+          <p>Interview practice, graded against the {targetLevelLabels[normalizeTargetLevel(settings.targetLevel)]} bar.</p>
         </div>
         <div className="home-header-actions">
           <Button variant="outline" size="icon" onClick={() => setSettingsOpen(true)} aria-label="Settings">
@@ -269,14 +301,68 @@ export function HomePage({ onOpenSession, onNewSession, onStartSample }: Props) 
               {restoring ? "Restoring…" : "Restore from backup"}
             </Button>
           ) : null}
-          <Button onClick={onNewSession}>
-            <Plus size={16} /> New interview
-          </Button>
         </div>
       </header>
 
       {error ? <p className="home-error">{error}</p> : null}
       {restoreNote ? <p className="home-hint">{restoreNote}</p> : null}
+
+      <div className="home-kinds" role="group" aria-label="Kind of interview">
+        <button type="button" aria-pressed={kind === "system-design"} onClick={() => chooseKind("system-design")}>
+          <Network size={20} aria-hidden="true" />
+          <span>
+            <strong>System design</strong>
+            Draw and defend a design with {settings.interviewerName || "Jarvis"}
+          </span>
+        </button>
+        <button type="button" aria-pressed={kind === "coding"} onClick={() => chooseKind("coding")}>
+          <Code2 size={20} aria-hidden="true" />
+          <span>
+            <strong>Coding</strong>
+            Solve a problem in Java while {settings.interviewerName || "Jarvis"} watches and asks
+          </span>
+        </button>
+      </div>
+
+      {kind === "coding" ? (
+        <section className="home-card">
+          <div className="home-card-head">
+            <h2>Start a coding interview</h2>
+            <Button variant="outline" onClick={() => setPasting(true)}>
+              <ClipboardPaste size={15} /> Paste your own question
+            </Button>
+            <Button onClick={surpriseMe}>
+              <Shuffle size={15} /> Surprise me
+            </Button>
+          </div>
+          <div className="home-samples">
+            {PROBLEMS.map((p) => (
+              <button key={p.id} type="button" className="home-sample" onClick={() => void onStartCoding(p)}>
+                {p.title} <span className={`problem-difficulty problem-difficulty--${p.difficulty?.toLowerCase()}`}>{p.difficulty}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      ) : (
+        <section className="home-card">
+          <div className="home-card-head">
+            <h2>Start a system design interview</h2>
+            <Button onClick={onNewSession}>
+              <Plus size={16} /> New interview
+            </Button>
+          </div>
+          <p className="home-hint">Pick a classic below, or use New interview to get a fresh question.</p>
+          <div className="home-samples">
+            {onStartSample
+              ? SAMPLE_QUESTIONS.map((q) => (
+                  <button key={q.title} type="button" className="home-sample" title={q.full} onClick={() => onStartSample(q)}>
+                    {q.title}
+                  </button>
+                ))
+              : null}
+          </div>
+        </section>
+      )}
 
       <section className="home-stats">
         <div className="home-stat">
@@ -299,20 +385,6 @@ export function HomePage({ onOpenSession, onNewSession, onStartSample }: Props) 
         </div>
       </section>
 
-      {onStartSample ? (
-        <section className="home-card">
-          <h2>Practice a classic</h2>
-          <p className="home-hint">Start right away on a well-known question, or use New interview to get a fresh one.</p>
-          <div className="home-samples">
-            {SAMPLE_QUESTIONS.map((q) => (
-              <button key={q.title} type="button" className="home-sample" title={q.full} onClick={() => onStartSample(q)}>
-                {q.title}
-              </button>
-            ))}
-          </div>
-        </section>
-      ) : null}
-
       <section className="home-card">
         <h2>Scores over time</h2>
         <p className="home-hint">3 means you met the bar for your target level.</p>
@@ -325,16 +397,16 @@ export function HomePage({ onOpenSession, onNewSession, onStartSample }: Props) 
       </section>
 
       <section className="home-card">
-        <h2>Your interviews</h2>
+        <h2>Your {kind === "coding" ? "coding" : "system design"} interviews</h2>
         {!data ? (
           <p className="home-empty">Loading…</p>
         ) : data.rows.length === 0 ? (
-          <p className="home-empty">No interviews yet. Start one with New interview.</p>
+          <p className="home-empty">No interviews yet. Start one above.</p>
         ) : (
           <ul className="home-sessions">
             {data.rows.map((row) => (
               <li key={row.canvas.id}>
-                <button type="button" className="home-session" onClick={() => onOpenSession(row.canvas.id)}>
+                <button type="button" className="home-session" onClick={() => onOpenSession(row.canvas.id, row.canvas.kind)}>
                   <span className={`home-session-status home-session-status--${row.status}`}>
                     {row.status === "completed" ? (
                       <CheckCircle2 size={16} />
@@ -379,6 +451,13 @@ export function HomePage({ onOpenSession, onNewSession, onStartSample }: Props) 
         settings={settings}
         onUpdateSettings={updateSettings}
       />
+
+      {pasting ? (
+        <PasteQuestionDialog
+          onCancel={() => setPasting(false)}
+          onSubmit={async (statement) => onStartCoding(await setUpPasted(settings.openRouterApiKey, settings.fastModel, statement))}
+        />
+      ) : null}
     </div>
   );
 }

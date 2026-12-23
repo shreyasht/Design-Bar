@@ -4,7 +4,7 @@ Instructions for Claude when working on the Design Bar codebase (built on System
 
 ## Project Overview
 
-Design Bar (built on SystemDesign.ai) is a browser app, run locally with Claude Code (see LOCAL_SETUP.md) or as an Electron desktop app, for practicing system design interviews. Users draw architecture diagrams on an Excalidraw canvas, record their sessions (drawing + audio), interact with an AI interviewer chatbot, and receive AI-powered evaluations.
+Design Bar (built on SystemDesign.ai) is a browser app, run locally with Claude Code (see LOCAL_SETUP.md) or as an Electron desktop app, for practicing system design and coding interviews. Users draw architecture diagrams on an Excalidraw canvas, record their sessions (drawing + audio), interact with an AI interviewer chatbot, and receive AI-powered evaluations.
 
 ## Tech Stack
 
@@ -83,7 +83,7 @@ npm run dev          # Start dev server + Electron
 npm run build        # TypeScript compile + Vite build
 npm run local        # Local mode: build + start server at http://127.0.0.1:5180 (see LOCAL_SETUP.md)
 npm run build:web    # Plain web build (keys in Settings)
-npm run judge:check  # Sample interviews against the real judge (uses the plan: 12 judge calls)
+npm run judge:check  # Sample interviews against the real judge (uses the plan: 20 judge calls)
 npm run dist:mac     # Build + package for macOS
 npm run dist:linux   # Build + package for Linux
 ```
@@ -95,6 +95,7 @@ npm run dist:linux   # Build + package for Linux
 - The Excalidraw component is keyed by `activeCanvasId` to force remount on canvas switch
 - Recording sessions include a `schemaVersion` field (currently "1.3")
 - The judge lives in `src/features/judge/` — `lib/runJudge.ts` judges three times and combines the runs, `lib/timeline.ts` turns the recording into numbered lines, `lib/evidence.ts` checks every quote against them, `model/rubric.ts` is the scoring guide and `model/reading-list.json` the only source of links. See "When you stop" in `docs/ARCHITECTURE.md`; after changing the prompt or rubric, `npm run judge:check` tries it on the sample interviews with the real AI tool
+- Coding interviews: `src/pages/CodingPage`, `src/features/coding`, `src/entities/coding`; saved as a canvas with `kind: "coding"`. The runner is `server/code-runner.mjs`: keep its limits and the request checks, and see "Running your code" in `docs/ARCHITECTURE.md`. Problems are written for this app; never copy text, examples or tests from LeetCode or similar sites
 - The chatbot prompt is in `src/chatbot/buildChatbotPrompt.ts` — it keeps the AI in character as a human interviewer: it probes and pushes back, gives graduated hints when the candidate is stuck, never reveals the solution, and keeps replies short and plain because they're read aloud (browser speech, `src/shared/lib/audio/speech.ts`)
 
 ## Common Tasks

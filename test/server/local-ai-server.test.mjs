@@ -1,7 +1,8 @@
 // End-to-end tests for the local bridge, with stand-in programs for Claude Code,
 // Whisper and Kokoro (test/fixtures), a temporary home folder and no network.
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -49,6 +50,46 @@ describe("request checks", () => {
   it("refuses another origin", async () => {
     const res = await fetch(`${base}/api/ai`, { headers: { Origin: "https://evil.example" } });
     expect(res.status).toBe(403);
+  });
+
+  // fetch won't send a made-up Host or leave a header out, so these go by hand.
+  const raw = (method, url, given, body) =>
+    new Promise((resolve, reject) => {
+      const req = http.request({ host: "127.0.0.1", port: PORT, method, path: url, headers: given }, (res) => {
+        res.resume();
+        resolve(res.statusCode);
+      });
+      req.on("error", reject);
+      req.end(body);
+    });
+  const own = `127.0.0.1:${PORT}`;
+  const run = JSON.stringify({ language: "java", code: "class Solution { public static void main(String[] a) {} }" });
+  const post = { "Content-Type": "application/json" };
+
+  it.each([
+    ["another website", { ...post, Host: own, Origin: "https://evil.example" }],
+    ["no Origin at all", { ...post, Host: own }],
+    ["an unnamed page, like a sandboxed frame", { ...post, Host: own, Origin: "null" }],
+    ["another project's page on this computer", { ...post, Host: own, Origin: "http://127.0.0.1:5173" }],
+    ["localhost talking to 127.0.0.1", { ...post, Host: own, Origin: `http://localhost:${PORT}` }],
+    ["a website posing as this computer", { ...post, Host: "evil.example", Origin: "http://evil.example" }],
+    ["a request the browser marks as from elsewhere", { ...post, Host: own, Origin: `http://${own}`, "Sec-Fetch-Site": "cross-site" }],
+  ])("never runs code for %s", async (_name, given) => {
+    expect(await raw("POST", "/api/run", given, run)).toBe(403);
+  });
+
+  it("never runs code sent as a plain form", async () => {
+    expect(await raw("POST", "/api/run", { Host: own, Origin: `http://${own}`, "Content-Type": "text/plain" }, run)).toBe(415);
+  });
+
+  it("doesn't tell a browser that other websites may call it", async () => {
+    expect(await raw("OPTIONS", "/api/run", { Host: own, Origin: "https://evil.example", "Access-Control-Request-Method": "POST" })).toBe(403);
+  });
+
+  it("refuses reads another website triggers, but opens the page for a link", async () => {
+    expect(await raw("GET", "/api/config", { Host: own, "Sec-Fetch-Site": "cross-site" })).toBe(403);
+    expect(await raw("GET", "/api/config", { Host: own, "Sec-Fetch-Site": "same-origin" })).toBe(200);
+    expect(await raw("GET", "/", { Host: own, "Sec-Fetch-Site": "cross-site" })).not.toBe(403);
   });
 
   it("answers its own origin and reports the AI tool", async () => {
@@ -123,6 +164,33 @@ describe("chat", () => {
     const deltas = lines.filter((l) => l.delta).map((l) => l.delta).join("");
     expect(deltas.trim()).toBe("Reply from sonnet. Had instructions.");
     expect(lines.at(-1)).toEqual({ done: true, content: "Reply from sonnet. Had instructions." });
+  });
+});
+
+describe("running code", () => {
+  const send = (body) => fetch(`${base}/api/run`, json(body));
+
+  it("runs it, or says what's missing", async () => {
+    const info = await (await fetch(`${base}/api/run`, { headers: headers() })).json();
+    const res = await send({ language: "java", code: "class Solution { int f(int a) { return a + 1; } }", call: { method: "f" }, tests: [[1]] });
+    const body = await res.json();
+    if (info.languages.java.ok) expect(body).toMatchObject({ status: "ok", tests: [{ output: 2 }] });
+    else expect(body.error).toMatch(/Java isn't installed/);
+  });
+
+  it("explains a request it can't use", async () => {
+    const res = await send({ language: "cobol", code: "x" });
+    expect(res.status).toBe(400);
+  });
+
+  it("can be turned off for good in the config file", async () => {
+    const file = path.join(home, "no-config.json");
+    writeFileSync(file, JSON.stringify({ allowCodeRunning: false }));
+    const res = await send({ language: "java", code: "class Solution {}" });
+    const info = await (await fetch(`${base}/api/run`, { headers: headers() })).json();
+    rmSync(file);
+    expect(res.status).toBe(403);
+    expect(info).toEqual({ off: true, languages: {} });
   });
 });
 

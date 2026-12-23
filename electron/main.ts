@@ -6,6 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { defaultSettings, type Settings } from "../src/entities/settings/model/types";
 import type { ExcalidrawFile } from "../src/entities/canvas/model/types";
+import type { SessionKind } from "../src/entities/coding/model/types";
 
 type CanvasMeta = {
   id: string;
@@ -145,7 +146,7 @@ async function updateCanvasMeta(
   return updated;
 }
 
-async function createCanvas(name: string) {
+async function createCanvas(name: string, kind?: SessionKind) {
   const trimmed = name.trim();
   if (!trimmed) {
     throw new Error("Canvas name is required.");
@@ -158,6 +159,7 @@ async function createCanvas(name: string) {
     name: trimmed,
     createdAt: now,
     updatedAt: now,
+    ...(kind === "coding" && { kind }),
   };
 
   await mkdir(recordingsDir(canvas.id), { recursive: true });
@@ -348,7 +350,7 @@ app.whenReady().then(() => {
   ipcMain.handle("settings:save", (_event, settings: Settings) => writeSettings(settings));
 
   ipcMain.handle("canvas:list", listCanvases);
-  ipcMain.handle("canvas:create", (_event, name: string) => createCanvas(name));
+  ipcMain.handle("canvas:create", (_event, name: string, kind?: SessionKind) => createCanvas(name, kind));
   ipcMain.handle("canvas:load", (_event, canvasId: string) => loadCanvas(canvasId));
   ipcMain.handle("canvas:save", (_event, canvasId: string, data: ExcalidrawFile) =>
     saveCanvas(canvasId, data),

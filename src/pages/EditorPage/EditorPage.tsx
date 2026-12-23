@@ -27,13 +27,12 @@ import { UnfinishedRecordingDialog } from "../../widgets/UnfinishedRecordingDial
 import { VoiceStateIndicator } from "../../widgets/VoiceStateIndicator";
 import { generateCurveball, type InterviewTiming } from "../../features/chatbot";
 import { EXTENSION_MINUTES, MAX_EXTENSIONS, interviewLimitMs } from "../../entities/recording/model/types";
-import { useToast } from "../../app/providers/ToastProvider";
 import { LOCAL_AI } from "../../shared/lib/ai/localMode";
-import { saveScorecardToRepo } from "../../features/judge/lib/scorecard";
 import type { ChatbotState } from "../../entities/chatbot";
 import { useRecordingProcess } from "../../processes/recording";
 import { useCanvasProcess } from "../../processes/canvas";
 import { useCanvasNudge, useChatbotProcess } from "../../processes/chatbot";
+import { DESIGN_PACING, useErrorToasts, useInterviewClock, useScorecards } from "../../processes/interview";
 import { buildSceneGraph, sceneGraphText } from "../../shared/lib/canvas/sceneGraph";
 import type { ExcalidrawElementData } from "../../shared/types";
 
@@ -55,7 +54,6 @@ type EditorPageProps = {
 
 export function EditorPage({ onGoHome }: EditorPageProps = {}) {
   const { settings, updateSettings } = useSettings();
-  const { addToast } = useToast();
   const excalidrawApiRef = useRef<ExcalidrawApi>();
   const chatbotStateRef = useRef<ChatbotState>({
     isOpen: false,
@@ -86,6 +84,9 @@ export function EditorPage({ onGoHome }: EditorPageProps = {}) {
     return nextRecordings;
   }, []);
 
+  const canvasNameRef = useRef<string>();
+  const saveScorecard = useScorecards(chatbotStateRef, canvasNameRef);
+
   const recording = useRecordingProcess({
     openRouterApiKey: settings.openRouterApiKey,
     smartModel: settings.smartModel,
@@ -95,33 +96,7 @@ export function EditorPage({ onGoHome }: EditorPageProps = {}) {
     enableAudioRecording: settings.enableAudioRecording,
     interviewMinutes: settings.interviewMinutes,
     autoJudge: LOCAL_AI && settings.enableJudge && settings.feedbackEnabled,
-    onSessionJudged: (session, report) => {
-      if (!LOCAL_AI || !settings.feedbackEnabled) return;
-      const title =
-        chatbotStateRef.current.interviewQuestion.trim() ||
-        canvasNameRef.current ||
-        session.canvasName ||
-        "Interview";
-      void saveScorecardToRepo(session, report, title, {
-        repoPath: settings.feedbackRepoPath,
-        folder: settings.feedbackFolder || "interview-feedback",
-        appName: settings.appName || "Design Bar",
-      })
-        .then((result) => {
-          if (result.pushed) {
-            addToast({ title: "Scorecard saved", message: "Added to your scorecard repo and pushed.", variant: "info" });
-          } else if (result.written) {
-            addToast({
-              title: "Scorecard saved, not pushed yet",
-              message: "It's committed in your scorecard repo; the app will try pushing again in a few minutes.",
-              variant: "warning",
-            });
-          } else {
-            addToast({ title: "Couldn't save the scorecard", message: result.error ?? "Unknown error", variant: "error" });
-          }
-        })
-        .catch(() => addToast({ title: "Couldn't save the scorecard", message: "The local server didn't answer.", variant: "error" }));
-    },
+    onSessionJudged: saveScorecard,
     chatbotStateRef,
     refreshRecordings,
     setSelectedRecording,
@@ -132,7 +107,6 @@ export function EditorPage({ onGoHome }: EditorPageProps = {}) {
     stopRecording: recording.stopRecording,
   });
 
-  const canvasNameRef = useRef<string>();
   canvasNameRef.current = canvas.activeCanvas?.name;
 
   const getTiming = useCallback((): InterviewTiming | undefined => {
@@ -201,81 +175,23 @@ export function EditorPage({ onGoHome }: EditorPageProps = {}) {
     }
   }, [canvas.activeCanvasId, canvas.loading, checkForUnfinishedRecording]);
 
-  // Interview clock: pacing nudges near the end, and one curveball partway through.
-  const curveballPendingRef = useRef(false);
-  // The clock ticks every second; read the latest state through a ref so the
-  // timer isn't restarted on every render.
-  const clockRef = useRef({ recording, chatbot, settings });
-  clockRef.current = { recording, chatbot, settings };
-  const clockRunning = recording.isRecording && !recording.isPaused && Boolean(recording.interview);
-  useEffect(() => {
-    if (!clockRunning) return undefined;
-    const tick = () => {
-      const { recording, chatbot, settings } = clockRef.current;
-      const meta = recording.interview;
-      if (!meta) return;
-      const elapsed = recording.getActiveDurationMs();
-      const limit = interviewLimitMs(meta);
-      const limitMin = Math.round(limit / 60_000);
-      const left = limit - elapsed;
-      const checkpoints = [
-        {
-          key: `ten-left-${limitMin}`,
-          due: limitMin >= 20 && left <= 10 * 60_000,
-          text: "We've got about ten minutes left. Pick the part of your design you think is riskiest, and let's go deep on that.",
-        },
-        {
-          key: `five-left-${limitMin}`,
-          due: limitMin >= 10 && left <= 5 * 60_000,
-          text: "About five minutes left. Let's start wrapping up. Where are the bottlenecks, and what would you improve with more time?",
-        },
-        {
-          key: `time-up-${limitMin}`,
-          due: left <= 0,
-          text:
-            meta.extensions < MAX_EXTENSIONS
-              ? "We're at time. Take a minute to sum up your design. If you need longer, you can extend the time."
-              : "We're at time. Take a minute to sum up your design, and then we'll stop there.",
-        },
-      ];
-      const due = checkpoints.filter((c) => c.due && !meta.nudges.includes(c.key));
-      if (due.length > 0) {
-        // Only say the latest one, e.g. after resuming close to the end.
-        const latest = due[due.length - 1];
-        recording.updateInterview({ nudges: [...meta.nudges, ...due.map((c) => c.key)] });
-        chatbot.addInterviewerMessage(latest.text, "interviewer_pacing");
-        return;
-      }
-      const curveballAt = meta.baseMinutes * 60_000 * 0.5;
-      if (
-        settings.enableCurveballs &&
-        !meta.curveball &&
-        !curveballPendingRef.current &&
-        elapsed >= curveballAt &&
-        left > 5 * 60_000 &&
-        !chatbotStateRef.current.isThinking &&
-        !chatbotStateRef.current.isListening
-      ) {
-        curveballPendingRef.current = true;
-        const atMs = elapsed;
-        void generateCurveball(
+  useInterviewClock({
+    recording,
+    chatbot,
+    chatbotStateRef,
+    pacing: DESIGN_PACING,
+    curveball: {
+      enabled: settings.enableCurveballs,
+      isDue: ({ elapsedMs, leftMs, meta }) => elapsedMs >= meta.baseMinutes * 60_000 * 0.5 && leftMs > 5 * 60_000,
+      write: () =>
+        generateCurveball(
           settings.openRouterApiKey,
           settings.fastModel,
           chatbotStateRef.current.interviewQuestionFull || chatbotStateRef.current.interviewQuestion,
           chatbotStateRef.current.messages,
-        )
-          .then((text) => {
-            recording.updateInterview({ curveball: { atMs, text } });
-            chatbot.addInterviewerMessage(text, "interviewer_curveball");
-          })
-          .finally(() => {
-            curveballPendingRef.current = false;
-          });
-      }
-    };
-    const interval = window.setInterval(tick, 1000);
-    return () => window.clearInterval(interval);
-  }, [clockRunning]);
+        ),
+    },
+  });
 
   function handleExtendTime() {
     const before = recording.interview;
@@ -289,32 +205,7 @@ export function EditorPage({ onGoHome }: EditorPageProps = {}) {
     }
   }
 
-  useEffect(() => {
-    function handleError(event: ErrorEvent) {
-      event.preventDefault();
-      const message = event.message || "An unexpected error occurred";
-      addToast({ title: "Error", message, variant: "error" });
-    }
-
-    function handleUnhandledRejection(event: PromiseRejectionEvent) {
-      event.preventDefault();
-      const reason = event.reason;
-      const message =
-        reason instanceof Error
-          ? reason.message
-          : typeof reason === "string"
-            ? reason
-            : "An unhandled error occurred";
-      addToast({ title: "Error", message, variant: "error" });
-    }
-
-    window.addEventListener("error", handleError);
-    window.addEventListener("unhandledrejection", handleUnhandledRejection);
-    return () => {
-      window.removeEventListener("error", handleError);
-      window.removeEventListener("unhandledrejection", handleUnhandledRejection);
-    };
-  }, [addToast]);
+  useErrorToasts();
 
   const handleSceneChange = useCallback(
     (elements: readonly ExcalidrawElementData[], appState: Record<string, unknown>, files: Record<string, unknown>) => {

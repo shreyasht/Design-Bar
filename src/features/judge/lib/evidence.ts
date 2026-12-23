@@ -11,7 +11,7 @@ export type RawObservation = { note?: unknown; line?: unknown; quote?: unknown; 
 
 /** Below this share of matching words, a quote counts as made up. */
 const CLOSE_ENOUGH = 0.85;
-/** Quotes shorter than this prove nothing, unless they're a whole line of the diagram. */
+/** Quotes shorter than this prove nothing, unless they're a whole line of the diagram or the code. */
 const MIN_WORDS = 3;
 
 export class EvidenceChecker {
@@ -20,7 +20,10 @@ export class EvidenceChecker {
 
   constructor(interview: Interview) {
     this.lines = allLines(interview);
-    const own = this.lines.filter((l) => l.source !== "interviewer").flatMap((l) => words(l.text));
+    // Test results aren't the candidate's words. Code runs words together ("isEmpty"), so those are split.
+    const own = this.lines
+      .filter((l) => l.source !== "interviewer" && l.source !== "tests")
+      .flatMap((l) => words(l.source === "code" ? `${l.text} ${l.text.replace(/([a-z])([A-Z])/g, "$1 $2")}` : l.text));
     this.saidOrDrawn = ` ${own.join(" ")} `;
   }
 
@@ -39,12 +42,13 @@ export class EvidenceChecker {
     };
     const cited = this.lines.findIndex((l) => l.ref === ref);
     if (cited >= 0) {
+      const line = this.lines[cited];
       const next = this.lines[cited + 1];
-      // The quote may run on into the next line.
-      const texts = [this.lines[cited].text, ...(next ? [`${this.lines[cited].text} ${next.text}`] : [])];
-      for (const text of texts) {
+      // The quote may be on the next line instead, or run on into it.
+      const places: [Line, string][] = [[line, line.text], ...(next ? ([[next, next.text], [line, `${line.text} ${next.text}`]] as [Line, string][]) : [])];
+      for (const [at, text] of places) {
         const excerpt = excerptFrom(text);
-        if (excerpt) return { line: this.lines[cited], excerpt };
+        if (excerpt) return { line: at, excerpt };
       }
     }
     // Right words, wrong line number: use the line where they really are.

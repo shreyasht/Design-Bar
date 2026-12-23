@@ -6,6 +6,7 @@ import {
   interviewLimitMs,
   type InterviewMeta,
 } from "../../entities/recording/model/types";
+import type { CodeRun, CodingRecord } from "../../entities/coding";
 import type { ChatbotState } from "../../entities/chatbot";
 import type { JudgeReport } from "../../features/judge";
 import { runJudge, type JudgeStatus } from "../../features/judge";
@@ -174,7 +175,7 @@ export function useRecordingProcess(options: RecordingProcessOptions) {
   }, [isRecording]);
 
   const startRecording = useCallback(
-    async (canvasId: string, canvasName: string, scene: SceneState) => {
+    async (canvasId: string, canvasName: string, scene: SceneState, coding?: CodingRecord) => {
       await recorderRef.current.start(
         canvasId,
         canvasName,
@@ -182,6 +183,7 @@ export function useRecordingProcess(options: RecordingProcessOptions) {
         enableAudioRecording,
         chatbotStateRef.current.interviewQuestionFull || undefined,
         interviewMinutes,
+        coding,
       );
       setInterview(recorderRef.current.getInterview());
       setIsRecording(true);
@@ -269,7 +271,7 @@ export function useRecordingProcess(options: RecordingProcessOptions) {
           session,
           setJudgeStatus,
           targetLevel,
-          LOCAL_AI ? await scenePicture(session.finalScene.elements) : undefined,
+          LOCAL_AI && !session.coding ? await scenePicture(session.finalScene.elements) : undefined,
         );
         await window.recordingAPI.saveJudge(session.canvasId, session.sessionId, report);
         setJudgeReport(report);
@@ -355,6 +357,9 @@ export function useRecordingProcess(options: RecordingProcessOptions) {
     recorderRef.current.recordCustomEvent(action, summary);
   }, []);
 
+  const recordCode = useCallback((code: string) => recorderRef.current.recordCode(code), []);
+  const recordRun = useCallback((run: CodeRun, summary: string) => recorderRef.current.recordRun(run, summary), []);
+
   return {
     isRecording,
     isPaused,
@@ -376,6 +381,8 @@ export function useRecordingProcess(options: RecordingProcessOptions) {
     retryTranscription,
     recordChange,
     recordCustomEvent,
+    recordCode,
+    recordRun,
     interview,
     updateInterview,
     extendTime,

@@ -38,6 +38,16 @@ describe("browser storage (canvases, recordings, settings)", () => {
     expect((await window.canvasAPI.list()).canvases.find((c) => c.id === canvas.id)).toBeUndefined();
   });
 
+  it("keeps a coding interview's code, and which kind it is", async () => {
+    const drawing = await window.canvasAPI.create("Chat App");
+    const coding = await window.canvasAPI.create("Two Lists", "coding");
+    await window.canvasAPI.save(coding.id, { type: "excalidraw", version: 2, elements: [], files: {}, coding: { language: "java", code: "int x;" } } as never);
+    const { canvases } = await window.canvasAPI.list();
+    expect(canvases.find((c) => c.id === coding.id)?.kind).toBe("coding");
+    expect(canvases.find((c) => c.id === drawing.id)).not.toHaveProperty("kind");
+    expect(await window.canvasAPI.load(coding.id)).toMatchObject({ coding: { code: "int x;" } });
+  });
+
   it("saves recordings with audio and a judge report", async () => {
     const session = {
       schemaVersion: "1",

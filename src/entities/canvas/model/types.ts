@@ -1,10 +1,13 @@
 import type { ExcalidrawElementData } from "../../../shared/types";
+import type { CodingFile, SessionKind } from "../../coding";
 
 export type CanvasMeta = {
   id: string;
   name: string;
   createdAt: string;
   updatedAt: string;
+  /** Missing means system design. */
+  kind?: SessionKind;
 };
 
 export type CanvasIndex = {
@@ -19,6 +22,8 @@ export type ExcalidrawFile = {
   elements: ExcalidrawElementData[];
   appState?: Record<string, unknown>;
   files?: Record<string, unknown>;
+  /** Coding sessions keep their code here and have no drawing. */
+  coding?: CodingFile;
 };
 
 export type CanvasTheme = "light" | "dark";

@@ -1,12 +1,12 @@
 # How Design Bar works
 
 Design Bar is a web app that runs in your browser and talks to a small server on your own computer.
-That server runs the AI tool, Whisper and Kokoro for it. Nothing listens beyond `127.0.0.1`.
+That server runs the AI tool, Whisper, Kokoro and the code you write in a coding interview. Nothing listens beyond `127.0.0.1`.
 
 ```mermaid
 flowchart LR
   subgraph Browser["Your browser (http://127.0.0.1:5180)"]
-    Canvas["Excalidraw canvas<br/>+ recorder"]
+    Canvas["Excalidraw canvas or code editor<br/>+ recorder"]
     Pill["Jarvis voice pill<br/>(hands-free mic, VAD)"]
     Home["Home dashboard<br/>(sessions, scores, sample questions)"]
     IDB[("IndexedDB<br/>canvases, chats, recordings,<br/>drafts, settings")]
@@ -21,6 +21,7 @@ flowchart LR
     TTS["/api/tts"]
     Backup["/api/backup/*"]
     Feedback["/api/feedback"]
+    Run["/api/run"]
   end
 
   subgraph AI["AI tool (your own sign-in)"]
@@ -31,6 +32,7 @@ flowchart LR
 
   Whisper["faster-whisper<br/>server/transcribe.py"]
   Kokoro["Kokoro<br/>server/tts.py"]
+  Java["Java, with limits<br/>server/code-runner.mjs"]
   Disk[("~/DesignBar<br/>plain-file backup")]
   Repo[("Your notes repo<br/>(optional scorecards)")]
   Cloud(("The AI provider<br/>your tool talks to"))
@@ -44,6 +46,7 @@ flowchart LR
   Custom -. "prompts only" .-> Cloud
   STT --> Whisper
   TTS --> Kokoro
+  Run --> Java
   Backup --> Disk
   Feedback -- "git commit + push (your git)" --> Repo
 ```
@@ -53,10 +56,11 @@ The same picture in plain text:
 ```
  Browser (127.0.0.1:5180)                    Local bridge (127.0.0.1 only)            On your computer
  ┌──────────────────────────────┐            ┌──────────────────────────┐
- │ Excalidraw canvas + recorder │            │ /api/chat ───────────────┼──► Claude Code / Pi / custom CLI ──► AI provider
+ │ Canvas or editor + recorder  │            │ /api/chat ───────────────┼──► Claude Code / Pi / custom CLI ──► AI provider
  │ Jarvis voice pill (mic, VAD) │──localhost─│ /api/transcribe ─────────┼──► faster-whisper (transcribe.py)     (prompts only)
  │ Home dashboard               │            │ /api/tts ────────────────┼──► Kokoro (tts.py)
- │ IndexedDB (all your data)    │            │ /api/backup/* ───────────┼──► ~/DesignBar (plain files)
+ │ IndexedDB (all your data)    │            │ /api/run ────────────────┼──► Java, with limits (code-runner.mjs)
+ │                              │            │ /api/backup/* ───────────┼──► ~/DesignBar (plain files)
  └──────────────────────────────┘            │ /api/feedback ───────────┼──► git commit + push to your notes repo (optional)
                                              └──────────────────────────┘
 ```
@@ -89,13 +93,61 @@ between nudges, and 4 nudges in all. A nudge that names a technology or part you
 thrown away, because that would be a hint. One that finds no quiet moment within 45 seconds, or that the
 conversation has overtaken, is dropped too; he never talks over you or into your thinking time.
 
+## Coding interviews
+
+A coding interview uses the same voice, clock, recorder, storage, backup and judge as system design. It's
+saved like a canvas too, with `kind: "coding"` and a `coding` part that holds the code; the drawing stays
+empty. What's different:
+
+- **The problems** (`src/features/coding/model/problems.ts`) are written for this app, each with examples
+  you see and hidden tests that only count during the interview. A question you paste goes to the
+  interviewer's model once, which works out the method signature and tests (`api/setUpPasted.ts`). If that
+  can't be done, you get a plain `main` method.
+- **Jarvis** (`src/features/chatbot/api/buildCodingPrompt.ts`) gets the code and the last run with every
+  reply. For hidden tests he's told only how many passed, so he can't let slip which one failed. His
+  own remarks follow the same limits as on the canvas (`lib/codeNudge.ts`), wait until you've stopped
+  typing, and are thrown away if they name a technique, a case or a bug you haven't mentioned.
+  Typing counts as being busy, so he doesn't repeat a question while you write.
+- **The recording** keeps the whole code when you pause for 4 seconds, at most every 10, and at least every
+  20 while you keep typing, plus every test run.
+- **The judge** has its own rubric (`model/codingRubric.ts`), instructions (`api/buildCodingJudgePrompt.ts`)
+  and reading list. The code's changes and the test runs are numbered lines like everything else, and the
+  final code has numbers of its own, so scores are backed by quotes from all of them. If running was
+  turned off, it traces the code itself and doesn't hold that against you.
+
+### Running your code
+
+`POST /api/run` compiles your code with your JDK and runs the tests one by one (`server/code-runner.mjs`,
+`server/java/`). Each run gets:
+
+- its own temporary folder, deleted afterwards;
+- an environment with nothing in it but what Java needs, so none of your keys or tokens;
+- limits: 20 seconds to compile, 3 for each test, 20 in all, 256 MB of memory for Java's heap and 4 MB of
+  output. One run at a time;
+- an end: when it's over, too slow or stopped, the program and everything it started are killed.
+
+What walls it off depends on your system:
+
+| | Limits, clean environment | No network | Can't read your home folder | Can't write outside its folder | Can't start programs |
+|---|---|---|---|---|---|
+| macOS | yes | yes | yes | yes | yes |
+| Linux, Windows | yes | **no** | **no** | **no** | **no** |
+
+On a Mac this uses the system's own `sandbox-exec`, which Apple calls deprecated but still ships and uses.
+If it's ever missing, a run falls back to the second row. It's a fence for your own practice code, not
+something to run a stranger's program in: names of files can still be seen, and files outside your home
+folder can be read. On Linux and Windows, code can do what any program you start yourself can do.
+
+`"allowCodeRunning": false` in `design-bar.config.json` turns running off, whatever the page asks. The
+switch in the app only hides it.
+
 ## When you stop
 
 `src/features/judge/lib/runJudge.ts` turns the recording into a report:
 
 1. **Read the interview** (`timeline.ts`). Everything said, typed, asked and drawn becomes one list of
    numbered lines on the interview clock, split into phases (requirements, estimates, high-level design,
-   deep dive, wrap-up). Nothing said is cut. Moved and restyled boxes, repeated turns and the
+   deep dive, wrap-up; or understanding, approach, coding, testing, follow-up). Nothing said is cut. Moved and restyled boxes, repeated turns and the
    interviewer's own voice picked up by your mic are left out. The final diagram follows as text, with a
    picture as a backup (Claude Code only).
 2. **Ask what a strong answer covers.** One call that sees only the question and the level, so the list
@@ -108,7 +160,7 @@ conversation has overtaken, is dropped too; he never talks over you or into your
    nothing left to back it doesn't count. The report shows the recording's own words, not the judge's copy.
 5. **Combine** (`combineRuns.ts`). The middle score wins, for each area and overall. The written feedback
    comes from the run closest to the combined scores, so it reads as one voice.
-6. **Add the reading.** The judge only names topics. The links come from `model/reading-list.json`, so a
+6. **Add the reading.** The judge only names topics. The links come from the two reading lists in `model/`, so a
    report can't hold a made-up address.
 
 The report is saved with the recording, and "Judge again" in the recording's window replaces it. If
@@ -116,15 +168,15 @@ scorecards are on, a Markdown file is committed and pushed to your notes repo wi
 
 ### Is the judge itself any good?
 
-`test/judge/samples.ts` holds three made-up interviews (a strong, a solid and a weak one) with the scores
-a fair judge should give. They're used twice:
+`test/judge/samples.ts` holds five made-up interviews (a strong, a solid and a weak one for system design,
+a strong and a weak one for coding) with the scores a fair judge should give. They're used twice:
 
 - **On every push**, offline, with saved judge replies. This proves the parts around the AI: that it's
   shown the whole interview, that made-up quotes are thrown out, that one wild run can't move a score, and
   that the report comes out right. It can't prove that a real AI scores fairly. The replies are written by
   hand until you save real ones.
 - **When you run `npm run judge:check`**, with your real AI tool. This does test the scoring. It takes four
-  judge calls for each sample (add `-- -t weak` to run one). When the scores are fair, the replies are
+  judge calls for each sample (add `-- -t strong-longest` to run one). When the scores are fair, the replies are
   saved in `test/judge/recorded/`; commit them and the tests replay those instead. If the judge's
   instructions change later, the tests print a reminder to run it again.
 
@@ -132,13 +184,15 @@ a fair judge should give. They're used twice:
 
 | Path | What's there |
 |---|---|
-| `src/pages/` | Home dashboard and the editor (canvas, toolbar, chat panel, voice pill) |
-| `src/processes/` | Hooks that tie features together: recording, chat and hands-free mode, canvas |
+| `src/pages/` | Home dashboard, the canvas page and the coding page |
+| `src/processes/` | Hooks that tie features together: recording, chat and hands-free mode, canvas, interview clock |
+| `src/features/coding/` | Problems, editor, running tests, pasted questions |
 | `src/features/` | Judge, chat interviewer, question generator and sample questions, settings, recorder |
 | `src/shared/lib/ai/` | `localMode.ts`: the browser side of `/api/chat` and `/api/transcribe` |
 | `src/shared/lib/audio/` | Mic capture, voice-activity detection, Kokoro and browser speech, WAV encoding |
 | `src/shared/lib/storage/` | IndexedDB storage, crash-safe drafts, disk backup and restore |
 | `server/local-ai-server.mjs` | The bridge (Node built-ins only): routes, origin and path checks, workers |
+| `server/code-runner.mjs`, `server/java/` | Finds Java, compiles and runs your code with limits |
 | `server/ai-backends.mjs` | Which AI tool runs and how its command line is built |
 | `server/transcribe.py`, `server/tts.py` | Whisper and Kokoro workers |
 | `scripts/setup.mjs` | `npm run setup` |
@@ -147,6 +201,10 @@ a fair judge should give. They're used twice:
 ## Safety rails in the bridge
 
 - Listens on `127.0.0.1` only, and refuses requests whose `Host` or `Origin` isn't the app itself.
+  Anything that changes or runs something must come from the very address the app is open at, and
+  requests that a browser marks as coming from another site are refused outright. So another website, or
+  another program's page on a different port, can't have code run.
+- Code you run gets the limits described in [Running your code](#running-your-code).
 - The AI tool's command comes only from `design-bar.config.json` on disk, never from the browser.
   Model names from the browser are checked against a strict pattern before they reach a command line.
 - Commands run without a shell (except Windows, where the prompt must go through stdin), in an empty

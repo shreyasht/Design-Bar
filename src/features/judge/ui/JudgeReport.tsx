@@ -43,7 +43,7 @@ function ScoreBar({ score }: { score: number }) {
   );
 }
 
-const SPEAKER = { candidate: "You", interviewer: "Interviewer", canvas: "Canvas" };
+const SPEAKER = { candidate: "You", interviewer: "Interviewer", canvas: "Canvas", code: "Code", tests: "Test run" };
 
 /** The words from the recording behind a claim, with who said them and when. */
 function Quote({ of: { quote, source, atMs } }: { of: JudgeObservation }) {
@@ -152,7 +152,7 @@ export function JudgeReportDialog({ report, canvasName, durationMs, question, on
           {question && (
             <section className="judge-section">
               <h3>Question</h3>
-              <p className="judge-question">{question}</p>
+              <p className="judge-question judge-question--asked">{question}</p>
             </section>
           )}
 

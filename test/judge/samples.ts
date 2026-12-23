@@ -1,9 +1,11 @@
-// Three made-up interviews with the scores a fair judge should give them.
+// Made-up interviews (three system design, two coding) with the scores a fair judge should give them.
 // Used offline in the tests (with stand-in judge replies) and by
 // `npm run judge:check`, which puts them in front of your real judge.
 
 import type { RecordingSession } from "../../src/entities/recording";
 import type { TargetLevel } from "../../src/entities/settings/model/types";
+import { PROBLEMS } from "../../src/features/coding/model/problems";
+import { problemText, toRecord } from "../../src/features/coding/lib/sessions";
 import { InterviewBuilder } from "./builder";
 
 export type Sample = {
@@ -205,3 +207,112 @@ const weak: Sample = {
 };
 
 export const SAMPLES: Sample[] = [strong, solid, weak];
+
+const problem = (id: string) => PROBLEMS.find((p) => p.id === id)!;
+const solving = (id: string) => toRecord(problem(id), { language: "java", code: "" }, true);
+
+const FRESH = `import java.util.*;
+
+class Solution {
+    public int longestFresh(int[] songs) {
+        Map<Integer, Integer> last = new HashMap<>();
+        int best = 0;
+        int from = 0;
+        for (int i = 0; i < songs.length; i++) {
+            Integer before = last.put(songs[i], i);
+            if (before != null && before >= from) from = before + 1;
+            best = Math.max(best, i - from + 1);
+        }
+        return best;
+    }
+}
+`;
+
+const strongCoding: Sample = {
+  id: "strong-longest-stretch",
+  level: "em",
+  overall: [4, 5],
+  areas: {
+    "Understanding the Question": [3, 5],
+    "Approach & Algorithm": [4, 5],
+    Correctness: [4, 5],
+    "Time & Memory Cost": [3, 5],
+    "Testing & Edge Cases": [4, 5],
+  },
+  session: new InterviewBuilder({ id: "sample-strong-coding", title: "Longest Fresh Stretch", question: problemText(problem("fresh-playlist")), minutes: 38 })
+    .solving(solving("fresh-playlist"))
+    .asks("0:05", "Hi, I'm Jarvis. We'll work on a problem called Longest Fresh Stretch. Take a moment to read it, then tell me in your own words what it's asking.")
+    .say("0:50", "Sure. I get the songs in the order they were played, and I want the longest run with no song twice. So for 3, 8, 5, 3 the answer is three, because the second 3 ends the stretch. The songs have to be next to each other, right, I can't skip any?")
+    .asks("1:20", "Right, no skipping.")
+    .say("1:35", "And the ids can be anything, so I can't use them as positions in an array. How long can the list get?")
+    .asks("1:50", "Up to a hundred thousand.")
+    .say("2:20", "The simplest way is to start at every song and walk forward until something repeats, with a set. That's n squared in the worst case, ten billion steps here, too slow. What bothers me is that I'd be checking the same songs over and over. When I hit a repeat, everything between the two is still fine.")
+    .asks("3:30", "Okay. So what would you do with that?")
+    .say("3:45", "Walk through once. I'll keep where the stretch starts, and where I last saw each song. When a song comes back and its last place is inside the stretch, the start jumps to just after that place. The one thing to get right is that the start never goes backwards.")
+    .asks("4:50", "Sounds good. Go ahead.")
+    .code("6:30", FRESH.split("\n").slice(0, 8).join("\n") + "\n        }\n        return best;\n    }\n}\n")
+    .say("7:10", "The map goes from the song to the last place I saw it. Put gives me back the old place, so I can read and update in one go.")
+    .code("9:40", FRESH)
+    .say("10:20", "Before I run it, let me trace the case I'm worried about. 1, 2, 2, 1 is the nasty one, because the old 1 is outside the stretch. At the second 2 the start moves to position two. At the last 1 its old place is zero, which is before the start, so it stays. The answer is two. Good.")
+    .run("12:00", { example: 2, hidden: 5 })
+    .say("12:30", "All green. For the cost, it's one pass, so linear time, and the map holds each song once, so linear memory. If this were my team's code I'd want a test for that 1, 2, 2, 1 case, because it's the bug everyone writes.")
+    .curveball("16:00", problem("fresh-playlist").followUp)
+    .say("16:40", "So one repeat is fine, a third time isn't. The walk stays the same, only the reason to move the start changes. I'd remember the last two places for each song instead of one, and move the start past the older of the two when a third shows up.")
+    .asks("18:30", "Makes sense. Anything you'd still check?")
+    .say("19:00", "Only that a list with one song gives one. The loop handles it, best becomes one at the first step.")
+    .build(),
+};
+
+const PAIRS = `import java.util.*;
+
+class Solution {
+    public int[] pickTwo(int[] prices, int card) {
+        for (int i = 0; i < prices.length; i++) {
+            for (int j = 0; j < prices.length; j++) {
+                if (prices[i] + prices[j] == card) {
+                    System.out.println(i + j);
+                    return new int[] {i, j};
+                }
+            }
+        }
+        return null;
+    }
+}
+`;
+
+const weakCoding: Sample = {
+  id: "weak-gift-card",
+  level: "em",
+  overall: [1, 2],
+  areas: {
+    "Understanding the Question": [1, 2],
+    Correctness: [1, 2],
+    "Time & Memory Cost": [1, 2],
+    "Testing & Edge Cases": [1, 2],
+  },
+  session: new InterviewBuilder({ id: "sample-weak-coding", title: "Spend the Gift Card", question: problemText(problem("gift-card")), minutes: 14 })
+    .solving(solving("gift-card"))
+    .asks("0:05", "Hi, I'm Jarvis. We'll work on a problem called Spend the Gift Card. Take a moment to read it, then tell me in your own words what it's asking.")
+    .say("0:40", "Yeah, I've seen this one. Okay, I'll just loop over everything.")
+    .asks("1:00", "Before you write it, talk me through your approach.")
+    .say("1:20", "Two loops and check if they add up. It's probably slow but it should be fine.")
+    .code("4:30", PAIRS)
+    .say("5:00", "I think that's it, let me run it.")
+    .run("5:20", { example: 1, hidden: 2 }, [
+      { group: "example", name: "example 2", input: "prices = [4, 9, 4], card = 8", expected: "[0, 2]", output: "[0, 0]" },
+      { name: "one item is half the card", input: "prices = [10, 3, 17, 2], card = 20", expected: "[1, 2]", output: "[0, 0]" },
+      { name: "200,000 items", status: "timeout", input: "prices = [0, 2, 4, …], card = 799995" },
+    ])
+    .say("5:50", "Weird. Maybe it's the test.")
+    .asks("6:10", "What do you make of the answer it gave?")
+    .say("6:40", "I don't know, it says zero zero. Let me try a different order.")
+    .run("8:30", { example: 1, hidden: 2 }, [
+      { group: "example", name: "example 2", input: "prices = [4, 9, 4], card = 8", expected: "[0, 2]", output: "[0, 0]" },
+    ])
+    .asks("9:30", "Can you walk me through what happens with 4, 9, 4?")
+    .say("10:10", "It takes the four and then finds the other four. I'm not sure why it's not working.")
+    .say("13:00", "I'll leave it there I guess.")
+    .build(),
+};
+
+export const CODING_SAMPLES: Sample[] = [strongCoding, weakCoding];

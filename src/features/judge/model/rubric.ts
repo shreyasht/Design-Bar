@@ -4,6 +4,7 @@
 
 import type { TargetLevel } from "../../../entities/settings/model/types";
 import type { RecordingSession } from "../../../entities/recording";
+import { CODING_RUBRIC } from "./codingRubric";
 
 export type RubricArea = {
   name: string;
@@ -218,7 +219,7 @@ export const RUBRIC: RubricArea[] = [
 
 /** The areas this interview is scored on, in order. */
 export function rubricFor(level: TargetLevel, session: RecordingSession): RubricArea[] {
-  return RUBRIC.filter((a) => !a.when || a.when(level, session));
+  return (session.coding ? CODING_RUBRIC : RUBRIC).filter((a) => !a.when || a.when(level, session));
 }
 
 export function barFor(area: RubricArea, level: TargetLevel): string {

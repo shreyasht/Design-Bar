@@ -28,7 +28,7 @@ export function UnfinishedRecordingDialog({ draft, onResume, onSave, onDiscard }
         <DialogHeader>
           <DialogTitle>Continue your interview?</DialogTitle>
           <DialogDescription>
-            This canvas has an interview recording that didn&apos;t finish ({formatDuration(recordedMs)} recorded,
+            There&apos;s an interview recording here that didn&apos;t finish ({formatDuration(recordedMs)} recorded,
             last saved {savedAt}). You can carry on where you stopped, save it as it is, or throw it away.
           </DialogDescription>
         </DialogHeader>

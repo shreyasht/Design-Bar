@@ -28,7 +28,7 @@ export default defineConfig(({ mode }) => {
     server: {
       host: "127.0.0.1",
       // In `npm run dev:local`, send /api calls to the local AI server.
-      proxy: mode === "claude" ? { "/api": "http://127.0.0.1:5180" } : undefined,
+      proxy: mode === "claude" ? { "/api": { target: "http://127.0.0.1:5180", changeOrigin: false } } : undefined,
     },
   };
 });

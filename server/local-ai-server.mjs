@@ -4,6 +4,7 @@
 // - Serves the built web app from ../dist.
 // - POST /api/chat        -> runs your installed Claude Code CLI (`claude -p`)
 // - POST /api/transcribe  -> runs local Whisper (server/transcribe.py, faster-whisper)
+// - POST /api/run         -> compiles and runs your code in a coding interview (code-runner.mjs)
 // - GET  /api/health      -> reports whether Claude Code and Whisper are ready
 //
 // It listens on 127.0.0.1 only, so nothing outside this computer can reach it.
@@ -22,6 +23,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { buildCliInvocation, buildPrompt, modelFor, resolveBackend } from "./ai-backends.mjs";
+import { runCode, runInfo, stopRuns } from "./code-runner.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DIST = path.resolve(HERE, "..", "dist");
@@ -123,22 +125,23 @@ function send(res, status, body, type = "application/json") {
   res.end(data);
 }
 
-// Only accept requests addressed to this server from this app's own page.
-// Blocks other websites (and DNS-rebinding tricks) from using your Claude plan.
+// Only accept requests that this app's own page sends to this server.
+// Blocks other websites (and DNS-rebinding tricks) from using your Claude plan,
+// reading your sessions or running code.
 function isAllowed(req) {
-  const allowedHosts = new Set([`127.0.0.1:${PORT}`, `localhost:${PORT}`]);
   const host = req.headers.host || "";
-  const origin = req.headers.origin;
-  // Allow the Vite dev server (npm run dev:local) on its default port too.
-  const allowedOrigins = new Set([
-    `http://127.0.0.1:${PORT}`,
-    `http://localhost:${PORT}`,
-    "http://127.0.0.1:5173",
-    "http://localhost:5173",
-  ]);
-  const hostOk = allowedHosts.has(host) || host === "127.0.0.1:5173" || host === "localhost:5173";
-  if (!hostOk) return false;
-  if (origin && !allowedOrigins.has(origin)) return false;
+  // The Vite dev server (npm run dev:local) forwards /api with its own address.
+  const hosts = [`127.0.0.1:${PORT}`, `localhost:${PORT}`, "127.0.0.1:5173", "localhost:5173"];
+  if (!hosts.includes(host)) return false;
+  const { origin } = req.headers;
+  const reading = req.method === "GET" || req.method === "HEAD";
+  // A page can only come from the address it's talking to, so another project's page
+  // on this computer is refused too. Browsers always name the page when something is
+  // sent; only plain reads may come without it.
+  if (origin ? origin !== `http://${host}` : !reading) return false;
+  // Reads carry no Origin, but browsers say when another site makes them.
+  const from = req.headers["sec-fetch-site"];
+  if (from && from !== "same-origin" && from !== "none" && req.url.startsWith("/api/")) return false;
   return true;
 }
 
@@ -616,6 +619,9 @@ try {
   process.exit(1);
 }
 
+/** `"allowCodeRunning": false` in the config file turns running off for good, whatever the page asks. */
+const codeRunningOff = (config) => config.allowCodeRunning === false;
+
 function expandHome(p) {
   if (!p) return "";
   if (p === "~") return HOME;
@@ -826,6 +832,9 @@ async function health() {
       detail: dry.code === 0 ? `git push works for ${repoDir}` : `git push failed in ${repoDir}: ${dry.out.slice(-300)}`,
     };
   }
+  result.codeRunning = codeRunningOff(config)
+    ? { ok: true, detail: "Running code is turned off in design-bar.config.json." }
+    : runInfo(true).languages.java;
   const aiCommand = BACKEND.name === "claude" ? CLAUDE_BIN : BACKEND.spec.command;
   try {
     const { code, stdout, stderr } = await run(aiCommand, ["--version"], { timeoutMs: 30_000 });
@@ -985,6 +994,30 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
+    if (url.pathname === "/api/run" && (req.method === "GET" || req.method === "POST")) {
+      const off = codeRunningOff(await readLocalConfig());
+      if (req.method === "GET") {
+        send(res, 200, off ? { off, languages: {} } : runInfo(url.searchParams.has("again")));
+        return;
+      }
+      if (off) {
+        send(res, 403, { error: "Running code is turned off in design-bar.config.json." });
+        return;
+      }
+      if (!(req.headers["content-type"] || "").includes("application/json")) {
+        send(res, 415, { error: "Expected JSON" });
+        return;
+      }
+      const body = JSON.parse((await readBody(req, 8 * 1024 * 1024)).toString("utf8"));
+      // Pressing Stop, or closing the page, ends the run.
+      const gone = new AbortController();
+      res.on("close", () => gone.abort());
+      const result = await runCode(body, { signal: gone.signal });
+      console.log(`[run] ${body.language}: ${result.status} in ${(result.ms / 1000).toFixed(1)}s`);
+      send(res, 200, result);
+      return;
+    }
+
     if (url.pathname === "/api/chat" && req.method === "POST") {
       if (!(req.headers["content-type"] || "").includes("application/json")) {
         send(res, 415, { error: "Expected JSON" });
@@ -1073,6 +1106,7 @@ const server = http.createServer(async (req, res) => {
 
 /** Stop the background workers and kept-ready processes (used on exit and by tests). */
 export function stopWorkers() {
+  stopRuns();
   worker?.child.kill();
   ttsWorker?.child.kill();
   for (const proc of warmPool.values()) proc.child.kill();
@@ -1110,6 +1144,7 @@ if (isMain && process.argv.includes("--check")) {
       ? `\n${BACKEND.label} and Whisper are ready.${result.voice.ok ? " Kokoro voice is ready." : " Kokoro voice isn't set up, so the browser's voice will be used (see LOCAL_SETUP.md)."}`
       : "\nSomething is missing. See LOCAL_SETUP.md.",
   );
+  if (!result.codeRunning.ok) console.log(`Coding interviews work, but ${result.codeRunning.detail}`);
   process.exit(ok ? 0 : 1);
 }
 

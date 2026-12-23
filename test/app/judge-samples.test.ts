@@ -8,10 +8,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "./setup";
 import { runJudge } from "../../src/features/judge/lib/runJudge";
-import { READING_LIST } from "../../src/features/judge/model/readingList";
+import { CODING_READING_LIST, READING_LIST } from "../../src/features/judge/model/readingList";
 import { words } from "../../src/features/judge/lib/textMatch";
 import type { JudgeReport } from "../../src/entities/recording";
-import { SAMPLES, type Sample } from "../judge/samples";
+import { CODING_SAMPLES, SAMPLES, type Sample } from "../judge/samples";
 import { standInReplies } from "../judge/stand-ins";
 import { loadRecording, promptHash } from "../judge/recorded";
 
@@ -25,7 +25,7 @@ async function judge(sample: Sample, replies: string[]): Promise<JudgeReport> {
 
 const average = (r: JudgeReport) => r.dimensions.reduce((sum, d) => sum + d.score, 0) / r.dimensions.length;
 
-describe.each(SAMPLES.map((s) => [s.id, s] as [string, Sample]))("%s", (_id, sample) => {
+describe.each([...SAMPLES, ...CODING_SAMPLES].map((s) => [s.id, s] as [string, Sample]))("%s", (_id, sample) => {
   const recording = loadRecording(sample.id);
   const replies = recording?.replies ?? standInReplies(sample.id);
 
@@ -43,7 +43,8 @@ describe.each(SAMPLES.map((s) => [s.id, s] as [string, Sample]))("%s", (_id, sam
   it("only shows words that are in the recording", async () => {
     const report = await judge(sample, replies);
     const { events, finalScene } = sample.session;
-    const recorded = ` ${words([...events.map((e) => e.summary), ...finalScene.elements.map((e) => e.text ?? "")].join(" ")).join(" ")} `;
+    const code = sample.session.coding?.code ?? "";
+    const recorded = ` ${words([...events.map((e) => e.summary), code, ...finalScene.elements.map((e) => e.text ?? "")].join(" ")).join(" ")} `;
     const claims = [...report.dimensions.flatMap((d) => d.observations), ...report.wentWell!, ...report.toImprove!];
     const quotes = claims.flatMap((c) => (typeof c === "string" || !c.quote || c.source === "canvas" ? [] : [c.quote]));
     expect(quotes.length).toBeGreaterThan(5);
@@ -54,7 +55,7 @@ describe.each(SAMPLES.map((s) => [s.id, s] as [string, Sample]))("%s", (_id, sam
     const report = await judge(sample, replies);
     expect(report.wentWell!.length).toBeGreaterThan(0);
     expect(report.toImprove!.length).toBeGreaterThanOrEqual(3);
-    const known = Object.values(READING_LIST).flatMap((t) => t.links.map((l) => l.url));
+    const known = Object.values(sample.session.coding ? CODING_READING_LIST : READING_LIST).flatMap((t) => t.links.map((l) => l.url));
     for (const item of report.toImprove!) {
       expect(item.how).toBeTruthy();
       for (const link of item.read) expect(known).toContain(link.url);

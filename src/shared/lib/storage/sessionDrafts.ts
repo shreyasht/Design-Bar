@@ -4,6 +4,7 @@
 // web build, local mode and the Electron app (its window has IndexedDB too).
 
 import type { ChatbotMessage } from "../../types";
+import type { CodingRecord } from "../../../entities/coding";
 import type { InterviewMeta } from "../../../entities/recording/model/types";
 import { backupJson, backupPaths, backupTrash } from "./diskBackup";
 
@@ -42,6 +43,7 @@ export type RecordingDraft = {
   audioEnabled: boolean;
   audioParts: AudioPartInfo[];
   interview?: InterviewMeta;
+  coding?: CodingRecord;
   /** When this draft was last written; a gap after this counts as a pause on resume. */
   savedAtMs: number;
 };

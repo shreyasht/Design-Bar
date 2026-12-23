@@ -7,6 +7,7 @@
 
 import { defaultSettings, type Settings } from "../../../entities/settings/model/types";
 import type { CanvasIndex, CanvasMeta, ExcalidrawFile } from "../../../entities/canvas";
+import type { SessionKind } from "../../../entities/coding";
 import type {
   JudgeReport,
   RecordingSession,
@@ -135,12 +136,12 @@ function newId(): string {
 const canvasAPI: Window["canvasAPI"] = {
   list: () => readIndex(),
 
-  async create(name: string) {
+  async create(name: string, kind?: SessionKind) {
     const trimmed = name.trim();
     if (!trimmed) throw new Error("Canvas name is required.");
     const index = await readIndex();
     const now = new Date().toISOString();
-    const canvas: CanvasMeta = { id: newId(), name: trimmed, createdAt: now, updatedAt: now };
+    const canvas: CanvasMeta = { id: newId(), name: trimmed, createdAt: now, updatedAt: now, ...(kind === "coding" && { kind }) };
     await put(canvasKey(canvas.id), blankExcalidrawFile());
     backupJson(backupPaths.canvas(canvas.id), blankExcalidrawFile());
     index.canvases.push(canvas);

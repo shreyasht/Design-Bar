@@ -224,7 +224,15 @@ export function SettingsDialog({
               onClick={() => patch("enableCanvasNudges", !form.enableCanvasNudges)}
             >
               <span className="settings-toggle-dot" />
-              Nudge me when my diagram goes off track
+              Nudge me when my diagram or code goes off track
+            </button>
+            <button
+              type="button"
+              className={`settings-toggle ${form.enableCodeRunning ? "settings-toggle--on" : ""}`}
+              onClick={() => patch("enableCodeRunning", !form.enableCodeRunning)}
+            >
+              <span className="settings-toggle-dot" />
+              Let me run my code in coding interviews
             </button>
           </div>
         </section>

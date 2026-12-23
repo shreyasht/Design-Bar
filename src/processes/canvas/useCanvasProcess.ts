@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { clearCanvasDrafts } from "../../shared/lib/storage/sessionDrafts";
-import type { CanvasMeta, CanvasTheme, ExcalidrawFile } from "../../entities/canvas";
+import type { CanvasIndex, CanvasMeta, CanvasTheme, ExcalidrawFile } from "../../entities/canvas";
 import { normalizeCanvasTheme } from "../../entities/canvas";
 import {
   createCanvas,
@@ -11,6 +11,7 @@ import {
   saveCanvas,
   serializeCanvas,
 } from "../../features/canvas";
+import type { CodingFile, SessionKind } from "../../entities/coding";
 import type { RecordingSession } from "../../entities/recording";
 import type { ExcalidrawElementData } from "../../shared/types";
 
@@ -18,6 +19,8 @@ export type SceneState = {
   elements: readonly ExcalidrawElementData[];
   appState: Record<string, unknown>;
   files: Record<string, unknown>;
+  /** The code, in a coding session. */
+  coding?: CodingFile;
 };
 
 export type NameDialogState =
@@ -25,12 +28,19 @@ export type NameDialogState =
   | { mode: "rename"; canvas: CanvasMeta };
 
 type CanvasProcessOptions = {
+  /** Which sessions to show; the other kind lives on its own page. */
+  kind?: SessionKind;
   isRecording?: boolean;
   stopRecording?: (scene: SceneState) => Promise<RecordingSession | undefined>;
 };
 
+const onlyKind = (index: CanvasIndex, kind: SessionKind): CanvasIndex => ({
+  ...index,
+  canvases: index.canvases.filter((c) => (c.kind ?? "system-design") === kind),
+});
+
 export function useCanvasProcess(options?: CanvasProcessOptions) {
-  const { isRecording = false, stopRecording } = options ?? {};
+  const { kind = "system-design", isRecording = false, stopRecording } = options ?? {};
 
   const [canvases, setCanvases] = useState<CanvasMeta[]>([]);
   const [activeCanvasId, setActiveCanvasId] = useState<string>();
@@ -49,10 +59,10 @@ export function useCanvasProcess(options?: CanvasProcessOptions) {
   const activeCanvasIdRef = useRef<string>();
 
   const refreshCanvases = useCallback(async () => {
-    const index = await listCanvases();
+    const index = onlyKind(await listCanvases(), kind);
     setCanvases(index.canvases);
     return index;
-  }, []);
+  }, [kind]);
 
   const flushSave = useCallback(async () => {
     const canvasId = activeCanvasIdRef.current;
@@ -62,6 +72,7 @@ export function useCanvasProcess(options?: CanvasProcessOptions) {
       sceneRef.current.elements,
       sceneRef.current.appState,
       sceneRef.current.files,
+      sceneRef.current.coding,
     );
     await saveCanvas(canvasId, data);
     void refreshCanvases();
@@ -79,6 +90,7 @@ export function useCanvasProcess(options?: CanvasProcessOptions) {
           theme: normalizeCanvasTheme(data.appState?.theme),
         },
         files: data.files ?? {},
+        coding: data.coding,
       };
       setActiveTheme(normalizeCanvasTheme(sceneRef.current.appState.theme));
       setInitialData({
@@ -111,6 +123,16 @@ export function useCanvasProcess(options?: CanvasProcessOptions) {
     [scheduleSave],
   );
 
+  const handleCodeChange = useCallback(
+    (code: string) => {
+      const { coding } = sceneRef.current;
+      if (!coding) return;
+      sceneRef.current = { ...sceneRef.current, coding: { ...coding, code } };
+      scheduleSave();
+    },
+    [scheduleSave],
+  );
+
   const handleThemeChange = useCallback(
     (theme: CanvasTheme) => {
       const nextTheme = normalizeCanvasTheme(theme);
@@ -127,14 +149,14 @@ export function useCanvasProcess(options?: CanvasProcessOptions) {
   const handleCreateCanvas = useCallback(
     async (name: string) => {
       try {
-        const canvas = await createCanvas(name);
+        const canvas = await createCanvas(name, kind);
         await flushSave();
         await openCanvas(canvas.id);
       } finally {
         setNameDialog(undefined);
       }
     },
-    [flushSave, openCanvas],
+    [flushSave, openCanvas, kind],
   );
 
   const handleRenameCanvas = useCallback(
@@ -152,10 +174,11 @@ export function useCanvasProcess(options?: CanvasProcessOptions) {
 
   const handleDeleteCanvas = useCallback(
     async (canvas: CanvasMeta) => {
+      const thing = kind === "coding" ? "interview" : "canvas";
       const message =
         canvas.id === activeCanvasId && isRecording
-          ? "Delete this canvas? The active recording will be stopped first."
-          : "Delete this canvas and all of its recordings?";
+          ? `Delete this ${thing}? The active recording will be stopped first.`
+          : `Delete this ${thing} and all of its recordings?`;
       if (!window.confirm(message)) return;
 
       if (canvas.id === activeCanvasId && isRecording && stopRecording) {
@@ -164,7 +187,7 @@ export function useCanvasProcess(options?: CanvasProcessOptions) {
       if (canvas.id === activeCanvasId) {
         await flushSave();
       }
-      const index = await deleteCanvas(canvas.id);
+      const index = onlyKind(await deleteCanvas(canvas.id), kind);
       await clearCanvasDrafts(canvas.id);
       setCanvases(index.canvases);
 
@@ -181,7 +204,7 @@ export function useCanvasProcess(options?: CanvasProcessOptions) {
         setNameDialog({ mode: "create", forced: true });
       }
     },
-    [activeCanvasId, isRecording, flushSave, openCanvas, stopRecording],
+    [activeCanvasId, isRecording, flushSave, openCanvas, stopRecording, kind],
   );
 
   const requestCanvasSwitch = useCallback(
@@ -258,6 +281,7 @@ export function useCanvasProcess(options?: CanvasProcessOptions) {
     refreshCanvases,
     openCanvas,
     handleSceneChange,
+    handleCodeChange,
     handleThemeChange,
     handleCreateCanvas,
     handleRenameCanvas,

@@ -1,0 +1,588 @@
+import { FlaskConical, Home, PanelLeftClose, PanelLeftOpen, Play, RotateCcw, Settings, Square } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSettings } from "../../app/providers/SettingsProvider";
+import type { ChatbotState } from "../../entities/chatbot";
+import { allPassed, runForInterviewer, runSummary, type CodeRun, type CodingTest } from "../../entities/coding";
+import { EXTENSION_MINUTES, MAX_EXTENSIONS, interviewLimitMs } from "../../entities/recording/model/types";
+import { askForCodeNudge, generateFollowUp, openingLine, type InterviewTiming } from "../../features/chatbot";
+import {
+  CodeEditor,
+  ProblemPanel,
+  ResultsPanel,
+  fetchRunInfo,
+  followUpIsDue,
+  problemOf,
+  readOwnTest,
+  runTests,
+  starterCode,
+  toRecord,
+  type RunInfo,
+} from "../../features/coding";
+import { JudgeReportDialog } from "../../features/judge";
+import { RecordingDetail, listRecordings, loadRecording } from "../../features/recorder";
+import type { RecordingSession, RecordingSummary } from "../../features/recorder";
+import { SettingsDialog } from "../../features/settings";
+import { useCanvasProcess } from "../../processes/canvas";
+import { useCanvasNudge, useChatbotProcess } from "../../processes/chatbot";
+import { CODING_PACING, useErrorToasts, useInterviewClock, useScorecards } from "../../processes/interview";
+import { useRecordingProcess } from "../../processes/recording";
+import { ConfirmDialog } from "../../shared/components/ConfirmDialog";
+import { NameDialog } from "../../shared/components/NameDialog";
+import { Button } from "../../shared/components/ui/button";
+import { LOCAL_AI } from "../../shared/lib/ai/localMode";
+import { isSpeechSupported } from "../../shared/lib/audio/speech";
+import { ChatbotPanel } from "../../widgets/ChatbotPanel";
+import { Sidebar } from "../../widgets/Sidebar";
+import { Toolbar } from "../../widgets/Toolbar";
+import { UnfinishedRecordingDialog } from "../../widgets/UnfinishedRecordingDialog";
+import { VoiceStateIndicator } from "../../widgets/VoiceStateIndicator";
+
+const SIDEBAR_KEY = "design-bar.coding.sidebarOpen";
+
+type CodingPageProps = {
+  /** Back to the home dashboard. */
+  onGoHome: () => void;
+};
+
+export function CodingPage({ onGoHome }: CodingPageProps) {
+  const { settings, updateSettings } = useSettings();
+  useErrorToasts();
+  const chatbotStateRef = useRef<ChatbotState>({
+    isOpen: false,
+    interviewQuestion: "",
+    interviewQuestionFull: "",
+    messages: [],
+    isThinking: false,
+    isListening: false,
+    isTranscribing: false,
+    voiceTranscript: "",
+  });
+  const [recordings, setRecordings] = useState<RecordingSummary[]>([]);
+  const [selectedRecording, setSelectedRecording] = useState<RecordingSession>();
+  const [sidebarOpen, setSidebarOpen] = useState(() => localStorage.getItem(SIDEBAR_KEY) === "true");
+  const [settingsOpen, setSettingsOpen] = useState(false);
+
+  const refreshRecordings = useCallback(async (canvasId?: string) => {
+    const id = canvasId ?? session.activeCanvasIdRef.current;
+    const next = id ? await listRecordings(id) : [];
+    setRecordings(next);
+    return next;
+  }, []);
+
+  const sessionNameRef = useRef<string>();
+  const recording = useRecordingProcess({
+    openRouterApiKey: settings.openRouterApiKey,
+    smartModel: settings.smartModel,
+    targetLevel: settings.targetLevel,
+    geminiApiKey: settings.geminiApiKey,
+    audioModel: settings.audioModel,
+    enableAudioRecording: settings.enableAudioRecording,
+    interviewMinutes: settings.interviewMinutes,
+    autoJudge: LOCAL_AI && settings.enableJudge && settings.feedbackEnabled,
+    onSessionJudged: useScorecards(chatbotStateRef, sessionNameRef),
+    chatbotStateRef,
+    refreshRecordings,
+    setSelectedRecording,
+  });
+
+  // A session is saved like a canvas, with code in place of the drawing.
+  const session = useCanvasProcess({ kind: "coding", isRecording: recording.isRecording, stopRecording: recording.stopRecording });
+  const sessionId = session.activeCanvasId;
+  sessionNameRef.current = session.activeCanvas?.name;
+  const file = session.initialData?.coding;
+  const problem = useMemo(() => problemOf(file), [file]);
+  const [resets, setResets] = useState(0);
+
+  // ---- running the code ----
+
+  const [runInfo, setRunInfo] = useState<RunInfo>();
+  const [running, setRunning] = useState<AbortController>();
+  const [run, setRun] = useState<CodeRun>();
+  const [runError, setRunError] = useState<string>();
+  const [ownInput, setOwnInput] = useState<string[]>();
+  /** The last run and the code it ran, for Jarvis. */
+  const lastRunRef = useRef<{ run: CodeRun; code: string }>();
+  /** Interview clock when everything first passed. */
+  const solvedAtRef = useRef<number>();
+  const lastTypedRef = useRef<number>();
+  const language = file?.language ?? "java";
+  const tool = runInfo?.languages[language];
+  const canRun = settings.enableCodeRunning && Boolean(tool?.ok);
+
+  useEffect(() => {
+    void fetchRunInfo().then(setRunInfo);
+  }, []);
+
+  useEffect(() => {
+    setRun(undefined);
+    setRunError(undefined);
+    setOwnInput(undefined);
+    lastRunRef.current = undefined;
+    solvedAtRef.current = undefined;
+  }, [sessionId]);
+
+  const currentCode = useCallback(() => session.sceneRef.current.coding?.code ?? "", [session.sceneRef]);
+  const isUntouched = () => !problem || currentCode().trim() === starterCode(problem).trim();
+
+  async function handleRun() {
+    if (!problem || !canRun || running) return;
+    setRunError(undefined);
+    let own: CodingTest | undefined;
+    try {
+      own = ownInput && readOwnTest(problem, ownInput);
+    } catch (err) {
+      setRunError((err as Error).message);
+      return;
+    }
+    const stop = new AbortController();
+    setRunning(stop);
+    const code = currentCode();
+    try {
+      const result = await runTests(problem, language, code, { own, signal: stop.signal });
+      setRun(result);
+      lastRunRef.current = { run: result, code };
+      if (recording.isRecording) {
+        recording.recordRun(result, runSummary(result));
+        if (allPassed(result)) solvedAtRef.current ??= recording.getActiveDurationMs();
+      }
+    } catch (err) {
+      setRunError(stop.signal.aborted ? "Stopped." : err instanceof Error ? err.message : "Couldn't run your code.");
+    } finally {
+      setRunning(undefined);
+    }
+  }
+
+  // ---- Jarvis ----
+
+  const getTiming = useCallback((): InterviewTiming | undefined => {
+    if (!recording.isRecording || !recording.interview) return undefined;
+    return {
+      elapsedMs: recording.getActiveDurationMs(),
+      limitMs: interviewLimitMs(recording.interview),
+      extensions: recording.interview.extensions,
+      maxExtensions: MAX_EXTENSIONS,
+    };
+  }, [recording]);
+
+  /** The editor and the last run as text, for Jarvis. */
+  const readEditor = () => {
+    const code = currentCode();
+    const last = lastRunRef.current;
+    const ran = !canRun
+      ? "Code can't be run in this interview, so they can only talk it through."
+      : last
+        ? `Their last run${last.code === code ? "" : " (the code has changed since)"}: ${runForInterviewer(last.run)}`
+        : "They haven't run it yet.";
+    return `${isUntouched() ? "(only the starter code so far)\n" : ""}${code}\n\n${ran}`;
+  };
+
+  const chatbot = useChatbotProcess({
+    settings,
+    chatbotStateRef,
+    startedAtMs: recording.startedAtMs,
+    getTiming,
+    readCanvas: readEditor,
+    kind: "coding",
+    lastTypedAt: () => lastTypedRef.current,
+    canvasId: sessionId,
+    onRecordCustomEvent: (action, summary) => {
+      if (recording.isRecording) recording.recordCustomEvent(action, summary);
+    },
+  });
+
+  useCanvasNudge({
+    settings,
+    sessionKey: recording.startedAtMs,
+    running: settings.enableChatbot && recording.isRecording && !recording.isPaused,
+    getClock: getTiming,
+    readCanvas: () => (isUntouched() ? "" : currentCode()),
+    ask: askForCodeNudge,
+    chatbotStateRef,
+    canSpeakUp: chatbot.canSpeakUp,
+    say: chatbot.nudge,
+  });
+
+  useInterviewClock({
+    recording,
+    chatbot,
+    chatbotStateRef,
+    pacing: CODING_PACING,
+    curveball: {
+      enabled: settings.enableCurveballs,
+      isDue: ({ elapsedMs, leftMs, meta }) =>
+        followUpIsDue({ elapsedMs, leftMs, baseMs: meta.baseMinutes * 60_000, solvedAtMs: solvedAtRef.current, canRun }) &&
+        !isUntouched() &&
+        chatbot.canSpeakUp(),
+      write: async () =>
+        problem?.followUp ??
+        generateFollowUp(settings.openRouterApiKey, settings.fastModel, chatbotStateRef.current.interviewQuestionFull, currentCode()),
+    },
+  });
+
+  // Jarvis opens the interview once the recording is running, so his words are on it.
+  const openingDueRef = useRef(false);
+  useEffect(() => {
+    if (!recording.isRecording || !openingDueRef.current) return;
+    openingDueRef.current = false;
+    if (settings.enableChatbot && problem) {
+      chatbot.addInterviewerMessage(openingLine(settings.interviewerName || "Jarvis", problem.title), "interviewer_response");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recording.isRecording]);
+
+  // ---- session ----
+
+  useEffect(() => {
+    localStorage.setItem(SIDEBAR_KEY, String(sidebarOpen));
+  }, [sidebarOpen]);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = session.activeTheme;
+  }, [session.activeTheme]);
+
+  const { checkForUnfinishedRecording } = recording;
+  useEffect(() => {
+    if (!sessionId || session.loading) return;
+    void refreshRecordings(sessionId);
+    // After a refresh, crash or closed tab, offer to continue an unfinished recording.
+    void checkForUnfinishedRecording(sessionId);
+  }, [sessionId, session.loading, refreshRecordings, checkForUnfinishedRecording]);
+
+  async function handleGoHome() {
+    if (recording.isRecording) return;
+    running?.abort();
+    chatbot.stopConversation();
+    await session.flushSave();
+    onGoHome();
+  }
+
+  // Nothing left to show, e.g. after deleting the last session.
+  useEffect(() => {
+    if (session.nameDialog?.mode === "create") onGoHome();
+  }, [session.nameDialog, onGoHome]);
+
+  function handleStart() {
+    const coding = session.sceneRef.current.coding;
+    if (!session.activeCanvas || !coding || !problem) return;
+    solvedAtRef.current = undefined;
+    openingDueRef.current = true;
+    void recording.startRecording(session.activeCanvas.id, session.activeCanvas.name, session.sceneRef.current, toRecord(problem, coding, canRun));
+  }
+
+  function handleExtendTime() {
+    const before = recording.interview;
+    if (!before || !recording.extendTime()) return;
+    const total = before.baseMinutes + (before.extensions + 1) * EXTENSION_MINUTES;
+    chatbot.addInterviewerMessage(`Sure, let's take another ${EXTENSION_MINUTES} minutes. That gives us ${total} minutes in total.`, null);
+  }
+
+  function handleCodeChange(code: string) {
+    lastTypedRef.current = Date.now();
+    session.handleCodeChange(code);
+    recording.recordCode(code);
+  }
+
+  function handleReset() {
+    if (!problem || !window.confirm("Put the starter code back? What you've written here is replaced.")) return;
+    handleCodeChange(starterCode(problem));
+    setResets((n) => n + 1);
+  }
+
+  async function handleOpenRecording(summary: RecordingSummary) {
+    setSelectedRecording(await loadRecording(summary.canvasId, summary.sessionId));
+    const report = await window.recordingAPI.loadJudge(summary.canvasId, summary.sessionId);
+    recording.setJudgeReport(report ?? undefined);
+  }
+
+  const params = problem?.call?.kind === "method" ? problem.call.params : [];
+  const interviewer = settings.interviewerName || "Jarvis";
+
+  return (
+    <div className="app-shell">
+      <header className="top-bar">
+        <div className="brand">
+          <Button
+            type="button"
+            className="collapse-button"
+            variant="outline"
+            size="icon"
+            onClick={() => setSidebarOpen((open) => !open)}
+            aria-label={sidebarOpen ? "Collapse sidebar" : "Expand sidebar"}
+            title="Your coding interviews and recordings"
+          >
+            {sidebarOpen ? <PanelLeftClose aria-hidden="true" size={16} /> : <PanelLeftOpen aria-hidden="true" size={16} />}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            onClick={() => void handleGoHome()}
+            disabled={recording.isRecording}
+            aria-label="Home"
+            title={recording.isRecording ? "Stop the interview to go back home" : "Home: all your interviews"}
+          >
+            <Home aria-hidden="true" size={16} />
+          </Button>
+          <Button type="button" variant="outline" size="icon" onClick={() => setSettingsOpen(true)} aria-label="Settings">
+            <Settings aria-hidden="true" size={16} />
+          </Button>
+          <div>
+            <div className="title-line">
+              <h1>{settings.appName || "Design Bar"}</h1>
+            </div>
+            <p>{session.activeCanvas?.name ?? "Coding interview"}</p>
+          </div>
+        </div>
+        <Toolbar
+          startLabel="Start interview"
+          isRecording={recording.isRecording}
+          isPaused={recording.isPaused}
+          durationMs={recording.durationMs}
+          limitMs={recording.interview ? interviewLimitMs(recording.interview) : undefined}
+          extensions={recording.interview?.extensions ?? 0}
+          maxExtensions={MAX_EXTENSIONS}
+          onExtend={handleExtendTime}
+          theme={session.activeTheme}
+          hasRecording={Boolean(recording.lastSession)}
+          onThemeChange={session.handleThemeChange}
+          onStart={handleStart}
+          onPause={recording.pauseRecording}
+          onResume={recording.resumeRecording}
+          onStop={() => void recording.stopRecording(session.sceneRef.current)}
+          onJudge={() => recording.lastSession && void recording.runJudgeEvaluation(recording.lastSession)}
+          judgeStatus={recording.judgeStatus}
+          enableJudge={settings.enableJudge}
+        />
+      </header>
+
+      <main className={`workspace ${sidebarOpen ? "" : "sidebar-collapsed"}`}>
+        <Sidebar
+          title="Coding interviews"
+          newLabel="New coding interview"
+          canvases={session.canvases}
+          activeCanvasId={sessionId}
+          isRecording={recording.isRecording}
+          recordings={recordings}
+          onCreateCanvas={() => void handleGoHome()}
+          onRenameCanvas={(c) => session.setNameDialog({ mode: "rename", canvas: c })}
+          onDeleteCanvas={(c) => void session.handleDeleteCanvas(c)}
+          onSelectCanvas={session.requestCanvasSwitch}
+          onOpenRecording={(r) => void handleOpenRecording(r)}
+        />
+
+        <section className={`coding-host ${settings.enableChatbot && chatbot.chatbotState.isOpen ? "coding-host--chat" : ""}`}>
+          {session.loading ? <div className="center-state">Loading...</div> : null}
+          {!session.loading && file && !problem ? (
+            <div className="center-state">This question isn&apos;t part of this version of the app.</div>
+          ) : null}
+          {file && problem && sessionId ? (
+            <>
+              <ProblemPanel problem={problem} />
+              <div className="coding-work">
+                <div className="coding-bar">
+                  <span className="coding-language">Java</span>
+                  <Button type="button" variant="ghost" size="sm" onClick={handleReset} title="Put the starter code back">
+                    <RotateCcw aria-hidden="true" size={13} /> Reset
+                  </Button>
+                  <span className="coding-spacer" />
+                  <button
+                    type="button"
+                    className={`settings-toggle ${settings.enableCodeRunning ? "settings-toggle--on" : ""}`}
+                    aria-pressed={settings.enableCodeRunning}
+                    disabled={recording.isRecording}
+                    title={
+                      recording.isRecording
+                        ? "This can't change during the interview"
+                        : "Some interviews don't let you run anything. Turn this off to practise that."
+                    }
+                    onClick={() => updateSettings({ enableCodeRunning: !settings.enableCodeRunning })}
+                  >
+                    <span className="settings-toggle-dot" />
+                    Running code allowed
+                  </button>
+                  {canRun && params.length > 0 ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      aria-pressed={Boolean(ownInput)}
+                      onClick={() =>
+                        setOwnInput((now) =>
+                          now ? undefined : params.map((_, i) => JSON.stringify((problem.examples[0]?.args as unknown[] | undefined)?.[i] ?? null)),
+                        )
+                      }
+                    >
+                      <FlaskConical aria-hidden="true" size={13} /> {ownInput ? "Remove my input" : "Try my own input"}
+                    </Button>
+                  ) : null}
+                  {settings.enableCodeRunning ? (
+                    running ? (
+                      <Button type="button" variant="outline" size="sm" onClick={() => running.abort()}>
+                        <Square aria-hidden="true" size={12} /> Stop
+                      </Button>
+                    ) : (
+                      <Button type="button" size="sm" className="coding-run" disabled={!canRun} onClick={() => void handleRun()} title="Ctrl+Enter, or Cmd+Enter on a Mac">
+                        <Play aria-hidden="true" size={13} /> {problem.call ? "Run tests" : "Run"}
+                      </Button>
+                    )
+                  ) : null}
+                </div>
+                <CodeEditor
+                  version={`${sessionId}-${resets}`}
+                  initialCode={currentCode()}
+                  language={file.language}
+                  theme={session.activeTheme}
+                  onChange={handleCodeChange}
+                  onRun={() => void handleRun()}
+                />
+                <div className="coding-results">
+                  {ownInput ? (
+                    <div className="own-input">
+                      {params.map((p, i) => (
+                        <label key={p.name}>
+                          {p.name}
+                          <input
+                            className="ui-input"
+                            value={ownInput[i]}
+                            spellCheck={false}
+                            onChange={(e) => setOwnInput(ownInput.map((v, j) => (j === i ? e.target.value : v)))}
+                          />
+                        </label>
+                      ))}
+                    </div>
+                  ) : null}
+                  {settings.enableCodeRunning && runInfo && !tool?.ok ? (
+                    <div className="run-notice">
+                      <p>{runInfo.off ? "Running code is turned off in design-bar.config.json." : tool?.detail}</p>
+                      <p>You can still do the whole interview: talk your code through, as many companies ask you to.</p>
+                      {runInfo.off ? null : (
+                        <Button type="button" variant="outline" size="sm" onClick={() => void fetchRunInfo(true).then(setRunInfo)}>
+                          Check again
+                        </Button>
+                      )}
+                    </div>
+                  ) : null}
+                  {settings.enableCodeRunning && !LOCAL_AI ? (
+                    <p className="run-notice">Code runs only when Design Bar runs on your computer (npm run local).</p>
+                  ) : null}
+                  {runError ? <p className="test-summary test-summary--bad">{runError}</p> : null}
+                  {run && settings.enableCodeRunning ? (
+                    <ResultsPanel run={run} showHidden={!recording.isRecording} />
+                  ) : (
+                    <p className="run-hint">
+                      {!settings.enableCodeRunning
+                        ? "Running is off. Talk your code through with an example, the way you would at a whiteboard."
+                        : canRun
+                          ? "Test results show up here."
+                          : ""}
+                    </p>
+                  )}
+                </div>
+              </div>
+            </>
+          ) : null}
+
+          {settings.enableChatbot && chatbot.chatbotState.conversationOn && chatbot.chatbotState.conversationPhase ? (
+            <VoiceStateIndicator
+              phase={chatbot.chatbotState.conversationPhase}
+              muted={Boolean(chatbot.chatbotState.conversationMuted)}
+              getLevel={chatbot.getConversationLevel}
+              onToggleMute={chatbot.toggleConversationMute}
+              onEnd={chatbot.stopConversation}
+              interviewerName={interviewer}
+              caption={
+                !chatbot.chatbotState.isOpen && chatbot.chatbotState.conversationPhase === "speaking"
+                  ? [...chatbot.chatbotState.messages].reverse().find((m) => m.role === "assistant")?.text
+                  : undefined
+              }
+            />
+          ) : null}
+
+          {settings.enableChatbot && (
+            <ChatbotPanel
+              state={chatbot.chatbotState}
+              onSend={(text) => void chatbot.handleSend(text, "text")}
+              onStartListening={chatbot.handleStartListening}
+              onStopListening={() => void chatbot.handleStopListening()}
+              onToggle={chatbot.toggleOpen}
+              onClear={chatbot.clearMessages}
+              speakReplies={isSpeechSupported() ? settings.speakReplies : undefined}
+              onToggleSpeak={() => updateSettings({ speakReplies: !settings.speakReplies })}
+              conversationOn={Boolean(chatbot.chatbotState.conversationOn)}
+              onToggleConversation={chatbot.toggleConversation}
+              interviewerName={interviewer}
+              emptyHint="Say how you understand the question, or ask about anything that's unclear, like in a real interview."
+            />
+          )}
+        </section>
+      </main>
+
+      {session.nameDialog?.mode === "rename" ? (
+        <NameDialog
+          title="Rename interview"
+          actionLabel="Save"
+          initialName={session.nameDialog.canvas.name}
+          onCancel={() => session.setNameDialog(undefined)}
+          onSubmit={(name) => void session.handleRenameCanvas(name)}
+        />
+      ) : null}
+
+      {recording.unfinishedDraft && !recording.isRecording && sessionId === recording.unfinishedDraft.canvasId ? (
+        <UnfinishedRecordingDialog
+          draft={recording.unfinishedDraft}
+          onResume={() => void recording.resumeUnfinishedRecording(session.sceneRef.current)}
+          onSave={() => void recording.finishUnfinishedRecording(session.sceneRef.current)}
+          onDiscard={() => void recording.discardUnfinishedRecording()}
+        />
+      ) : null}
+
+      {session.pendingSwitch ? (
+        <ConfirmDialog
+          title="Open another interview?"
+          message={
+            recording.isRecording
+              ? "This stops and saves the interview you're in."
+              : "Your code here is saved first."
+          }
+          confirmLabel="Open"
+          onCancel={() => session.setPendingSwitch(undefined)}
+          onConfirm={() => void session.confirmSwitch()}
+        />
+      ) : null}
+
+      {selectedRecording ? (
+        <RecordingDetail
+          session={selectedRecording}
+          onClose={() => setSelectedRecording(undefined)}
+          onDeleted={(deleted) => {
+            setSelectedRecording(undefined);
+            recording.setLastSession((current) => (current?.sessionId === deleted.sessionId ? undefined : current));
+            void refreshRecordings();
+          }}
+          onJudge={(s) => {
+            recording.setLastSession(s);
+            void recording.runJudgeEvaluation(s);
+          }}
+          onViewReport={() => recording.setShowJudgeReport(true)}
+          onRetryTranscription={(s) => recording.retryTranscription(s)}
+          judgeReport={recording.judgeReport}
+          judgeStatus={recording.judgeStatus}
+          enableJudge={settings.enableJudge}
+          transcriptionStatus={recording.transcriptionStatus}
+        />
+      ) : null}
+
+      <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} settings={settings} onUpdateSettings={updateSettings} />
+
+      {recording.showJudgeReport && recording.judgeReport && (selectedRecording ?? recording.lastSession) ? (
+        <JudgeReportDialog
+          report={recording.judgeReport}
+          canvasName={(selectedRecording ?? recording.lastSession)!.canvasName}
+          durationMs={(selectedRecording ?? recording.lastSession)!.durationMs}
+          question={(selectedRecording ?? recording.lastSession)!.question}
+          onClose={() => recording.setShowJudgeReport(false)}
+        />
+      ) : null}
+    </div>
+  );
+}

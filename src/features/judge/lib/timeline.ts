@@ -4,12 +4,13 @@
 
 import type { InteractionEvent, RecordingSession } from "../../../entities/recording";
 import { buildSceneGraph, describeSceneGraph, type SceneGraph } from "../../../shared/lib/canvas/sceneGraph";
+import { codeLines, finalCodeLines } from "./codeLines";
 import { sharedInOrder, words } from "./textMatch";
 
-export type LineSource = "candidate" | "interviewer" | "canvas";
+export type LineSource = "candidate" | "interviewer" | "canvas" | "code" | "tests";
 
 export type Line = {
-  /** "L12" for the interview, "D3" for the final diagram. */
+  /** "L12" for the interview, "D3" for the final diagram, "C5" for the final code. */
   ref: string;
   /** Interview clock. Missing for chat before the recording and for undated parts of the drawing. */
   atMs?: number;
@@ -25,11 +26,12 @@ export type Interview = {
   /** Chat from just before the recording started, if any. */
   before: Line[];
   phases: Phase[];
+  /** The final diagram, or the final code in a coding interview. */
   diagram: { title: string; lines: Line[] }[];
   strokes: number;
 };
 
-type Draft = Omit<Line, "ref">;
+export type Draft = Omit<Line, "ref">;
 
 const MERGE_GAP_MS = 30_000;
 const MERGE_WORDS = 90;
@@ -52,7 +54,7 @@ function talkLines(session: RecordingSession): { before: Draft[]; lines: Draft[]
     const atMs = e.elapsedMs ?? 0;
     const text = e.summary.trim();
     if (!text) continue;
-    const who = INTERVIEWER[e.action];
+    const who = session.coding && e.action === "interviewer_curveball" ? FOLLOW_UP : INTERVIEWER[e.action];
     if (who) lines.push({ atMs, source: "interviewer", who, text });
     else if (e.action === "recording_resumed") lines.push({ atMs, source: "interviewer", who: "Clock", text });
     else if (e.action === "speech") speech.push({ atMs, text });
@@ -173,14 +175,22 @@ function drawingLines(session: RecordingSession, graph: SceneGraph): Draft[] {
 
 // ---- phases ----
 
-const PHASES: {
+const FOLLOW_UP = "Interviewer (follow-up)";
+
+type PhaseGuide = {
   title: string;
   /** When it usually happens, as a share of the interview. */
   share: [number, number];
   words: RegExp;
   /** Words that announce the phase, which count more. */
   opener: RegExp;
-}[] = [
+  /** What the lines that aren't talk count for in this phase. */
+  activity?: Partial<Record<LineSource, number>>;
+  /** The line that always starts this phase. */
+  startsWith?: string;
+};
+
+const DESIGN_PHASES: PhaseGuide[] = [
   {
     title: "Requirements and scope",
     share: [0, 0.18],
@@ -201,6 +211,7 @@ const PHASES: {
     words:
       /\b(high.level|draw\w*|sketch\w*|diagram|components?|load balancer|database|endpoints?|schema|tables?|data model|goes to|talks to|calls? the|asks? the)\b/gi,
     opener: /\b(?:high.level design|(?:start|begin) drawing|sketch the)\b/i,
+    activity: { canvas: 0.5 },
   },
   {
     title: "Deep dive",
@@ -218,13 +229,50 @@ const PHASES: {
   },
 ];
 
+const CODING_PHASES: PhaseGuide[] = [
+  {
+    title: "Understanding the question",
+    share: [0, 0.14],
+    words: /\b(can (?:it|there|the|we|i)|what if|is it|are (?:the|there)|assum\w*|clarif\w*|so (?:i|we) need|asking|example|input|return|guaranteed|allowed|limits?)\b/gi,
+    opener: /\b(?:in my own words|let me make sure|just to clarify|the question is)\b/i,
+  },
+  {
+    title: "Approach",
+    share: [0.14, 0.3],
+    words: /\b(approach|idea|brute.force|naive|instead|could (?:use|sort|keep|store)|i'd (?:use|keep|go)|trade.?offs?|faster|n squared|log n|linear|complexity|memory)\b/gi,
+    opener: /\b(?:my (?:approach|idea|plan)|brute.force|the simplest way|walk (?:me|you) through (?:your|my) approach)\b/i,
+  },
+  {
+    title: "Coding",
+    share: [0.3, 0.75],
+    words: /\b(loop\w*|variable|method|function|return|initiali\w*|increment\w*|helper|write|writing|type|line)\b/gi,
+    opener: /\b(?:(?:start|begin) (?:coding|writing)|let me (?:code|write)|i'll (?:code|write) (?:it|this|that))\b/i,
+    activity: { code: 1.5 },
+  },
+  {
+    title: "Testing",
+    share: [0.7, 0.92],
+    words: /\b(test\w*|run|runs|pass\w*|fail\w*|debug\w*|trace|walk through|edge cases?|empty|expected|bug|fix\w*|why)\b/gi,
+    opener: /\b(?:let me (?:test|run|trace|check)|walk through (?:it|the code|an example)|i think that's it|i'm done)\b/i,
+    activity: { tests: 2, code: 0.5 },
+  },
+  {
+    title: "Follow-up and wrap-up",
+    startsWith: FOLLOW_UP,
+    share: [0.88, 1],
+    words: /\b(what if|now (?:say|imagine|suppose)|instead|more time|sum(?:marise|marize| up)|we're at time|minutes left|follow.up)\b/gi,
+    opener: /\b(?:to sum up|sum up your solution|we're at time|with more time)\b/i,
+  },
+];
+
 /** Marks how well a line fits a phase: its words, plus a small pull towards when that phase usually happens. */
-function fit(line: Draft, phase: number, totalMs: number): number {
-  const { share, words: cue, opener } = PHASES[phase];
+function fit(line: Draft, guide: PhaseGuide, totalMs: number): number {
+  const { share, words: cue, opener, activity } = guide;
   const at = totalMs > 0 ? line.atMs! / totalMs : 0;
   const off = Math.max(share[0] - at, at - share[1], 0);
-  const cues = line.source === "canvas" ? (phase === 2 ? 0.5 : 0) : Math.min(3, (line.text.match(cue) ?? []).length);
-  return cues + (line.source !== "canvas" && opener.test(line.text) ? 3 : 0) - off * 1.5;
+  const isTalk = line.source === "candidate" || line.source === "interviewer";
+  const cues = isTalk ? Math.min(3, (line.text.match(cue) ?? []).length) + (opener.test(line.text) ? 3 : 0) : activity?.[line.source] ?? 0;
+  return cues - off * 1.5 + (guide.startsWith === line.who ? 1000 : 0);
 }
 
 /**
@@ -233,10 +281,11 @@ function fit(line: Draft, phase: number, totalMs: number): number {
  */
 function splitPhases(lines: Line[], session: RecordingSession): Phase[] {
   if (lines.length === 0) return [];
+  const PHASES = session.coding ? CODING_PHASES : DESIGN_PHASES;
   // An interview stopped early is measured against its planned length: ten minutes in is still requirements.
   const totalMs = Math.max(session.durationMs, (session.interview?.baseMinutes ?? 0) * 60_000 * 0.8);
   // best[p] = best total so far with the current line in phase p; came[i][p] = the phase of line i - 1.
-  let best = PHASES.map((_, p) => fit(lines[0], p, totalMs) - (p === 0 ? 0 : 1));
+  let best = PHASES.map((_, p) => fit(lines[0], PHASES[p], totalMs) - (p === 0 ? 0 : 1));
   const came: number[][] = [PHASES.map((_, p) => p)];
   for (let i = 1; i < lines.length; i++) {
     const from = PHASES.map((_, p) => {
@@ -244,7 +293,7 @@ function splitPhases(lines: Line[], session: RecordingSession): Phase[] {
       for (let c = 0; c < p; c++) if (best[c] - 1 > best[q] - (q === p ? 0 : 1)) q = c;
       return q;
     });
-    best = PHASES.map((_, p) => best[from[p]] - (from[p] === p ? 0 : 1) + fit(lines[i], p, totalMs));
+    best = PHASES.map((_, p) => best[from[p]] - (from[p] === p ? 0 : 1) + fit(lines[i], PHASES[p], totalMs));
     came.push(from);
   }
   const phaseOf = new Array<number>(lines.length);
@@ -266,11 +315,16 @@ function splitPhases(lines: Line[], session: RecordingSession): Phase[] {
 export function readInterview(session: RecordingSession): Interview {
   const graph = buildSceneGraph(session.finalScene.elements, { question: session.question });
   const talk = talkLines(session);
-  const drafts = [...talk.lines, ...drawingLines(session, graph)].sort((a, b) => a.atMs! - b.atMs!);
+  const drafts = [...talk.lines, ...(session.coding ? codeLines(session) : drawingLines(session, graph))].sort((a, b) => a.atMs! - b.atMs!);
   let n = 0;
   const number = (d: Draft): Line => ({ ref: `L${++n}`, ...d });
   const before = talk.before.map(number);
   const lines = drafts.map(number);
+
+  if (session.coding) {
+    const code = finalCodeLines(session).map((line, i): Line => ({ ref: `C${i + 1}`, ...line }));
+    return { before, phases: splitPhases(lines, session), diagram: code.length ? [{ title: "Final code", lines: code }] : [], strokes: 0 };
+  }
 
   const times = drawnAt(session);
   let d = 0;

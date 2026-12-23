@@ -4,12 +4,12 @@ name: Reading links
 on:
   push:
     paths:
-      - src/features/judge/model/reading-list.json
+      - src/features/judge/model/*reading-list.json
       - scripts/check-links.mjs
       - .github/workflows/links.yml
   pull_request:
     paths:
-      - src/features/judge/model/reading-list.json
+      - src/features/judge/model/*reading-list.json
   workflow_dispatch:
 
 permissions:

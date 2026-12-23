@@ -31,6 +31,7 @@ describe("restore from the disk backup", () => {
       "sessions/bk-1/chat.json": { canvasId: "bk-1", interviewQuestion: "Ride Hailing", interviewQuestionFull: "Design Uber", messages: [] },
       "sessions/bk-1/recordings/rec-1.session.json": session,
       "sessions/bk-1/recordings/rec-1.judge.json": { overallScore: 4, dimensions: [] },
+      "sessions/bk-2/canvas.excalidraw": { type: "excalidraw", elements: [], files: {}, coding: { language: "java", code: "int x;", problemId: "gift-card" } },
     };
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
       const url = new URL(String(input), "http://x");
@@ -46,6 +47,13 @@ describe("restore from the disk backup", () => {
                 hasChat: true,
                 recordings: [{ sessionId: "rec-1", hasAudio: true, hasJudge: true }],
               },
+              {
+                id: "bk-2",
+                meta: { id: "bk-2", name: "Spend the Gift Card", createdAt: "2026-02-02", updatedAt: "2026-02-02", kind: "coding" },
+                hasCanvas: true,
+                hasChat: false,
+                recordings: [],
+              },
               { id: "broken", meta: null, hasCanvas: false, hasChat: false, recordings: [] },
             ],
           }),
@@ -56,11 +64,14 @@ describe("restore from the disk backup", () => {
       return rel in files ? new Response(JSON.stringify(files[rel])) : new Response("missing", { status: 404 });
     });
 
-    expect(await restoreFromBackup()).toEqual({ found: 2, restored: 1, recordings: 1 });
+    expect(await restoreFromBackup()).toEqual({ found: 3, restored: 2, recordings: 1 });
     expect((await window.canvasAPI.list()).canvases.some((c) => c.id === "bk-1")).toBe(true);
     expect((await loadChatDraft("bk-1"))?.interviewQuestionFull).toBe("Design Uber");
     expect((await window.recordingAPI.loadJudge("bk-1", "rec-1"))?.overallScore).toBe(4);
     expect(new Uint8Array((await window.recordingAPI.loadAudio("bk-1", "rec-1"))!)).toEqual(new Uint8Array([9, 9]));
+    // A coding interview comes back as one, with its code.
+    expect((await window.canvasAPI.list()).canvases.find((c) => c.id === "bk-2")?.kind).toBe("coding");
+    expect(await window.canvasAPI.load("bk-2")).toMatchObject({ coding: { code: "int x;" } });
     // A second restore skips what's already there.
     expect((await restoreFromBackup()).restored).toBe(0);
   });

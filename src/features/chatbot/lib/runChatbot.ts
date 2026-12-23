@@ -1,5 +1,7 @@
 import { chatCompletion } from "../../../shared/lib/ai/chatCompletion";
 import type { ChatbotMessage } from "../../../entities/chatbot";
+import type { TargetLevel } from "../../../entities/settings/model/types";
+import { buildCodingSystemPrompt } from "../api/buildCodingPrompt";
 import {
   buildChatbotMessages,
   buildChatbotSystemPrompt,
@@ -16,16 +18,43 @@ export async function askChatbot(
   levelLabel?: string,
   interviewerName?: string,
   onDelta?: (text: string) => void,
-  /** The canvas as text (see sceneGraph.ts), so he can follow the drawing. */
+  /** The canvas as text (see sceneGraph.ts), so he can follow the drawing; the code in a coding interview. */
   canvas?: string,
+  /** Set in a coding interview. */
+  codingLevel?: TargetLevel,
 ): Promise<string> {
-  const systemPrompt = buildChatbotSystemPrompt(interviewQuestion, timing, levelLabel, interviewerName, canvas);
+  const systemPrompt = codingLevel
+    ? buildCodingSystemPrompt(interviewQuestion, timing, levelLabel, interviewerName, canvas, codingLevel)
+    : buildChatbotSystemPrompt(interviewQuestion, timing, levelLabel, interviewerName, canvas);
   const messages = buildChatbotMessages(systemPrompt, history, question);
   return chatCompletion(apiKey, model, messages, {
     temperature: 0.6,
     maxTokens: 250,
     onDelta,
   });
+}
+
+/** One change to a coding question that's been solved, for questions that don't bring their own. */
+export async function generateFollowUp(apiKey: string, model: string, question: string, code: string): Promise<string> {
+  try {
+    const text = await chatCompletion(
+      apiKey,
+      model,
+      [
+        {
+          role: "system",
+          content:
+            "You are a human coding interviewer. The candidate has a working solution. Ask one realistic follow-up that changes the question a little and tests how their solution adapts: for example a new constraint, input that arrives over time, or data that doesn't fit in memory. Don't hint at how to solve it and don't comment on their code. Reply with only what you'd say aloud: two short sentences in plain spoken English, ending with a question. No markdown, no code.",
+        },
+        { role: "user", content: `The question:\n${question}\n\nTheir code:\n${code}\n\nWhat follow-up do you ask?` },
+      ],
+      { temperature: 0.7, maxTokens: 150 },
+    );
+    if (text.trim()) return text.trim();
+  } catch (err) {
+    console.warn("Couldn't write a follow-up, using a stock one:", err);
+  }
+  return "Good. Now imagine the input is far too big to fit in memory. What would you change?";
 }
 
 const FALLBACK_CURVEBALLS = [

@@ -19,6 +19,8 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "../../share
 import { ScrollArea } from "../../shared/components/ui/scroll-area";
 
 type SidebarProps = {
+  title?: string;
+  newLabel?: string;
   canvases: CanvasMeta[];
   activeCanvasId?: string;
   isRecording: boolean;
@@ -43,6 +45,8 @@ function formatTime(iso: string | undefined) {
 }
 
 export function Sidebar({
+  title = "Canvases",
+  newLabel = "New canvas",
   canvases,
   activeCanvasId,
   isRecording,
@@ -61,14 +65,14 @@ export function Sidebar({
         <div className="sidebar-section-bar">
           <div className="sidebar-section-title">
             <Layers3 aria-hidden="true" size={13} />
-            <span>Canvases</span>
+            <span>{title}</span>
             <Badge variant="outline">{canvases.length}</Badge>
           </div>
           <Button
             type="button"
             variant="ghost"
             size="icon"
-            title="New canvas"
+            title={newLabel}
             onClick={onCreateCanvas}
           >
             <Plus aria-hidden="true" size={15} />
@@ -177,7 +181,7 @@ export function Sidebar({
               {recordings.length === 0 ? (
                 <div className="empty-card">
                   <FileText aria-hidden="true" size={18} />
-                  <p>No recordings for this canvas yet.</p>
+                  <p>No recordings here yet.</p>
                 </div>
               ) : null}
             </div>

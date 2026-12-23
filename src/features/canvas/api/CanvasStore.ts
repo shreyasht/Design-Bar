@@ -2,6 +2,7 @@ import { serializeAsJSON } from "@excalidraw/excalidraw";
 import type { CanvasMeta, CanvasIndex, ExcalidrawFile, CanvasTheme } from "../../../entities/canvas";
 import { normalizeCanvasTheme } from "../../../entities/canvas";
 import type { ExcalidrawElementData } from "../../../shared/types";
+import type { CodingFile, SessionKind } from "../../../entities/coding";
 
 export type { CanvasMeta, CanvasIndex, ExcalidrawFile, CanvasTheme };
 export { normalizeCanvasTheme };
@@ -17,8 +18,8 @@ export async function listCanvases() {
   return window.canvasAPI.list();
 }
 
-export async function createCanvas(name: string) {
-  return window.canvasAPI.create(name);
+export async function createCanvas(name: string, kind?: SessionKind) {
+  return window.canvasAPI.create(name, kind);
 }
 
 export async function renameCanvas(canvasId: string, name: string) {
@@ -38,6 +39,7 @@ export async function loadCanvas(canvasId: string): Promise<ExcalidrawFile> {
     files: data.files ?? {},
     version: data.version,
     source: data.source,
+    ...(data.coding && { coding: data.coding }),
   };
 }
 
@@ -49,6 +51,7 @@ export function serializeCanvas(
   elements: readonly ExcalidrawElementData[],
   appState: Record<string, unknown>,
   files: Record<string, unknown>,
+  coding?: CodingFile,
 ) {
   const serialized = JSON.parse(
     serializeAsJSON(elements as never, appState as never, files as never, "local"),
@@ -57,5 +60,6 @@ export function serializeCanvas(
     ...(serialized.appState ?? {}),
     theme: appState.theme,
   });
+  if (coding) serialized.coding = coding;
   return serialized;
 }

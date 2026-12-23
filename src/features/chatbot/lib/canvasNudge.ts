@@ -73,18 +73,18 @@ const plain = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "
 const stem = (word: string) => word.split(" ").map((w) => w.slice(0, 4)).join(" ");
 
 /** True when a nudge names a solution nobody has mentioned yet, which would be a hint. */
-export function givesAway(nudge: string, known: string): boolean {
+export function givesAway(nudge: string, known: string, solutionWords = SOLUTION_WORDS): boolean {
   const knownWords = ` ${plain(known).split(" ").map((w) => w.slice(0, 4)).join(" ")} `;
-  return (plain(nudge).match(SOLUTION_WORDS) ?? []).some((w) => !knownWords.includes(` ${stem(w)} `));
+  return (plain(nudge).match(solutionWords) ?? []).some((w) => !knownWords.includes(` ${stem(w)} `));
 }
 
 /** The AI's reply as a nudge, or undefined when he should stay quiet. */
-export function parseNudge(reply: string, known: string): string | undefined {
+export function parseNudge(reply: string, known: string, solutionWords = SOLUTION_WORDS): string | undefined {
   const match = reply.trim().match(/^NUDGE:\s*([\s\S]+)$/i);
   if (!match) return undefined;
   const text = match[1].replace(/\s+/g, " ").replace(/^["“]|["”]$/g, "").trim();
   // Too long means he's explaining; naming something new means he's hinting.
-  if (!text || text.split(" ").length > 45 || givesAway(text, known)) return undefined;
+  if (!text || text.split(" ").length > 45 || givesAway(text, known, solutionWords)) return undefined;
   return text;
 }
 
@@ -97,11 +97,13 @@ function changes({ canvas, before }: CanvasLook): string {
   return [...added, ...removed].join("\n") || "(only small wording changes)";
 }
 
+export type NudgeInput = { question: string; history: ChatbotMessage[]; look: CanvasLook; levelLabel: string; interviewerName: string };
+
 /** One look at the canvas. Resolves to what Jarvis would say, or undefined to stay quiet. */
 export async function askForNudge(
   apiKey: string,
   model: string,
-  input: { question: string; history: ChatbotMessage[]; look: CanvasLook; levelLabel: string; interviewerName: string },
+  input: NudgeInput,
 ): Promise<string | undefined> {
   const { question, history, look } = input;
   const conversation = history.map((m) => `${m.role === "user" ? "Candidate" : "You"}: ${m.text}`).join("\n");

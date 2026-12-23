@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ChatbotMessage, ChatbotState } from "../../entities/chatbot";
+import type { SessionKind } from "../../entities/coding";
 import type { RecordedAction } from "../../features/recorder";
 import {
   FILLER_GRACE_MS,
   NUDGE_RULES,
   REASK_INSTRUCTION,
+  isTyping,
   askChatbot,
   asksForThinkingTime,
   checkInLine,
@@ -40,15 +42,20 @@ type ChatbotProcessOptions = {
   startedAtMs?: number;
   /** Current interview clock, when a recording is running. */
   getTiming?: () => InterviewTiming | undefined;
-  /** What's on the canvas, as text, so the interviewer can follow the drawing. */
+  /** What's on the canvas, as text, so the interviewer can follow the drawing; the code in a coding interview. */
   readCanvas?: () => string;
+  /** Which interview this is; decides how Jarvis behaves. */
+  kind?: SessionKind;
+  /** When you last typed in the editor (Date.now()). Typing counts as being busy, so he waits. */
+  lastTypedAt?: () => number | undefined;
   /** The open canvas; the chat is saved and restored per canvas. */
   canvasId?: string;
   onRecordCustomEvent?: (action: RecordedAction, summary: string) => void;
 };
 
 export function useChatbotProcess(options: ChatbotProcessOptions) {
-  const { settings, chatbotStateRef, startedAtMs, getTiming, readCanvas, canvasId, onRecordCustomEvent } = options;
+  const { settings, chatbotStateRef, startedAtMs, getTiming, readCanvas, kind, lastTypedAt, canvasId, onRecordCustomEvent } = options;
+  const codingLevel = kind === "coding" ? normalizeTargetLevel(settings.targetLevel) : undefined;
   const [chatbotState, setChatbotState] = useState<ChatbotState>(defaultChatbotState);
   const voiceInputRef = useRef<VoiceInput>();
   const loadedCanvasRef = useRef<string>();
@@ -134,13 +141,14 @@ export function useChatbotProcess(options: ChatbotProcessOptions) {
           settings.openRouterApiKey,
           settings.fastModel,
           current.interviewQuestionFull || current.interviewQuestion,
-          [...current.messages, userMsg],
+          current.messages,
           question,
           getTiming?.(),
           targetLevelLabels[normalizeTargetLevel(settings.targetLevel)],
           settings.interviewerName || "Jarvis",
           stream ? (delta) => stream.push(delta) : undefined,
           readCanvas?.(),
+          codingLevel,
         );
 
         const assistantMsg: ChatbotMessage = {
@@ -169,7 +177,7 @@ export function useChatbotProcess(options: ChatbotProcessOptions) {
         }));
       }
     },
-    [settings, chatbotStateRef, startedAtMs, getTiming, readCanvas, onRecordCustomEvent, updateChatbotState],
+    [settings, chatbotStateRef, startedAtMs, getTiming, readCanvas, codingLevel, onRecordCustomEvent, updateChatbotState],
   );
 
   /** A message the interviewer starts on their own: a pacing nudge or a curveball. */
@@ -411,7 +419,8 @@ export function useChatbotProcess(options: ChatbotProcessOptions) {
       reaskingRef.current ||
       isSpeaking() ||
       Boolean(heldTextRef.current) ||
-      Boolean(listenerRef.current?.hearingSpeech);
+      Boolean(listenerRef.current?.hearingSpeech) ||
+      isTyping(lastTypedAt?.());
     if (busy) {
       quietSinceRef.current = now;
       return;
@@ -449,6 +458,9 @@ export function useChatbotProcess(options: ChatbotProcessOptions) {
       getTiming?.(),
       targetLevelLabels[normalizeTargetLevel(s.targetLevel)],
       s.interviewerName || "Jarvis",
+      undefined,
+      codingLevel && readCanvas?.(),
+      codingLevel,
     )
       .then((text) => {
         // Don't talk over an answer that started meanwhile.
@@ -476,13 +488,14 @@ export function useChatbotProcess(options: ChatbotProcessOptions) {
     const last = state.messages[state.messages.length - 1];
     const lastAnswer = [...state.messages].reverse().find((m) => m.role === "user");
     if (state.isThinking || state.isListening || state.isTranscribing || isSpeaking()) return false;
+    if (isTyping(lastTypedAt?.())) return false;
     if (transcribingRef.current || reaskingRef.current || heldTextRef.current || thinkingRef.current) return false;
     if (lastAnswer && asksForThinkingTime(lastAnswer.text)) return false;
     // One question at a time: leave a fresh one from Jarvis alone.
     if (last?.role === "assistant" && last.text.includes("?") && Date.now() - Date.parse(last.timestamp) < 60_000) return false;
     // Hands-free: wait for a short silence. (Muted counts as busy, so he stays quiet then too.)
     return !listenerRef.current || Date.now() - quietSinceRef.current >= NUDGE_RULES.quietMs;
-  }, [chatbotStateRef]);
+  }, [chatbotStateRef, lastTypedAt]);
 
   /** Something Jarvis noticed on the canvas. Said once: it's never re-asked if you'd rather keep drawing. */
   const nudge = useCallback(

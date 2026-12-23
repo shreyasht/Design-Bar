@@ -3,7 +3,7 @@
 //
 // Checks Node, installs the npm packages, finds a usable Python, creates the
 // .venv-whisper folder, installs Whisper and Kokoro into it, downloads both
-// models, and checks the AI tool. Everything goes into this folder or your user
+// models, and checks the AI tool and Java (only needed to run code in coding interviews). Everything goes into this folder or your user
 // cache, so no admin rights are needed. Each problem comes with a plain fix.
 //
 // Options: --skip-models (don't download models), --yes (no questions; same as now).
@@ -13,6 +13,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { resolveBackend } from "../server/ai-backends.mjs";
+import { findJava } from "../server/code-runner.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const IS_WIN = process.platform === "win32";
@@ -67,7 +68,9 @@ const major = Number(process.versions.node.split(".")[0]);
 if (major >= 20) pass("Node.js", process.versions.node);
 else fail("Node.js", `version ${process.versions.node} is too old`, "Install Node.js 20 or newer from https://nodejs.org (or `brew install node`).");
 
-if (existsSync(path.join(ROOT, "node_modules", "vite"))) {
+// After an update there can be new packages, so look for each one.
+const { dependencies, devDependencies } = JSON.parse(readFileSync(path.join(ROOT, "package.json"), "utf8"));
+if (Object.keys({ ...dependencies, ...devDependencies }).every((name) => existsSync(path.join(ROOT, "node_modules", name)))) {
   pass("npm packages", "already installed");
 } else {
   console.log("Installing npm packages (npm ci)...");
@@ -209,6 +212,15 @@ if (backend) {
   } else {
     fail(backend.label, `\`${command}\` wasn't found`, "Check \"ai\".\"custom\".\"command\" in design-bar.config.json (a full path works too).");
   }
+}
+
+// ---- 6. Java, for running your code in coding interviews ----
+step("Java (optional, for coding interviews)");
+const java = findJava();
+if (java.ok) pass("Java", java.version);
+else {
+  console.log(`- ${java.detail.replace(/, then press Check again\.$/, ".")}`);
+  console.log("  Everything else works without it: you can still do coding interviews and get them scored.");
 }
 
 // ---- Summary ----

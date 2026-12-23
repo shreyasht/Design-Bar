@@ -82,6 +82,7 @@ It returns the JSON's `result` text. A multi-turn chat is sent as one transcript
 | Python 3.9 or newer | `python3 --version` (Windows: `python --version`) | https://www.python.org/downloads/ |
 | Git | `git --version` | https://git-scm.com |
 | Claude Code | `claude --version` | https://code.claude.com/docs/en/setup |
+| Java JDK 11 or newer (optional) | `javac -version` | Only to run your code in coding interviews. Mac: `brew install openjdk` (nothing to link, the app finds it). Others: https://adoptium.net |
 
 ### 2. Get the code (web version branch)
 
@@ -162,6 +163,7 @@ Optional settings:
 | `CLAUDE_MODEL` | `sonnet` interviewer, `opus` judge | One Claude model for both; Settings → AI models is the easier place to choose |
 | `CLAUDE_BIN` | `claude` | Full path to the `claude` program if it isn't on your PATH |
 | `PORT` | `5180` | Port for the local server |
+| `DESIGN_BAR_JAVA_HOME` | found by itself | Folder of the JDK that runs your code in coding interviews |
 
 `.venv-whisper/` is local to your machine; don't commit it (add it to `.gitignore` if needed).
 
@@ -186,6 +188,9 @@ cp design-bar.config.example.json design-bar.config.json
 ```
 
 Use whatever git sign-in you already use (SSH key or credential helper); the app stores no tokens.
+To turn off running code from coding interviews for good, add `"allowCodeRunning": false` to that file
+(at the top level, next to `"settings"`).
+
 When a repo is configured, `npm run local:check` runs `git push --dry-run` there to confirm pushing works.
 
 ### 6. Check the setup
@@ -195,7 +200,8 @@ npm run local:check
 ```
 
 Expected: `"ai"`, `"whisper"`, `"voice"`, `"backup"` and `"feedbackRepo"` all `"ok": true`, and
-`Claude Code and Whisper are ready. Kokoro voice is ready.` The first run downloads the Kokoro model
+`Claude Code and Whisper are ready. Kokoro voice is ready.` `"codeRunning"` says which Java was found; if
+none was, coding interviews still work without running tests. The first run downloads the Kokoro model
 (about 355 MB), so it can take a few minutes.
 
 ### 7. Start the app
@@ -223,7 +229,9 @@ open http://127.0.0.1:5173 (Vite forwards `/api` to the server).
 6. Start a recording, draw and talk for 30 seconds, stop. The transcript appears
    (server log shows `[transcribe] N segments`), and the judge report appears.
 7. Reload the page: the canvas and recording are still there (stored in the browser).
-8. From another device on your network, `http://<your-ip>:5180` does **not** load
+8. Home → Coding → pick a problem: the editor opens beside the question. Press **Run tests** on the starter
+   code: with Java installed, results appear under the editor.
+9. From another device on your network, `http://<your-ip>:5180` does **not** load
    (the server only listens on 127.0.0.1).
 
 ## Troubleshooting
@@ -236,6 +244,8 @@ open http://127.0.0.1:5173 (Vite forwards `/api` to the server).
 - **Transcription is slow**: use `WHISPER_MODEL=tiny` or `base.en`, or a GPU with `WHISPER_DEVICE=cuda`.
 - **Microphone blocked**: use `http://127.0.0.1:5180` or `http://localhost:5180` exactly (browsers
   allow the mic only on localhost or https), and allow it in the site settings.
+- **"Java isn't installed"** though it is: the app needs a JDK (with `javac`), not only a runtime. If it's
+  somewhere unusual, start the app with `DESIGN_BAR_JAVA_HOME` set to its folder, then press Check again.
 - **403 from the server**: open the app at `127.0.0.1:5180` or `localhost:5180`; other addresses are refused on purpose.
 
 ## Notes

@@ -5,7 +5,7 @@
 <h1 align="center">Design Bar</h1>
 
 <p align="center">
-  <strong>Practice system design interviews out loud with an AI interviewer, graded at EM, Senior EM and Principal level.<br/>Runs on your own Claude Code, no API key needed.</strong>
+  <strong>Practice system design and coding interviews out loud with an AI interviewer, graded at EM, Senior EM and Principal level.<br/>Runs on your own Claude Code, no API key needed.</strong>
 </p>
 
 ---
@@ -19,6 +19,9 @@ listens, answers clarifying questions, pushes back on your choices, drops a curv
 and keeps an eye on the clock. When you stop, a judge scores the session against the level you're
 interviewing for (Senior, Staff, Principal, Engineering Manager or Senior EM), gives a hire verdict, and
 tells you what went well, what went wrong and how to improve.
+
+There are two kinds of interview: **system design**, on the canvas, and **coding**, where you solve a
+problem in Java in a real editor and run it against tests while Jarvis follows along.
 
 It uses **[Claude Code](https://code.claude.com)** as its AI, signed in with **your own Claude plan**,
 plus **Whisper** for transcription and **Kokoro** for a natural voice, both running locally. No API keys.
@@ -40,10 +43,17 @@ plus **Whisper** for transcription and **Kokoro** for a natural voice, both runn
   his questions fit it. If the drawing contradicts what you said, or you change direction without saying
   why, he asks about it, without hinting at what's missing. At most four times an interview, never while
   you're talking or thinking, and you can turn it off in Settings.
+- **Coding interviews.** Pick one of 14 problems written for Design Bar, or paste your own question and
+  the AI sets up starter code and tests for it. Talk it through with Jarvis as you would with a person:
+  clarify the question, explain your approach, write it, test it, say what it costs. He sees your code
+  and your test runs, asks about what you're doing, and never points at a bug or names the trick.
+  Running tests can be switched off, for companies that don't allow it. Your code is judged with
+  [its own rubric](src/features/judge/model/codingRubric.ts), from the finished code, how it came about,
+  every test run and what you said. Scores for the two kinds are kept apart.
 - **An interview clock.** 45 minutes by default, with pacing nudges near the end and up to two
   45-minute extensions (which the judge notices).
 - **A curveball.** Halfway through, Jarvis changes something that matters: 10x traffic, a region outage,
-  a new compliance rule, a cost cut.
+  a new compliance rule, a cost cut. In a coding interview it's a follow-up, once your solution works.
 - **Judging you can check.** The judge reads everything you said and drew, and scores 12 or more areas
   against a [written rubric](src/features/judge/model/rubric.ts) for your target level, where 3 means
   "meets the bar". Every score comes with quotes and the time you said them, and the app checks that each
@@ -51,7 +61,8 @@ plus **Whisper** for transcription and **Kokoro** for a natural voice, both runn
   can't swing it.
 - **Feedback you can use.** What went well, what went wrong, what to do instead and what you could have
   said, with the three most useful fixes first. Each comes with free articles on that topic from a
-  [hand-picked list](src/features/judge/model/reading-list.json), and you see how your answer compares
+  hand-picked list ([system design](src/features/judge/model/reading-list.json),
+  [coding](src/features/judge/model/coding-reading-list.json)), and you see how your answer compares
   with what a strong one covers.
 - **Classic questions or fresh ones.** Start in one click on a well-known question (URL shortener, rate
   limiter, chat app, news feed, ride hailing, payments and more), or have a new one written for you.
@@ -70,6 +81,8 @@ plus **Whisper** for transcription and **Kokoro** for a natural voice, both runn
   (a Claude subscription, `claude` signed in); **Pi** and other tools work too (see below).
 - Node.js 20+, Python 3.10 to 3.13, and Git. macOS and Linux are tested most; Windows works.
 - A microphone (Chrome, Edge or Firefox).
+- To run your code in coding interviews: a Java JDK, version 11 or newer (`brew install openjdk` on a
+  Mac, or [Adoptium](https://adoptium.net)). Without it everything else still works.
 
 ## Get started
 
@@ -81,7 +94,8 @@ npm run local   # builds the app and starts it at http://127.0.0.1:5180
 ```
 
 `npm run setup` needs no admin rights: everything goes into this folder and your user cache. If
-something's missing it tells you what and how to fix it, and you can run it again any time. Full
+something's missing it tells you what and how to fix it, and you can run it again any time, such as
+after pulling an update. Full
 instructions, options and troubleshooting are in **[LOCAL_SETUP.md](LOCAL_SETUP.md)**.
 
 ## Privacy and usage
@@ -93,9 +107,15 @@ instructions, options and troubleshooting are in **[LOCAL_SETUP.md](LOCAL_SETUP.
 - **Only prompts go out, through your own AI tool.** The interviewer, question generator and judge send
   text prompts to the tool you chose (Claude Code by default), which sends them to its provider under
   your account. Those prompts hold the interviewer's instructions, the question, what you said (as
-  text), the chat so far, your drawing as text (its labels and what connects to what) and, for the
-  judge, the session's timing and a picture of the final canvas. The picture goes only through Claude
+  text), the chat so far, your drawing as text (its labels and what connects to what) or your code and
+  its test results and, for the judge, the session's timing and a picture of the final canvas. The picture goes only through Claude
   Code; Pi and custom commands get the text alone. Audio is never sent.
+- **Your code runs on your computer.** Tests run with your own Java, through the local server, only when
+  you press Run. Each run has limits on time, memory and output and can't see your environment variables.
+  On a Mac it's also cut off from the network and your home folder. On Linux and Windows it isn't, so
+  only run code you'd run in a terminal. The details are in
+  [Running your code](docs/ARCHITECTURE.md#running-your-code), and `"allowCodeRunning": false` in
+  `design-bar.config.json` turns it off for good.
 - **You run it on your own plan, under that tool's terms.** Design Bar only starts the tool's normal
   command; it never reads, copies or stores your login or tokens, and usage counts against your plan's
   limits. Judging one interview takes four calls to the judge's model: one to list what a strong answer
@@ -120,6 +140,7 @@ flowchart LR
   S --> K["Kokoro (Jarvis's voice)"]
   S --> D[("~/DesignBar backup")]
   S -. optional .-> R[("Your notes repo")]
+  S --> J["Java (your code and its tests)"]
   A -. prompts only .-> P(("AI provider"))
 ```
 
@@ -134,8 +155,9 @@ The app can still be built as a plain website that calls OpenRouter and Gemini w
 
 Claude Code is the default. You can switch to **[Pi](https://github.com/badlogic/pi-mono)** or any other
 command-line AI tool, and pick the models for the interviewer and the judge. The tool and its command
-are set only in `design-bar.config.json` on your computer (never from the browser), so a web page can't
-make the server run anything.
+are set only in `design-bar.config.json` on your computer, never from the browser. The one thing the
+page can have run is the Java code in a coding interview, and the server takes that only from the app
+itself, not from other websites.
 
 **Models.** In Settings → AI models, set the **Interviewer model** (talks with you and writes questions;
 a fast model keeps replies quick) and the **Judge model** (scores the session). Leave them empty for the

@@ -2,6 +2,7 @@
 // by the local server, which commits and pushes it with your own git.
 
 import { LOCAL_AI } from "../../../shared/lib/ai/localMode";
+import { runSummary } from "../../../entities/coding";
 import type { JudgeObservation, JudgeReport, RecordingSession } from "../../../entities/recording";
 import { EXTENSION_MINUTES } from "../../../entities/recording/model/types";
 import { formatDuration } from "../../../shared/utils/utils";
@@ -55,6 +56,7 @@ export function buildScorecard(
   const lines: string[] = [];
   lines.push(`# ${title}`);
   lines.push("");
+  if (session.coding) lines.push("- **Interview:** coding (Java)");
   lines.push(`- **Date:** ${new Date(session.startedAt).toLocaleString()}`);
   lines.push(`- **Status:** ${status.reason}`);
   lines.push(`- **Target level:** ${report.targetLevel ?? "not set"}`);
@@ -68,13 +70,18 @@ export function buildScorecard(
     lines.push(
       `- **Time:** planned ${meta.baseMinutes} min, ${meta.extensions} of 2 extensions used (${meta.extensions * EXTENSION_MINUTES} extra min)`,
     );
-    lines.push(`- **Curveball:** ${meta.curveball ? meta.curveball.text : "none"}`);
+    lines.push(`- **${session.coding ? "Follow-up" : "Curveball"}:** ${meta.curveball ? meta.curveball.text : "none"}`);
   }
   if (session.question) {
     lines.push("");
     lines.push("## Question");
     lines.push("");
     lines.push(session.question.trim());
+  }
+  if (session.coding) {
+    const lastRun = [...session.events].reverse().find((e) => e.run)?.run;
+    lines.push("", "## Final code", "", "```java", session.coding.code.trimEnd(), "```", "");
+    lines.push(lastRun ? `Last run: ${runSummary(lastRun)}.` : "The code wasn't run.");
   }
   if (report.wentWell?.length) {
     lines.push("");

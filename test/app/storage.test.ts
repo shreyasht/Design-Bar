@@ -82,6 +82,17 @@ describe("browser storage (canvases, recordings, settings)", () => {
     expect((await window.settingsAPI.load()).openRouterApiKey).toBe("");
   });
 
+  it("switches stopping when you talk over him on once, and keeps it off if you turn it off again", async () => {
+    // Settings are saved whole, so the old default is on disk.
+    const { bargeInOffered: _, ...old } = { ...defaultSettings, conversationBargeIn: false, conversationSilenceMs: 1700 };
+    await window.settingsAPI.save(old);
+    const loaded = await loadSettings();
+    expect(loaded.conversationBargeIn).toBe(true);
+    expect(loaded.conversationSilenceMs).toBe(1700);
+    await saveSettings({ ...loaded, conversationBargeIn: false });
+    expect((await loadSettings()).conversationBargeIn).toBe(false);
+  });
+
   it("moves the interviewer's old name to the new one once, and keeps a name you chose", async () => {
     const nameAfterLoading = async (saved: object) => {
       await window.settingsAPI.save({ ...defaultSettings, ...saved });

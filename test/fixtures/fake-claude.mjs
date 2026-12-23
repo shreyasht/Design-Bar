@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Stands in for the `claude` CLI in tests: answers stream-json or one-off JSON, no network.
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 
 const args = process.argv.slice(2);
 if (args[0] === "--version") {
@@ -23,6 +23,12 @@ const pictures = msg.message.content.filter((c) => c.type === "image").map((c) =
 const reply =
   `Reply from ${model}. ${text.includes("<instructions>") ? "Had instructions." : "No instructions."}` +
   (pictures.length ? ` Saw ${pictures.join(", ")}.` : "");
+// "write forever": starts a reply and never ends it, for tests that stop it.
+if (text.includes("write forever")) {
+  if (process.env.FAKE_CLAUDE_PID) writeFileSync(process.env.FAKE_CLAUDE_PID, String(process.pid));
+  console.log(JSON.stringify({ type: "stream_event", event: { type: "content_block_delta", delta: { type: "text_delta", text: "Well " } } }));
+  await new Promise((resolve) => setTimeout(resolve, 60_000));
+}
 for (const word of reply.split(" ")) {
   console.log(
     JSON.stringify({ type: "stream_event", event: { type: "content_block_delta", delta: { type: "text_delta", text: `${word} ` } } }),

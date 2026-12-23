@@ -23,6 +23,7 @@ export async function askChatbot(
   canvas?: string,
   /** Set in a coding interview. */
   codingLevel?: TargetLevel,
+  signal?: AbortSignal,
 ): Promise<string> {
   const systemPrompt = codingLevel
     ? buildCodingSystemPrompt(interviewQuestion, timing, levelLabel, interviewerName, canvas, codingLevel)
@@ -32,6 +33,7 @@ export async function askChatbot(
     temperature: 0.6,
     maxTokens: 250,
     onDelta,
+    signal,
   });
 }
 

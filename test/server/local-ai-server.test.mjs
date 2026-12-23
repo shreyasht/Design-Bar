@@ -31,6 +31,8 @@ beforeAll(async () => {
     CLAUDE_BIN: path.join(FIXTURES, "fake-claude.mjs"),
     WHISPER_PYTHON: path.join(FIXTURES, "fake-python.mjs"),
     TTS_PYTHON: path.join(FIXTURES, "fake-python.mjs"),
+    FAKE_TTS_LOG: path.join(home, "tts.log"),
+    FAKE_CLAUDE_PID: path.join(home, "claude.pid"),
     DESIGN_BAR_CONFIG: path.join(home, "no-config.json"),
   });
   delete process.env.DESIGN_BAR_BACKEND;
@@ -164,6 +166,47 @@ describe("chat", () => {
     const deltas = lines.filter((l) => l.delta).map((l) => l.delta).join("");
     expect(deltas.trim()).toBe("Reply from sonnet. Had instructions.");
     expect(lines.at(-1)).toEqual({ done: true, content: "Reply from sonnet. Had instructions." });
+  });
+});
+
+describe("a reply that isn't needed any more", () => {
+  it("stops the AI when the browser drops the request", async () => {
+    const stop = new AbortController();
+    const res = await fetch(`${base}/api/chat`, {
+      ...json({ messages: [{ role: "user", content: "write forever" }], stream: true }),
+      signal: stop.signal,
+    });
+    await res.body.getReader().read(); // it's writing
+    const pid = Number(readFileSync(path.join(home, "claude.pid"), "utf8"));
+    const running = () => {
+      try {
+        process.kill(pid, 0);
+        return true;
+      } catch {
+        return false;
+      }
+    };
+    expect(running()).toBe(true);
+    stop.abort();
+    for (let i = 0; i < 100 && running(); i++) await new Promise((r) => setTimeout(r, 20));
+    expect(running()).toBe(false);
+    // The next turn is answered as usual.
+    const next = await fetch(`${base}/api/chat`, json({ messages: [{ role: "user", content: "hi" }] }));
+    expect((await next.json()).content).toContain("Reply from");
+  });
+
+  it("skips voice clips nobody waits for, so the next reply is heard sooner", async () => {
+    const stop = new AbortController();
+    const slow = fetch(`${base}/api/tts`, json({ text: "slow" }));
+    await new Promise((r) => setTimeout(r, 200));
+    const dropped = ["two", "three"].map((text) => fetch(`${base}/api/tts`, { ...json({ text }), signal: stop.signal }).catch(() => "dropped"));
+    await new Promise((r) => setTimeout(r, 50));
+    stop.abort();
+    const next = fetch(`${base}/api/tts`, json({ text: "next" }));
+    expect(await Promise.all(dropped)).toEqual(["dropped", "dropped"]);
+    expect((await slow).status).toBe(200);
+    expect((await next).status).toBe(200);
+    expect(readFileSync(path.join(home, "tts.log"), "utf8").trim().split("\n")).toEqual(["slow", "next"]);
   });
 });
 

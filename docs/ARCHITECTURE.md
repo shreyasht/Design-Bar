@@ -67,17 +67,33 @@ The same picture in plain text:
 
 ## One interview turn, hands-free
 
-1. The mic stays open. A small voice-activity detector in the browser notices when you stop talking
-   (2 s of quiet by default; an answer that ends on "um", "and" or "so" waits a few seconds more) and sends that stretch of audio, as a WAV, to `/api/transcribe`.
+Hobbs gets a head start while you're still quiet, so the steps below overlap instead of waiting for
+each other (`src/features/chatbot/lib/voiceTurn.ts`).
+
+1. The mic stays open. A small voice-activity detector in the browser (`ConversationListener.ts`) notices
+   every pause of 0.4 s and sends the words so far, as a WAV, to `/api/transcribe`.
 2. Whisper, already loaded in a long-running worker, transcribes it with a fast setting for short turns.
-3. Your words, the question, the chat so far, what's on the canvas (as text) and the interviewer's
+   Its own speech filter (Silero) throws out coughs and clicks.
+3. If you look finished, Hobbs prepares his reply in silence: your words, the question, the chat so far, what's on the canvas (as text) and the interviewer's
    instructions go to `/api/chat`.
 4. With Claude Code, the bridge hands them to a `claude -p` process it started ahead of time, and
    streams the reply back as it's written. Other tools answer once the reply is complete.
-5. As each sentence arrives, the browser asks `/api/tts` for audio, and Kokoro speaks it. Hobbs
-   starts talking after the first sentence.
-6. Everything is saved to IndexedDB as it happens and mirrored to `~/DesignBar`, so a refresh or crash
-   loses nothing.
+5. As each sentence arrives, the browser asks `/api/tts` for audio from Kokoro. A long first sentence
+   is split at a comma, so its first words are ready sooner.
+6. Your turn ends after 2 s of quiet (a setting; an answer that ends on "um", "and" or "so" gets a few
+   seconds more). Only then are your words shown and is Hobbs heard, right away if his reply is ready.
+
+If you go on before he's heard, the prepared reply is stopped, also in Claude Code, and your words are
+joined into one answer. Each dropped reply is a model call on your plan, so after two in one answer he
+waits longer before preparing another, and after four he waits for the end of your turn.
+
+If you talk over him, he stops in about 0.2 s. Your words are transcribed to see whether you meant it:
+a cough, "mm-hmm" or his own voice in your mic, and he goes on from the same word; anything else is your
+turn, and the chat and the recording keep only what you heard. The browser console shows how long each
+turn took, from your last word to his first (`[turn]`).
+
+Everything is saved to IndexedDB as it happens and mirrored to `~/DesignBar`, so a refresh or crash
+loses nothing.
 
 ## How Hobbs follows the canvas
 

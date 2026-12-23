@@ -35,8 +35,8 @@ plus **Whisper** for transcription and **Kokoro** for a natural voice, both runn
 - **A realistic interviewer.** Hobbs stays in character, never hands you the design, asks follow-ups,
   pushes back on trade-offs, and gives small, graduated hints only when you're stuck.
 - **Hands-free voice.** Turn on hands-free mode and just talk: your mic stays open, a two-second pause
-  sends your words (trailing off on "um" or "and" keeps him listening), and Hobbs answers in a natural
-  voice. Say "let me think" and he gives you quiet time, checking in once after two minutes; stay silent
+  ends your turn (trailing off on "um" or "and" keeps him listening), and Hobbs answers in a natural
+  voice. He prepares his reply while you pause, and starts over if you go on. Talk over him and he stops. Say "let me think" and he gives you quiet time, checking in once after two minutes; stay silent
   after a question and he asks it once more in other words. All three timings are in Settings. A pill on the canvas shows listening, thinking, speaking
   or muted. Push-to-talk and typing still work.
 - **He watches your canvas.** Hobbs reads your diagram as you draw (which box connects to which), so

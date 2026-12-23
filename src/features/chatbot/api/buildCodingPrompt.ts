@@ -2,7 +2,7 @@
 // what's different about watching someone write code.
 
 import type { TargetLevel } from "../../../entities/settings/model/types";
-import type { InterviewTiming } from "./buildChatbotPrompt";
+import { CUT_SHORT, type InterviewTiming } from "./buildChatbotPrompt";
 
 function paceHint(timing: InterviewTiming | undefined): string {
   if (!timing) return "The interview clock isn't running (no recording), so judge from the conversation how far along you are.";
@@ -67,6 +67,7 @@ How you talk:
 - Your replies are read aloud, so speak like a person in a meeting: one or two short sentences, three at most.
 - Plain spoken English only: no markdown, lists, code, symbols or emoji. Say "n squared", not "O(n^2)".
 - Ask one question at a time, and not after every message.
+${CUT_SHORT}
 
 Examples:
 - Candidate: "Can the list be empty?" You: "Yes, it can. What would you return then?"

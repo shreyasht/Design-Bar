@@ -1,33 +1,34 @@
 // Hands-free listening for conversation mode: the mic stays open, a simple
 // energy-based voice activity detector finds where you start and stop talking,
-// and each finished utterance is handed over as a small 16 kHz WAV file.
+// and at every short pause the words since the last cut are handed over as a
+// small 16 kHz WAV file. It only finds the pauses; VoiceTurn decides what they mean.
 // No extra libraries; echo cancellation and noise suppression come from the browser.
 
 import { ensureSharedCtx } from "./pcmCapture";
 import { encodeWav } from "./mergeAudio";
 
 export type ConversationListenerOptions = {
-  /** Silence after speech that ends an utterance. */
-  silenceMs: number;
-  /** Called with each finished utterance. */
-  onUtterance: (wav: Blob, durationMs: number) => void;
-  /** Called when speech starts (used to show "hearing you"). */
-  onSpeechStart?: () => void;
-  /** While this returns true, nothing is captured (muted, thinking, interviewer speaking). */
+  /** You started talking, or went on after a pause. */
+  onSpeechStart: () => void;
+  /** You paused. The clip holds the whole piece so far; the same id again means it has grown. */
+  onPause: (pieceId: number, wav: Blob) => void;
+  /** Listening stopped while you were talking (muted). */
+  onCutOff: () => void;
+  /** While this returns true, nothing is captured. */
   isBlocked: () => boolean;
-  /** Allow interrupting the interviewer by speaking loudly over it. */
-  allowBargeIn?: () => boolean;
-  /** Whether the interviewer is speaking right now (for barge-in). */
+  /** Whether sound is coming out of the interviewer right now; the mic may pick some of it up. */
   isInterviewerSpeaking?: () => boolean;
-  onBargeIn?: () => void;
 };
 
 const WINDOW_MS = 30;
-const START_MS = 120; // speech this long starts an utterance
+const START_MS = 120; // speech this long counts as talking
+const START_OVER_VOICE_MS = 180; // the same while the interviewer talks
 const PREROLL_MS = 400; // audio kept from just before speech started
-const MIN_UTTERANCE_MS = 450; // shorter blips are ignored
-const MAX_UTTERANCE_MS = 60_000;
-const BARGE_IN_MS = 300;
+/** Quiet this long is a pause: short enough to get a head start, long enough to sit between words. */
+export const PAUSE_MS = 400;
+const LONG_PIECE_MS = 12_000; // a piece this long ends at the next pause, so transcribing stays quick
+const MAX_PIECE_MS = 60_000;
+const MAX_QUIET_TAIL_MS = 10_000;
 
 export class ConversationListener {
   private stream: MediaStream | null = null;
@@ -38,29 +39,32 @@ export class ConversationListener {
   private windowBuf: number[] = [];
   private preroll: Float32Array[] = [];
   private prerollSamples = 0;
-  private utterance: Float32Array[] = [];
-  private utteranceSamples = 0;
-  private voicedMs = 0;
+  private piece: Float32Array[] | null = null;
+  private pieceSamples = 0;
+  private pieceId = 0;
+  private talking = false;
   private speechRunMs = 0;
-  private silenceRunMs = 0;
-  private bargeRunMs = 0;
+  private quietRunMs = 0;
   private noiseFloor = 0.005;
-  private inSpeech = false;
+  private echoFloor = 0; // how loud the interviewer is in the mic
+  private strictness = 1; // goes up when the interviewer was stopped by something that wasn't you
   private stopped = true;
   /** Current input level, 0..1, for a level meter. */
   level = 0;
 
-  constructor(private options: ConversationListenerOptions) {}
+  private options: ConversationListenerOptions;
+
+  constructor(options: ConversationListenerOptions) {
+    this.options = options;
+  }
 
   get hearingSpeech(): boolean {
-    return this.inSpeech;
+    return this.talking;
   }
 
   async start(): Promise<void> {
     const ctx = await ensureSharedCtx();
     if (ctx.state === "suspended") await ctx.resume();
-    this.sampleRate = ctx.sampleRate;
-    this.windowSamples = Math.round((this.sampleRate * WINDOW_MS) / 1000);
     this.stream = await navigator.mediaDevices.getUserMedia({
       audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
     });
@@ -68,6 +72,13 @@ export class ConversationListener {
     this.node = new AudioWorkletNode(ctx, "pcm-processor");
     this.node.port.onmessage = (event) => this.onFrame(event.data.audio as Float32Array);
     this.source.connect(this.node);
+    this.open(ctx.sampleRate);
+  }
+
+  /** Start listening to frames at this sample rate. */
+  open(sampleRate: number): void {
+    this.sampleRate = sampleRate;
+    this.windowSamples = Math.round((sampleRate * WINDOW_MS) / 1000);
     this.stopped = false;
   }
 
@@ -79,26 +90,47 @@ export class ConversationListener {
     this.node = null;
     this.source = null;
     this.stream = null;
-    this.reset();
+    this.endPiece();
     this.level = 0;
   }
 
-  private reset(): void {
-    this.inSpeech = false;
-    this.utterance = [];
-    this.utteranceSamples = 0;
-    this.voicedMs = 0;
+  /** What was handed over so far is settled; the next words start a new piece. */
+  endPiece(): void {
+    this.piece = null;
+    this.pieceSamples = 0;
+    this.talking = false;
     this.speechRunMs = 0;
-    this.silenceRunMs = 0;
+    this.quietRunMs = 0;
   }
 
-  private onFrame(frame: Float32Array): void {
+  /** The interviewer was stopped by a noise or his own echo: listen for something louder next time. */
+  falseAlarm(): void {
+    this.strictness = Math.min(4, this.strictness * 1.6);
+  }
+
+  /** A new reply starts: back to normal. */
+  resetStrictness(): void {
+    this.strictness = 1;
+  }
+
+  onFrame(frame: Float32Array): void {
     if (this.stopped) return;
     for (let i = 0; i < frame.length; i++) this.windowBuf.push(frame[i]);
     while (this.windowBuf.length >= this.windowSamples) {
-      const win = Float32Array.from(this.windowBuf.splice(0, this.windowSamples));
-      this.onWindow(win);
+      this.onWindow(Float32Array.from(this.windowBuf.splice(0, this.windowSamples)));
     }
+  }
+
+  private threshold(rms: number, overVoice: boolean): number {
+    const quiet = Math.min(0.08, Math.max(0.012, this.noiseFloor * 3));
+    if (!overVoice) {
+      if (rms <= quiet && !this.talking) this.noiseFloor = this.noiseFloor * 0.97 + rms * 0.03;
+      return quiet;
+    }
+    // His own voice can leak into the mic, so you have to be clearly louder than that leak.
+    const needed = Math.min(0.2, Math.max(quiet, 0.02, this.echoFloor * 3) * this.strictness);
+    if (rms <= needed && !this.talking) this.echoFloor = this.echoFloor * 0.95 + rms * 0.05;
+    return needed;
   }
 
   private onWindow(win: Float32Array): void {
@@ -107,11 +139,8 @@ export class ConversationListener {
     const rms = Math.sqrt(sum / win.length);
     this.level = this.level * 0.6 + Math.min(1, rms / 0.12) * 0.4;
 
-    const threshold = Math.min(0.08, Math.max(0.012, this.noiseFloor * 3));
-    const loud = rms > threshold;
-    if (!loud && !this.inSpeech) {
-      this.noiseFloor = this.noiseFloor * 0.97 + rms * 0.03;
-    }
+    const overVoice = Boolean(this.options.isInterviewerSpeaking?.());
+    const loud = rms > this.threshold(rms, overVoice);
 
     // Keep a short pre-roll so the first syllable isn't cut off.
     this.preroll.push(win);
@@ -122,58 +151,57 @@ export class ConversationListener {
     }
 
     if (this.options.isBlocked()) {
-      const canBargeIn =
-        this.options.allowBargeIn?.() && this.options.isInterviewerSpeaking?.() && this.options.onBargeIn;
-      if (canBargeIn && rms > Math.max(threshold * 2.5, 0.05)) {
-        this.bargeRunMs += WINDOW_MS;
-        if (this.bargeRunMs >= BARGE_IN_MS) {
-          this.bargeRunMs = 0;
-          this.options.onBargeIn!();
-        }
-      } else {
-        this.bargeRunMs = 0;
-      }
-      if (this.inSpeech) this.reset();
-      this.speechRunMs = 0;
+      const wasTalking = this.talking;
+      this.endPiece();
+      if (wasTalking) this.options.onCutOff();
       return;
     }
-    this.bargeRunMs = 0;
 
-    if (!this.inSpeech) {
+    if (this.piece) {
+      this.piece.push(win);
+      this.pieceSamples += win.length;
+    }
+
+    if (!this.talking) {
+      this.quietRunMs = loud ? 0 : this.quietRunMs + WINDOW_MS;
       this.speechRunMs = loud ? this.speechRunMs + WINDOW_MS : 0;
-      if (this.speechRunMs >= START_MS) {
-        this.inSpeech = true;
-        this.utterance = [...this.preroll];
-        this.utteranceSamples = this.prerollSamples;
-        this.voicedMs = this.speechRunMs;
-        this.silenceRunMs = 0;
-        this.options.onSpeechStart?.();
-      }
+      if (this.speechRunMs >= (overVoice ? START_OVER_VOICE_MS : START_MS)) this.startTalking();
+      else if (this.piece && this.quietRunMs >= MAX_QUIET_TAIL_MS) this.endPiece();
       return;
     }
 
-    this.utterance.push(win);
-    this.utteranceSamples += win.length;
-    if (loud) {
-      this.voicedMs += WINDOW_MS;
-      this.silenceRunMs = 0;
-    } else {
-      this.silenceRunMs += WINDOW_MS;
+    this.quietRunMs = loud ? 0 : this.quietRunMs + WINDOW_MS;
+    const pieceMs = (this.pieceSamples / this.sampleRate) * 1000;
+    if (this.quietRunMs >= PAUSE_MS) {
+      this.talking = false;
+      this.speechRunMs = 0;
+      this.report(pieceMs >= LONG_PIECE_MS);
+    } else if (pieceMs >= MAX_PIECE_MS) {
+      // A minute without a pause: hand it over and keep going.
+      this.report(true);
+      this.startTalking();
     }
-    const durationMs = (this.utteranceSamples / this.sampleRate) * 1000;
-    if (this.silenceRunMs >= this.options.silenceMs || durationMs >= MAX_UTTERANCE_MS) {
-      const voiced = this.voicedMs;
-      const chunks = this.utterance;
-      const total = this.utteranceSamples;
-      this.reset();
-      if (voiced < MIN_UTTERANCE_MS) return;
-      const samples = new Float32Array(total);
-      let at = 0;
-      for (const c of chunks) {
-        samples.set(c, at);
-        at += c.length;
-      }
-      this.options.onUtterance(encodeWav(samples, this.sampleRate), durationMs);
+  }
+
+  private startTalking(): void {
+    if (!this.piece) {
+      this.pieceId++;
+      this.piece = [...this.preroll];
+      this.pieceSamples = this.prerollSamples;
     }
+    this.talking = true;
+    this.quietRunMs = 0;
+    this.options.onSpeechStart();
+  }
+
+  private report(ended: boolean): void {
+    const samples = new Float32Array(this.pieceSamples);
+    let at = 0;
+    for (const c of this.piece ?? []) {
+      samples.set(c, at);
+      at += c.length;
+    }
+    if (ended) this.endPiece();
+    this.options.onPause(this.pieceId, encodeWav(samples, this.sampleRate));
   }
 }

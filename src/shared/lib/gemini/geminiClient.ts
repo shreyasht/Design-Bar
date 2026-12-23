@@ -200,7 +200,7 @@ export async function transcribeAudio(
   apiKey: string,
   model: string,
   audioBlob: Blob,
-  options?: { quick?: boolean },
+  options?: { quick?: boolean; signal?: AbortSignal },
 ): Promise<TranscriptionSegment[]> {
   if (audioBlob.size < 1024) {
     return [];

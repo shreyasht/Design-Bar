@@ -3,10 +3,14 @@ import {
   asksForThinkingTime,
   checkInLine,
   endsWithFiller,
+  headStartMs,
+  isEcho,
+  isJustListening,
   joinAnswer,
   shouldReask,
   takeYourTimeLine,
 } from "../../src/features/chatbot/lib/turnTaking";
+import { firstCut } from "../../src/shared/lib/audio/speech";
 
 describe("endsWithFiller", () => {
   it.each(["I'd shard by user id, um", "We put a cache in front and", "So the writes go to Kafka, so...", "uh", "and then", "I mean"])(
@@ -59,6 +63,42 @@ describe("asksForThinkingTime", () => {
     "I'd retry after one second",
     "The cache entry lives for a minute",
   ])("doesn't mistake %s for it", (t) => expect(asksForThinkingTime(t)).toBe(false));
+});
+
+describe("headStartMs", () => {
+  it("starts sooner after a finished sentence, and later when replies were thrown away", () => {
+    expect(headStartMs("I'd use a queue.", 0)).toBeLessThan(headStartMs("I'd use a queue", 0));
+    expect(headStartMs("So the queue...", 0)).toBe(headStartMs("So the queue", 0));
+    expect(headStartMs("I'd use a queue.", 2)).toBeGreaterThan(headStartMs("I'd use a queue.", 1));
+    expect(headStartMs("I'd use a queue.", 4)).toBe(Infinity);
+  });
+});
+
+describe("isJustListening", () => {
+  it.each(["Mm-hmm.", "Okay.", "Yeah, right.", "Uh-huh", "Got it.", "Mhm"])("hears you following along in %s", (t) =>
+    expect(isJustListening(t)).toBe(true),
+  );
+  it.each(["No.", "Wait.", "Okay, but what about reads?", "Stop.", "Yes, it's idempotent.", ""])("hears you taking over in %s", (t) =>
+    expect(isJustListening(t)).toBe(false),
+  );
+});
+
+describe("isEcho", () => {
+  const said = "Okay, that makes sense. What happens to the writes when that node goes down?";
+  it.each(["what happens to the writes", "Makes sense. What happens to the right when that node", "the writes"])("knows his own words in %s", (t) =>
+    expect(isEcho(t, said)).toBe(true),
+  );
+  it.each(["The writes go to a queue first", "No, wait", "They fail", ""])("knows %s is you", (t) => expect(isEcho(t, said)).toBe(false));
+});
+
+describe("firstCut", () => {
+  it("ends the first clip at a sentence, or at a comma when that sentence is long", () => {
+    expect(firstCut("Okay. What about")).toBe("Okay. ".length);
+    expect(firstCut("Okay, so what about the")).toBe(0);
+    const long = "So the writes go through one leader in each region, and the readers get whatever is nearest. Right? ";
+    expect(long.slice(0, firstCut(long))).toBe("So the writes go through one leader in each region, ");
+    expect(firstCut("Around 3.5 million a day")).toBe(0);
+  });
 });
 
 describe("lines", () => {

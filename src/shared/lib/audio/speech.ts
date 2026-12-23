@@ -70,9 +70,71 @@ function splitIntoChunks(text: string, maxLength = 220): string[] {
   return chunks;
 }
 
-// ---- Kokoro playback: fetch sentence-sized clips and play them in order ----
+// ---- What's being said right now, and how much of it was heard ----
 let playToken = 0;
+let paused = false;
+let whenResumed: Promise<void> = Promise.resolve();
+let markResumed: () => void = () => undefined;
+/** Pieces said out loud from start to end in the current reply. */
+let saidPieces: string[] = [];
+/** The piece being said now. `done` is how much of it has been said, 0..1. */
+let current: { text: string; done: () => number; leftMs: () => number; last: () => boolean } | null = null;
+
+function startedSaying(piece: NonNullable<typeof current>): void {
+  current = piece;
+}
+
+function finishedSaying(): void {
+  if (current) saidPieces.push(current.text);
+  current = null;
+}
+
+/** The part of the current reply that has been said out loud, up to the last whole word. */
+export function heardText(): string {
+  const words = current ? current.text.split(/\s+/) : [];
+  const partial = current ? words.slice(0, Math.floor(words.length * Math.min(1, current.done()))).join(" ") : "";
+  return [...saidPieces, partial].filter(Boolean).join(" ");
+}
+
+/** Everything the microphone could have picked up from the current reply so far. */
+export function saidSoFar(): string {
+  return [...saidPieces, current?.text ?? ""].filter(Boolean).join(" ");
+}
+
+/** True in the last moments of a reply, when talking is answering rather than cutting in. */
+export function isNearlyDone(): boolean {
+  return Boolean(current && current.last() && current.leftMs() < 1500);
+}
+
+/** Freeze the voice mid-word, so it can go on from there if it was only a cough. */
+export function pauseSpeaking(): void {
+  if (paused) return;
+  paused = true;
+  whenResumed = new Promise((resolve) => (markResumed = resolve));
+  void audioCtx?.suspend().catch(() => undefined);
+  if (browserSpeechSupported()) window.speechSynthesis.pause();
+}
+
+export function resumeSpeaking(): void {
+  if (!paused) return;
+  paused = false;
+  markResumed();
+  void audioCtx?.resume().catch(() => undefined);
+  if (browserSpeechSupported()) window.speechSynthesis.resume();
+}
+
+type SpeechHooks = {
+  /** Prepare the voice but stay silent until release() is called. */
+  held?: boolean;
+  /** Called once, when the first sound comes out. */
+  onFirstSound?: () => void;
+  /** Called when everything has been said (not when it's stopped early). */
+  onFinished?: () => void;
+};
+
+// ---- Kokoro playback: fetch sentence-sized clips and play them in order ----
 let kokoroActive = false;
+let kokoroHeld = false;
 let audioCtx: AudioContext | null = null;
 let currentSource: AudioBufferSourceNode | null = null;
 let abortController: AbortController | null = null;
@@ -90,43 +152,65 @@ async function fetchClip(text: string, signal: AbortSignal): Promise<ArrayBuffer
   return response.arrayBuffer();
 }
 
-function playBuffer(ctx: AudioContext, buffer: AudioBuffer, token: number): Promise<void> {
+function playBuffer(ctx: AudioContext, buffer: AudioBuffer, token: number, text: string, last: () => boolean): Promise<void> {
   return new Promise((resolve) => {
     if (token !== playToken) return resolve();
     const source = ctx.createBufferSource();
     source.buffer = buffer;
     source.connect(ctx.destination);
+    // The context's clock stands still while the voice is paused.
+    const startedAt = ctx.currentTime;
+    const played = () => ctx.currentTime - startedAt;
     source.onended = () => {
-      if (currentSource === source) currentSource = null;
+      if (currentSource === source) {
+        currentSource = null;
+        finishedSaying();
+      }
       resolve();
     };
     currentSource = source;
+    startedSaying({
+      text,
+      done: () => played() / buffer.duration,
+      leftMs: () => (buffer.duration - played()) * 1000,
+      last,
+    });
     source.start();
   });
 }
 
-type ClipQueue = { add: (text: string) => void; close: () => void };
+type ClipQueue = { add: (text: string) => void; close: () => void; release: () => void };
 
 /**
  * Plays text clips with Kokoro in order as they're added. Clips are requested as
  * soon as they're added, so the next one is usually ready when the current one ends.
  * If Kokoro fails, the rest is read by the browser's voice.
  */
-function startKokoroQueue(voiceName?: string): ClipQueue {
+function startKokoroQueue(voiceName?: string, hooks: SpeechHooks = {}): ClipQueue {
   const token = ++playToken;
   kokoroActive = true;
+  kokoroHeld = Boolean(hooks.held);
   const controller = new AbortController();
   abortController = controller;
   const texts: string[] = [];
   const clips: Promise<ArrayBuffer>[] = [];
   let closed = false;
   let failedAt = -1;
+  let sounded = false;
   let wake: (() => void) | null = null;
+  let release: () => void = () => undefined;
+  const released = hooks.held ? new Promise<void>((resolve) => (release = resolve)) : Promise.resolve();
+  const firstSound = () => {
+    if (!sounded) hooks.onFirstSound?.();
+    sounded = true;
+  };
+  const readRest = (text: string) =>
+    speakWithBrowser(text, voiceName, false, { onFirstSound: firstSound, onFinished: () => closed && hooks.onFinished?.() });
 
   const add = (text: string) => {
     if (token !== playToken || !text.trim()) return;
     if (failedAt >= 0) {
-      speakWithBrowser(text, voiceName, false);
+      readRest(text);
       return;
     }
     texts.push(text);
@@ -142,17 +226,23 @@ function startKokoroQueue(voiceName?: string): ClipQueue {
 
   void (async () => {
     audioCtx = audioCtx ?? new AudioContext();
-    if (audioCtx.state === "suspended") await audioCtx.resume().catch(() => undefined);
+    if (audioCtx.state === "suspended" && !paused) await audioCtx.resume().catch(() => undefined);
     const ctx = audioCtx;
     let i = 0;
     try {
+      await released;
       for (;;) {
         if (token !== playToken) return;
         if (i < clips.length) {
           const data = await clips[i];
           if (token !== playToken) return;
           const buffer = await ctx.decodeAudioData(data);
-          await playBuffer(ctx, buffer, token);
+          while (paused) await whenResumed;
+          if (token !== playToken) return;
+          const index = i;
+          const playing = playBuffer(ctx, buffer, token, texts[i], () => closed && index === clips.length - 1);
+          firstSound();
+          await playing;
           i++;
           continue;
         }
@@ -160,46 +250,58 @@ function startKokoroQueue(voiceName?: string): ClipQueue {
         await new Promise<void>((resolve) => (wake = resolve));
         wake = null;
       }
+      kokoroActive = false;
+      hooks.onFinished?.();
     } catch (err) {
       if (token !== playToken || (err instanceof DOMException && err.name === "AbortError")) return;
       console.warn("Kokoro voice unavailable, using the browser's voice:", err);
       kokoroDownUntil = Date.now() + 60_000;
       failedAt = i;
       kokoroActive = false;
-      speakWithBrowser(texts.slice(i).join(" "), voiceName, false);
-      return;
-    } finally {
-      if (token === playToken && failedAt < 0) kokoroActive = false;
+      readRest(texts.slice(i).join(" "));
     }
   })();
 
-  return { add, close };
+  return {
+    add,
+    close,
+    release: () => {
+      if (token === playToken) kokoroHeld = false;
+      release();
+    },
+  };
 }
 
-/** True while a reply is being read aloud (or its audio is on the way). */
 /** True only while sound is actually coming out (not while the first clip is still being made). */
 export function isAudiblySpeaking(): boolean {
+  if (paused) return false;
   if (currentSource) return true;
   return browserSpeechSupported() && window.speechSynthesis.speaking;
 }
 
+/** True while a reply is being read aloud (or its audio is on the way). A reply that's held back doesn't count. */
 export function isSpeaking(): boolean {
-  if (kokoroActive) return true;
+  if (kokoroActive) return !kokoroHeld;
   return browserSpeechSupported() && (window.speechSynthesis.speaking || window.speechSynthesis.pending);
 }
 
 export function stopSpeaking(): void {
   playToken++;
   kokoroActive = false;
+  kokoroHeld = false;
   abortController?.abort();
   abortController = null;
   try {
     currentSource?.stop();
+    currentSource?.disconnect();
   } catch {
     // already stopped
   }
   currentSource = null;
+  current = null;
+  saidPieces = [];
   if (browserSpeechSupported()) window.speechSynthesis.cancel();
+  resumeSpeaking();
 }
 
 export function speakText(text: string, voiceName?: string): void {
@@ -220,37 +322,83 @@ export type SpeechStream = {
   push: (delta: string) => void;
   /** The reply is complete; speak whatever is left. */
   end: (fullText?: string) => void;
+  /** Let a held reply be heard. */
+  release: () => void;
+  /** Stop this reply, unless another one has already taken over. */
+  stop: () => void;
 };
+
+/** A first sentence longer than this is started at a comma, so its first words are ready sooner. */
+const FIRST_CLAUSE_CHARS = 60;
+
+/** Where the reply's first clip can end: after a full sentence, or at a comma in a long first one. 0 = not yet. */
+export function firstCut(buffer: string): number {
+  // A sentence ends at . ! or ? followed by a space (so "3.5" or "e.g." mid-word don't split).
+  const sentence = /[.!?]["')\]]*\s/.exec(buffer);
+  const end = sentence ? sentence.index + sentence[0].length : 0;
+  if ((end || buffer.length) <= FIRST_CLAUSE_CHARS) return end;
+  const clause = /[,;:]\s/g;
+  clause.lastIndex = 25;
+  const at = clause.exec(buffer);
+  return at && (!end || at.index < end - 20) ? at.index + at[0].length : end;
+}
 
 /**
  * Speak a reply while it's still arriving: each sentence is spoken as soon as
- * it's complete, so Hobbs starts talking after the first sentence.
+ * it's complete, so Hobbs starts talking after the first sentence. With `held`,
+ * the voice is made ready but nothing is heard until release().
  */
-export function startSpeechStream(voiceName?: string): SpeechStream {
+export function startSpeechStream(voiceName?: string, hooks: SpeechHooks = {}): SpeechStream {
   stopSpeaking();
   let buffer = "";
   let spokenAny = false;
   let received = "";
   if (!kokoroAvailable()) {
     // The browser voice can't start mid-reply cleanly; speak it all at the end.
+    let token = playToken;
+    let released = !hooks.held;
+    let full: string | undefined;
+    const speakIfReady = () => {
+      if (token !== playToken || !released || full === undefined) return;
+      speakWithBrowser(stripMarkdown(full), voiceName, true, hooks);
+      full = undefined;
+    };
     return {
       push: (delta) => {
         received += delta;
       },
-      end: (fullText) => speakText(fullText ?? received, voiceName),
+      end: (fullText) => {
+        full = fullText ?? received;
+        speakIfReady();
+      },
+      release: () => {
+        released = true;
+        speakIfReady();
+      },
+      stop: () => {
+        if (token === playToken) stopSpeaking();
+        token = -1;
+      },
     };
   }
-  const queue = startKokoroQueue(voiceName);
+  const queue = startKokoroQueue(voiceName, hooks);
   const token = playToken;
   const flush = (final: boolean) => {
     for (;;) {
-      // A sentence ends at . ! or ? followed by a space (so "3.5" or "e.g." mid-word don't split).
+      if (!spokenAny) {
+        const first = firstCut(buffer);
+        if (!first) break;
+        queue.add(stripMarkdown(buffer.slice(0, first)));
+        buffer = buffer.slice(first);
+        spokenAny = true;
+        continue;
+      }
       const match = /[.!?]["')\]]*\s/.exec(buffer);
       if (!match) break;
       const cut = match.index + match[0].length;
       const sentence = buffer.slice(0, cut);
-      // Speak the first sentence right away; batch later short ones a little.
-      if (spokenAny && sentence.trim().length < 40 && !final) {
+      // The first piece went out right away; batch later short ones a little.
+      if (sentence.trim().length < 40 && !final) {
         const next = /[.!?]["')\]]*\s/.exec(buffer.slice(cut));
         if (!next) break;
         const both = cut + next.index + next[0].length;
@@ -260,7 +408,6 @@ export function startSpeechStream(voiceName?: string): SpeechStream {
         queue.add(stripMarkdown(sentence));
         buffer = buffer.slice(cut);
       }
-      spokenAny = true;
     }
     if (final && buffer.trim()) {
       queue.add(stripMarkdown(buffer));
@@ -281,22 +428,50 @@ export function startSpeechStream(voiceName?: string): SpeechStream {
       flush(true);
       queue.close();
     },
+    release: queue.release,
+    stop: () => {
+      if (token === playToken) stopSpeaking();
+    },
   };
 }
 
-function speakWithBrowser(plain: string, voiceName?: string, cancelFirst = true): void {
-  if (!browserSpeechSupported() || !plain) return;
+function speakWithBrowser(plain: string, voiceName?: string, cancelFirst = true, hooks: SpeechHooks = {}): void {
+  if (!browserSpeechSupported() || !plain) {
+    hooks.onFinished?.();
+    return;
+  }
   const synth = window.speechSynthesis;
   if (cancelFirst) synth.cancel();
+  const token = playToken;
   const voice = voiceName ? synth.getVoices().find((v) => v.name === voiceName) : undefined;
-  for (const chunk of splitIntoChunks(plain)) {
+  const chunks = splitIntoChunks(plain);
+  chunks.forEach((chunk, i) => {
     const utterance = new SpeechSynthesisUtterance(chunk);
     if (voice) {
       utterance.voice = voice;
       utterance.lang = voice.lang;
     }
+    const isLast = i === chunks.length - 1;
+    let at = 0;
+    utterance.onstart = () => {
+      if (token !== playToken) return;
+      startedSaying({
+        text: chunk,
+        done: () => at / chunk.length,
+        // About 15 characters a second.
+        leftMs: () => ((chunk.length - at) / 15) * 1000,
+        last: () => isLast,
+      });
+      if (i === 0) hooks.onFirstSound?.();
+    };
+    utterance.onboundary = (e) => (at = e.charIndex);
+    utterance.onend = () => {
+      if (token !== playToken) return;
+      finishedSaying();
+      if (isLast) hooks.onFinished?.();
+    };
     synth.speak(utterance);
-  }
+  });
 }
 
 /** The voices this browser offers. The list can arrive a moment after page load. */

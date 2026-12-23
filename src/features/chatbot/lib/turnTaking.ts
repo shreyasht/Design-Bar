@@ -18,6 +18,44 @@ export function joinAnswer(held: string, next: string): string {
 /** How long to wait for more after an answer that ends on a filler, before sending it anyway. */
 export const FILLER_GRACE_MS = 4000;
 
+/**
+ * How long you've been quiet before Hobbs starts preparing a reply in silence. He never speaks
+ * before your own pause setting is up; this is only the head start. If you go on, the prepared
+ * reply is thrown away, so after a few of those in one answer he waits longer before trying again.
+ */
+export function headStartMs(text: string, thrownAway: number): number {
+  if (thrownAway >= 4) return Infinity;
+  if (thrownAway >= 2) return 1500;
+  return /[.?!]["')\]]*$/.test(text.trim()) && !/\.\.\.$/.test(text.trim()) ? 700 : 1200;
+}
+
+const wordsOf = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}'\s]/gu, " ").split(/\s+/).filter(Boolean);
+
+const LISTENING_SOUND = /^(?:mm+|mhm+|hmm+|m+hm+|uh huh|uh-huh|ah+|oh|yeah|yep|yes|ok|okay|right|sure|got it|i see|makes sense|cool)$/;
+
+/** "Mm-hmm", "okay", "yeah": you're following along, not taking over. */
+export function isJustListening(text: string): boolean {
+  const parts = text.toLowerCase().split(/[,.!…]+/).map((p) => p.replace(/[^a-z\s-]/g, "").replace(/-/g, " ").replace(/\s+/g, " ").trim()).filter(Boolean);
+  return parts.length > 0 && parts.length <= 2 && parts.every((p) => LISTENING_SOUND.test(p) || LISTENING_SOUND.test(p.replace(/ /g, "")));
+}
+
+/** The microphone picked up Hobbs himself: the same words, in the same order, as he just said. */
+export function isEcho(text: string, said: string): boolean {
+  const heard = wordsOf(text);
+  const spoken = wordsOf(said);
+  if (!heard.length || !spoken.length) return false;
+  // How many of the heard words appear in order in what he said.
+  let row = new Array<number>(spoken.length + 1).fill(0);
+  for (const word of heard) {
+    const next = new Array<number>(spoken.length + 1).fill(0);
+    for (let j = 1; j <= spoken.length; j++) {
+      next[j] = word === spoken[j - 1] ? row[j - 1] + 1 : Math.max(row[j], next[j - 1]);
+    }
+    row = next;
+  }
+  return row[spoken.length] / heard.length >= (heard.length < 4 ? 1 : 0.8);
+}
+
 /** Pauses between keys shorter than this still count as typing. */
 export const TYPING_PAUSE_MS = 5000;
 

@@ -35,6 +35,8 @@ function withNewDefaults(settings: Settings): Settings {
   if (!next.interviewerRenamed) {
     next = { ...next, interviewerRenamed: true, interviewerName: next.interviewerName === "Jarvis" ? "Hobbs" : next.interviewerName };
   }
+  // Stopping when you talk over him used to be off by default. Switch it on once; turning it off again sticks.
+  if (!next.bargeInOffered) next = { ...next, bargeInOffered: true, conversationBargeIn: true };
   return next;
 }
 

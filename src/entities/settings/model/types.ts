@@ -37,14 +37,16 @@ export type Settings = {
   enableCanvasNudges: boolean;
   /** Coding interviews: your code may be run against tests on this computer. */
   enableCodeRunning: boolean;
-  /** Conversation mode: silence (ms) after you stop talking before your words are sent. */
+  /** Conversation mode: how long (ms) you have to be quiet before Hobbs may start talking. He prepares his reply meanwhile. */
   conversationSilenceMs: number;
   /** Conversation mode: seconds of silence after Hobbs asks something before he asks again once (0 = never). */
   conversationReaskSeconds: number;
   /** Conversation mode: after "let me think", seconds before Hobbs checks in once (0 = never). */
   conversationThinkingSeconds: number;
-  /** Conversation mode: speaking over the interviewer stops it (can misfire on speakers without headphones). */
+  /** Conversation mode: Hobbs stops when you talk over him. */
   conversationBargeIn: boolean;
+  /** Set once settings saved while that was off by default have been switched on. */
+  bargeInOffered?: boolean;
   /** Voice engine for spoken replies: Kokoro (natural, local mode) or the browser's voice. */
   ttsEngine: "kokoro" | "browser";
   /** Kokoro voice name, e.g. "af_heart". */
@@ -92,7 +94,7 @@ export const defaultSettings: Settings = {
   conversationSilenceMs: 2000,
   conversationReaskSeconds: 20,
   conversationThinkingSeconds: 120,
-  conversationBargeIn: false,
+  conversationBargeIn: true,
   ttsEngine: "kokoro",
   kokoroVoice: "bm_george",
   backupEnabled: true,

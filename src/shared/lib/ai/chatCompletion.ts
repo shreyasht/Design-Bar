@@ -46,6 +46,8 @@ export async function chatCompletion(
     onDelta?: (text: string) => void;
     /** A picture to send along (local mode with Claude Code only; left out elsewhere). */
     picture?: ChatPicture;
+    /** Stop writing the reply; it isn't needed any more. */
+    signal?: AbortSignal;
   },
 ): Promise<string> {
   if (LOCAL_AI) {
@@ -58,6 +60,7 @@ export async function chatCompletion(
   for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 120_000);
+    options?.signal?.addEventListener("abort", () => controller.abort());
 
     let response: Response;
     try {
@@ -76,6 +79,7 @@ export async function chatCompletion(
     } catch (err) {
       clearTimeout(timeout);
       if (err instanceof DOMException && err.name === "AbortError") {
+        if (options?.signal?.aborted) throw err;
         throw new Error("Chat completion timed out after 2 minutes");
       }
       lastError = err;

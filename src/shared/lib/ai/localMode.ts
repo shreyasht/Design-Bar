@@ -74,9 +74,9 @@ export async function fetchLocalAiInfo(): Promise<LocalAiInfo | null> {
 export async function localChat(
   model: string,
   messages: LocalChatMessage[],
-  options?: { temperature?: number; maxTokens?: number; onDelta?: (text: string) => void; picture?: ChatPicture },
+  options?: { temperature?: number; maxTokens?: number; onDelta?: (text: string) => void; picture?: ChatPicture; signal?: AbortSignal },
 ): Promise<string> {
-  const { onDelta, ...rest } = options ?? {};
+  const { onDelta, signal, ...rest } = options ?? {};
   const route = routeFor(model);
   if (!onDelta) {
     const data = await postJson<{ content: string }>(
@@ -90,6 +90,7 @@ export async function localChat(
   // Streamed: the reply arrives in pieces, so speech can start on the first sentence.
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 300_000);
+  signal?.addEventListener("abort", () => controller.abort());
   try {
     const response = await fetch("/api/chat", {
       method: "POST",
@@ -124,7 +125,7 @@ export async function localChat(
     }
     return streamed;
   } catch (err) {
-    if (err instanceof DOMException && err.name === "AbortError") {
+    if (!signal?.aborted && err instanceof DOMException && err.name === "AbortError") {
       throw new Error("The local AI server took too long to answer.");
     }
     throw err;
@@ -135,9 +136,10 @@ export async function localChat(
 
 export type LocalSegment = { startMs: number; endMs: number; text: string };
 
-export async function localTranscribe(audioBlob: Blob, options?: { quick?: boolean }): Promise<LocalSegment[]> {
+export async function localTranscribe(audioBlob: Blob, options?: { quick?: boolean; signal?: AbortSignal }): Promise<LocalSegment[]> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 600_000);
+  options?.signal?.addEventListener("abort", () => controller.abort());
   try {
     const response = await fetch("/api/transcribe", {
       method: "POST",

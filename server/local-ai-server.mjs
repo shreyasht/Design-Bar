@@ -74,7 +74,20 @@ const MIME = {
 
 // ---------- helpers ----------
 
-function run(cmd, args, { input, cwd, timeoutMs }) {
+/** Aborts when the browser drops the request, e.g. because you kept talking and the reply isn't needed. */
+function whenGone(res) {
+  const gone = new AbortController();
+  res.on("close", () => gone.abort());
+  return gone.signal;
+}
+
+/** Do this when the request is dropped, also if that already happened. */
+function onGone(signal, stop) {
+  if (signal?.aborted) stop();
+  else signal?.addEventListener("abort", stop);
+}
+
+function run(cmd, args, { input, cwd, timeoutMs, signal }) {
   return new Promise((resolve, reject) => {
     // On Windows, npm-installed CLIs are .cmd files that need a shell. Our
     // arguments are fixed flags and temp-file paths (prompts go through stdin),
@@ -92,6 +105,11 @@ function run(cmd, args, { input, cwd, timeoutMs }) {
     }, timeoutMs);
     child.stdout.on("data", (d) => (stdout += d));
     child.stderr.on("data", (d) => (stderr += d));
+    onGone(signal, () => {
+      clearTimeout(timer);
+      child.kill();
+      reject(new Error("Cancelled"));
+    });
     child.on("error", (err) => {
       clearTimeout(timer);
       reject(new Error(`Could not start "${cmd}": ${err.message}`));
@@ -208,14 +226,12 @@ async function waitForFirstRead(key) {
 
 const spent = { calls: 0, input: 0, reused: 0, output: 0 };
 
-/** Adds up what Claude Code says a request used; shown in the terminal after each reply. */
-function countTokens(usage) {
-  if (!usage) return;
+/** Adds up what Claude Code says a request read; shown in the terminal after each reply. */
+function countRead(usage) {
   const reused = usage.cache_read_input_tokens || 0;
   spent.calls += 1;
   spent.input += (usage.input_tokens || 0) + (usage.cache_creation_input_tokens || 0) + reused;
   spent.reused += reused;
-  spent.output += usage.output_tokens || 0;
 }
 
 const WARM_SYSTEM_PROMPT =
@@ -306,7 +322,7 @@ function prewarm(model) {
 }
 
 /** Ask the kept-ready Claude Code process; `onDelta` receives the reply as it streams. */
-async function askClaudeWarm(messages, { model = "", onDelta, judge = false, picture, timeoutMs = CHAT_TIMEOUT_MS } = {}) {
+async function askClaudeWarm(messages, { model = "", onDelta, judge = false, picture, timeoutMs = CHAT_TIMEOUT_MS, signal } = {}) {
   const content = promptPieces(messages, { judge, picture });
   const proc = await takeWarm(model || CLAUDE_MODEL, !judge);
   const wasRead = judge ? await waitForFirstRead(`${model} ${JSON.stringify(content)}`) : () => {};
@@ -323,6 +339,8 @@ async function askClaudeWarm(messages, { model = "", onDelta, judge = false, pic
       else resolve(value);
     };
     const timer = setTimeout(() => finish(new Error("Claude Code timed out")), timeoutMs);
+    onGone(signal, () => finish(new Error("Cancelled")));
+    if (settled) return;
     proc.onLine = (line) => {
       let msg;
       try {
@@ -332,12 +350,14 @@ async function askClaudeWarm(messages, { model = "", onDelta, judge = false, pic
       }
       if (msg.type === "stream_event" && msg.event?.type === "message_start") {
         wasRead();
+        // Counted here, so a reply you talk over counts too.
+        if (msg.event.message?.usage) countRead(msg.event.message.usage);
       } else if (msg.type === "stream_event" && msg.event?.type === "content_block_delta" && msg.event.delta?.type === "text_delta") {
         const delta = msg.event.delta.text || "";
         full += delta;
         if (delta) onDelta?.(delta);
       } else if (msg.type === "result") {
-        countTokens(msg.usage);
+        spent.output += msg.usage?.output_tokens || 0;
         if (msg.is_error || typeof msg.result !== "string") {
           finish(new Error(`Claude Code reported an error: ${msg.result || msg.subtype || proc.stderr.trim()}`.slice(0, 2000)));
         } else {
@@ -357,7 +377,7 @@ async function askClaudeWarm(messages, { model = "", onDelta, judge = false, pic
 }
 
 /** One-off `claude -p` run, used if the kept-ready process can't answer. */
-async function askClaudeCold(messages, { model = "", timeoutMs = CHAT_TIMEOUT_MS } = {}) {
+async function askClaudeCold(messages, { model = "", timeoutMs = CHAT_TIMEOUT_MS, signal } = {}) {
   const { system, prompt } = buildPrompt(messages);
   // An empty temporary folder with all tools off: Claude Code only answers the prompt.
   const dir = await mkdtemp(path.join(os.tmpdir(), "design-bar-claude-"));
@@ -369,7 +389,7 @@ async function askClaudeCold(messages, { model = "", timeoutMs = CHAT_TIMEOUT_MS
       args.push("--system-prompt-file", systemFile);
     }
     if (model || CLAUDE_MODEL) args.push("--model", model || CLAUDE_MODEL);
-    const { code, stdout, stderr } = await run(CLAUDE_BIN, args, { input: prompt, cwd: dir, timeoutMs });
+    const { code, stdout, stderr } = await run(CLAUDE_BIN, args, { input: prompt, cwd: dir, timeoutMs, signal });
     let parsed;
     try {
       parsed = JSON.parse(stdout.trim().split("\n").filter(Boolean).pop() || "");
@@ -391,7 +411,7 @@ let warmBroken = false;
  * Ask Claude Code. Streams through `onDelta` when the kept-ready process works.
  * A picture only fits that process's input; a one-off run answers from the text alone.
  */
-async function askClaude(messages, { model = "", onDelta, judge = false, picture, timeoutMs } = {}) {
+async function askClaude(messages, { model = "", onDelta, judge = false, picture, timeoutMs, signal } = {}) {
   if (!warmBroken) {
     let streamed = false;
     try {
@@ -400,6 +420,7 @@ async function askClaude(messages, { model = "", onDelta, judge = false, picture
         judge,
         picture,
         timeoutMs,
+        signal,
         onDelta: (d) => {
           streamed = true;
           onDelta?.(d);
@@ -407,7 +428,7 @@ async function askClaude(messages, { model = "", onDelta, judge = false, picture
       });
     } catch (err) {
       // If part of the reply already went out, don't answer twice.
-      if (streamed) throw err;
+      if (streamed || signal?.aborted) throw err;
       console.warn(`[chat] kept-ready Claude Code failed (${err.message}); using a one-off run`);
       if (/unknown option|unrecognized|invalid.*(input-format|output-format)/i.test(err.message)) {
         // This Claude Code can't be kept ready; stop trying and clear the pool.
@@ -417,14 +438,14 @@ async function askClaude(messages, { model = "", onDelta, judge = false, picture
       }
     }
   }
-  const reply = await askClaudeCold(messages, { model, timeoutMs });
+  const reply = await askClaudeCold(messages, { model, timeoutMs, signal });
   onDelta?.(reply);
   return reply;
 }
 
 // ---------- other AI CLIs (Pi, custom command) ----------
 
-async function askCli(spec, messages, { model = "", timeoutMs = CHAT_TIMEOUT_MS } = {}) {
+async function askCli(spec, messages, { model = "", timeoutMs = CHAT_TIMEOUT_MS, signal } = {}) {
   const { system, prompt } = buildPrompt(messages);
   // An empty temporary folder, so the tool has no project files to look at.
   const dir = await mkdtemp(path.join(os.tmpdir(), "design-bar-ai-"));
@@ -437,6 +458,7 @@ async function askCli(spec, messages, { model = "", timeoutMs = CHAT_TIMEOUT_MS 
       input: call.input,
       cwd: dir,
       timeoutMs,
+      signal,
     });
     if (code !== 0) {
       throw new Error(`${spec.label} failed (exit ${code}): ${(stderr.trim() || stdout.trim()).slice(-2000)}`);
@@ -450,14 +472,14 @@ async function askCli(spec, messages, { model = "", timeoutMs = CHAT_TIMEOUT_MS 
 }
 
 /** Ask whichever AI backend is configured. `role` picks the default model. */
-async function askAI(messages, { role = "interviewer", model: requested = "", onDelta, picture } = {}) {
+async function askAI(messages, { role = "interviewer", model: requested = "", onDelta, picture, signal } = {}) {
   const model = modelFor(BACKEND, role, requested);
   const timeoutMs = role === "judge" ? JUDGE_TIMEOUT_MS : CHAT_TIMEOUT_MS;
   if (BACKEND.name === "claude") {
-    return { model, content: await askClaude(messages, { model, onDelta, judge: role === "judge", picture, timeoutMs }) };
+    return { model, content: await askClaude(messages, { model, onDelta, judge: role === "judge", picture, timeoutMs, signal }) };
   }
   // Pi and custom commands take text only, so a picture is left out.
-  const content = await askCli(BACKEND.spec, messages, { model, timeoutMs });
+  const content = await askCli(BACKEND.spec, messages, { model, timeoutMs, signal });
   // These tools print the reply at the end, so it arrives as one piece.
   onDelta?.(content);
   return { model, content };
@@ -489,10 +511,43 @@ function extensionFor(mime) {
 // in hands-free mode come back in about a second instead of reloading each time.
 let worker = null;
 
+/** Give a worker its next job. One at a time, so a job nobody waits for any more can be skipped. */
+function sendNext(state) {
+  if (state.active) return;
+  let job = state.queue.shift();
+  while (job?.signal?.aborted) {
+    clearTimeout(job.timer);
+    job.reject(new Error("Cancelled"));
+    job = state.queue.shift();
+  }
+  if (!job) return;
+  state.active = job;
+  state.child.stdin.write(`${JSON.stringify(job.request)}\n`);
+}
+
+/** The worker answered its current job. */
+function finishJob(state) {
+  const job = state.active;
+  state.active = null;
+  if (job) clearTimeout(job.timer);
+  sendNext(state);
+  return job;
+}
+
+/** The worker stopped: every job it still had fails. */
+function dropJobs(state, err) {
+  for (const job of [state.active, ...state.queue.splice(0)]) {
+    if (!job) continue;
+    clearTimeout(job.timer);
+    job.reject(err);
+  }
+  state.active = null;
+}
+
 function startWorker() {
   // Python is a real program (not a .cmd), so no shell is needed, even on Windows.
   const child = spawn(PYTHON_BIN, [TRANSCRIBE_SCRIPT, "--serve"], { windowsHide: true });
-  const state = { child, ready: false, queue: [], buffer: "", failed: false };
+  const state = { child, ready: false, queue: [], active: null, buffer: "", failed: false };
   child.stdout.on("data", (data) => {
     state.buffer += data;
     let nl;
@@ -510,9 +565,8 @@ function startWorker() {
         state.ready = true;
         continue;
       }
-      const job = state.queue.shift();
+      const job = finishJob(state);
       if (!job) continue;
-      clearTimeout(job.timer);
       if (msg.error) job.reject(new Error(`Whisper failed: ${msg.error}`));
       else job.resolve(Array.isArray(msg.segments) ? msg.segments : []);
     }
@@ -520,10 +574,7 @@ function startWorker() {
   child.stderr.on("data", () => {}); // model download progress etc.
   const fail = (err) => {
     state.failed = true;
-    for (const job of state.queue.splice(0)) {
-      clearTimeout(job.timer);
-      job.reject(err);
-    }
+    dropJobs(state, err);
     if (worker === state) worker = null;
   };
   child.on("error", (err) => fail(new Error(`Could not start Whisper: ${err.message}`)));
@@ -531,18 +582,18 @@ function startWorker() {
   return state;
 }
 
-function transcribeWithWorker(file, quick) {
+function transcribeWithWorker(file, quick, signal) {
   if (!worker || worker.failed) worker = startWorker();
   const state = worker;
   return new Promise((resolve, reject) => {
-    const job = { resolve, reject, timer: null };
+    // Short voice turns use a faster search (beam 1); full recordings keep the default.
+    const job = { resolve, reject, signal, timer: null, request: { path: file, quick: Boolean(quick) } };
     job.timer = setTimeout(() => {
       reject(new Error("Whisper timed out"));
       state.child.kill();
     }, TRANSCRIBE_TIMEOUT_MS);
     state.queue.push(job);
-    // Short voice turns use a faster search (beam 1); full recordings keep the default.
-    state.child.stdin.write(`${JSON.stringify({ path: file, quick: Boolean(quick) })}\n`);
+    sendNext(state);
   });
 }
 
@@ -558,14 +609,15 @@ async function transcribeOnce(file, dir) {
   return Array.isArray(segments) ? segments : [];
 }
 
-async function transcribe(audio, mime, quick = false) {
+async function transcribe(audio, mime, quick = false, signal = undefined) {
   const dir = await mkdtemp(path.join(os.tmpdir(), "sdai-whisper-"));
   try {
     const file = path.join(dir, `audio${extensionFor(mime)}`);
     await writeFile(file, audio);
     try {
-      return await transcribeWithWorker(file, quick);
+      return await transcribeWithWorker(file, quick, signal);
     } catch (err) {
+      if (signal?.aborted) throw err;
       console.warn(`[transcribe] worker failed (${err.message}); trying a one-off run`);
       return await transcribeOnce(file, dir);
     }
@@ -581,7 +633,7 @@ let ttsWorker = null;
 
 function startTtsWorker() {
   const child = spawn(TTS_PYTHON_BIN, [TTS_SCRIPT, "--serve"], { windowsHide: true });
-  const state = { child, ready: false, voices: [], queue: [], buffer: "", failed: false, error: "" };
+  const state = { child, ready: false, voices: [], queue: [], active: null, buffer: "", failed: false, error: "" };
   state.readyPromise = new Promise((resolve) => (state.resolveReady = resolve));
   child.stdout.on("data", (data) => {
     state.buffer += data;
@@ -603,9 +655,8 @@ function startTtsWorker() {
         console.log(`[voice] Kokoro ready (${state.voices.length} voices)`);
         continue;
       }
-      const job = state.queue.shift();
+      const job = finishJob(state);
       if (!job) continue;
-      clearTimeout(job.timer);
       if (msg.error) job.reject(new Error(`Kokoro failed: ${msg.error}`));
       else job.resolve();
     }
@@ -620,10 +671,7 @@ function startTtsWorker() {
   const fail = () => {
     state.failed = true;
     state.resolveReady(false);
-    for (const job of state.queue.splice(0)) {
-      clearTimeout(job.timer);
-      job.reject(new Error(`Kokoro isn't available: ${state.error || "worker stopped"}`));
-    }
+    dropJobs(state, new Error(`Kokoro isn't available: ${state.error || "worker stopped"}`));
     if (ttsWorker === state) ttsWorker = null;
   };
   child.on("error", (err) => {
@@ -634,7 +682,7 @@ function startTtsWorker() {
   return state;
 }
 
-async function synthesize(text, voice, speed) {
+async function synthesize(text, voice, speed, signal) {
   if (!ttsWorker || ttsWorker.failed) ttsWorker = startTtsWorker();
   const state = ttsWorker;
   const ok = await state.readyPromise;
@@ -643,10 +691,10 @@ async function synthesize(text, voice, speed) {
   const out = path.join(dir, "speech.wav");
   try {
     await new Promise((resolve, reject) => {
-      const job = { resolve, reject, timer: null };
+      const job = { resolve, reject, signal, timer: null, request: { text, voice, speed, out } };
       job.timer = setTimeout(() => reject(new Error("Kokoro timed out")), TTS_TIMEOUT_MS);
       state.queue.push(job);
-      state.child.stdin.write(`${JSON.stringify({ text, voice, speed, out })}\n`);
+      sendNext(state);
     });
     return await readFile(out);
   } finally {
@@ -1070,7 +1118,14 @@ const server = http.createServer(async (req, res) => {
       }
       const voice = typeof body.voice === "string" && /^[a-z]{2}_[a-z0-9_]+$/i.test(body.voice) ? body.voice : "";
       const speed = Number.isFinite(Number(body.speed)) ? Math.min(1.5, Math.max(0.6, Number(body.speed))) : 1;
-      const wav = await synthesize(text.slice(0, 2000), voice, speed);
+      const started = Date.now();
+      const signal = whenGone(res);
+      const wav = await synthesize(text.slice(0, 2000), voice, speed, signal).catch((err) => {
+        if (signal.aborted) return null;
+        throw err;
+      });
+      if (!wav) return;
+      console.log(`[voice] ${text.length} characters in ${((Date.now() - started) / 1000).toFixed(1)}s`);
       res.writeHead(200, { "Content-Type": "audio/wav", "Cache-Control": "no-store" });
       res.end(wav);
       return;
@@ -1092,9 +1147,7 @@ const server = http.createServer(async (req, res) => {
       }
       const body = JSON.parse((await readBody(req, 8 * 1024 * 1024)).toString("utf8"));
       // Pressing Stop, or closing the page, ends the run.
-      const gone = new AbortController();
-      res.on("close", () => gone.abort());
-      const result = await runCode(body, { signal: gone.signal });
+      const result = await runCode(body, { signal: whenGone(res) });
       console.log(`[run] ${body.language}: ${result.status} in ${(result.ms / 1000).toFixed(1)}s`);
       send(res, 200, result);
       return;
@@ -1126,12 +1179,14 @@ const server = http.createServer(async (req, res) => {
       let used = "";
       if (body.stream) {
         // Stream the reply as NDJSON lines so the app can start speaking early.
+        const signal = whenGone(res);
         res.writeHead(200, { "Content-Type": "application/x-ndjson", "Cache-Control": "no-store" });
         try {
           const { model, content } = await askAI(messages, {
             role,
             model: requested,
             picture,
+            signal,
             onDelta: (delta) => {
               if (!firstAt) firstAt = Date.now();
               res.write(`${JSON.stringify({ delta })}\n`);
@@ -1140,6 +1195,10 @@ const server = http.createServer(async (req, res) => {
           used = model;
           res.end(`${JSON.stringify({ done: true, content })}\n`);
         } catch (err) {
+          if (signal.aborted) {
+            console.log(`[chat] ${BACKEND.label} ${role}: stopped after ${((Date.now() - started) / 1000).toFixed(1)}s, you kept talking`);
+            return;
+          }
           res.end(`${JSON.stringify({ error: err.message })}\n`);
         }
       } else {
@@ -1168,7 +1227,12 @@ const server = http.createServer(async (req, res) => {
       const audio = await readBody(req, MAX_AUDIO_BYTES);
       const started = Date.now();
       const quick = String(req.headers["x-transcribe-mode"] || "") === "turn";
-      const segments = await transcribe(audio, mime, quick);
+      const signal = whenGone(res);
+      const segments = await transcribe(audio, mime, quick, signal).catch((err) => {
+        if (signal.aborted) return null;
+        throw err;
+      });
+      if (!segments) return;
       console.log(
         `[transcribe] ${quick ? "turn: " : ""}${segments.length} segments in ${((Date.now() - started) / 1000).toFixed(1)}s`,
       );

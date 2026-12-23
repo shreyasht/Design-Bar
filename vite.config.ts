@@ -25,6 +25,8 @@ export default defineConfig(({ mode }) => {
             }),
           ]),
     ],
+    // Local mode also builds the page that shows scorecards on a phone (server/phone-review.mjs).
+    build: mode === "claude" ? { rollupOptions: { input: ["index.html", "scorecards.html"] } } : undefined,
     server: {
       host: "127.0.0.1",
       // In `npm run dev:local`, send /api calls to the local AI server.

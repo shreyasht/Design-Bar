@@ -135,6 +135,13 @@ function ScoreChart({ points }: { points: ScorePoint[] }) {
         </g>
       ))}
       <line x1={pad.left} x2={width - pad.right} y1={y(3)} y2={y(3)} className="home-chart-bar" />
+      <defs>
+        <linearGradient id="home-chart-fill" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" className="home-chart-fill-top" />
+          <stop offset="1" className="home-chart-fill-bottom" />
+        </linearGradient>
+      </defs>
+      <path d={`${path} L${x(points.length - 1).toFixed(1)},${y(1)} L${x(0).toFixed(1)},${y(1)} Z`} className="home-chart-area" />
       <path d={path} className="home-chart-line" />
       {points.map((p, i) => (
         <g key={i}>

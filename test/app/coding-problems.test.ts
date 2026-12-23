@@ -46,11 +46,16 @@ describe("built-in coding problems", () => {
   });
 
   it.runIf(hasJava)("a slow solution runs out of time on the large input", async () => {
+    // Fills a set again for every item: on a fast computer, Java gets through two bare loops within the limit.
     const slow = `class Solution {
     public int[] pickTwo(int[] prices, int card) {
-        for (int i = 0; i < prices.length; i++)
-            for (int j = i + 1; j < prices.length; j++)
+        for (int i = 0; i < prices.length; i++) {
+            java.util.Set<Integer> seen = new java.util.HashSet<>();
+            for (int j = i + 1; j < prices.length; j++) {
                 if (prices[i] + prices[j] == card) return new int[] {i, j};
+                seen.add(prices[j]);
+            }
+        }
         return null;
     }
 }`;

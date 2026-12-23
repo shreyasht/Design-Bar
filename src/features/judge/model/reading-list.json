@@ -34,7 +34,7 @@
   "sharding": {
     "about": "Splitting data across servers, hot partitions and unique ids",
     "links": [
-      { "title": "Sharding and IDs at Instagram", "source": "Instagram Engineering", "url": "https://instagram-engineering.com/1cf5a71e5a5c" },
+      { "title": "The sharding pattern", "source": "Azure Architecture Center", "url": "https://learn.microsoft.com/en-us/azure/architecture/patterns/sharding" },
       { "title": "Designing partition keys to spread the load", "source": "Amazon DynamoDB docs", "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-partition-key-uniform-load.html" }
     ]
   },
@@ -49,7 +49,7 @@
     "about": "Queues, streams, background work and backlogs",
     "links": [
       { "title": "Avoiding insurmountable queue backlogs", "source": "Amazon Builders' Library", "url": "https://builder.aws.com/content/3EuRcgkTP1MI0c7zM8W6HL3WIqA/avoiding-insurmountable-queue-backlogs" },
-      { "title": "The Log", "source": "Jay Kreps, LinkedIn Engineering", "url": "https://engineering.linkedin.com/distributed-systems/log-what-every-software-engineer-should-know-about-real-time-datas-unifying" }
+      { "title": "Best practices for background jobs", "source": "Azure Architecture Center", "url": "https://learn.microsoft.com/en-us/azure/architecture/best-practices/background-jobs" }
     ]
   },
   "feeds": {

@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { CheckCircle2, CircleDashed, ClipboardPaste, Clock3, Code2, Mic, Network, Play, Plus, Settings, Shuffle } from "lucide-react";
+import { CheckCircle2, CircleDashed, ClipboardList, ClipboardPaste, Clock3, Code2, Mic, Network, Play, Plus, Settings, Shuffle, Smartphone } from "lucide-react";
 import { Button } from "../../shared/components/ui/button";
+import { JudgeReportDialog } from "../../features/judge";
+import { PhoneReviewDialog } from "../../features/phone";
 import { SettingsDialog } from "../../features/settings";
 import { useSettings } from "../../app/providers/SettingsProvider";
 import type { CanvasMeta } from "../../entities/canvas";
@@ -30,6 +32,8 @@ type SessionRow = {
   recordings: number;
   durationMs?: number;
   extensions?: number;
+  /** What a click opens: the latest scorecard once the interview is finished and scored, otherwise the interview. */
+  scorecard?: { sessionId: string; report: JudgeReport };
 };
 
 type ScorePoint = { date: string; score: number; title: string };
@@ -103,6 +107,8 @@ async function loadKind(canvases: CanvasMeta[]): Promise<HomeData> {
         recordings: recordings.length,
         durationMs: (latestJudged?.summary ?? recordings[0])?.durationMs,
         extensions: latestJudged?.report?.timeExtensions,
+        scorecard:
+          status === "completed" ? { sessionId: latestJudged.summary.sessionId, report: latestJudged.report! } : undefined,
       };
     }),
   );
@@ -213,6 +219,7 @@ type Props = {
 export function HomePage({ onOpenSession, onNewSession, onStartSample, onStartCoding }: Props) {
   const { settings, updateSettings } = useSettings();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [phoneOpen, setPhoneOpen] = useState(false);
   const [all, setAll] = useState<AllData>();
   const [kind, setKind] = useState<SessionKind>(() => (localStorage.getItem(KIND_KEY) === "coding" ? "coding" : "system-design"));
   const [pasting, setPasting] = useState(false);
@@ -220,6 +227,7 @@ export function HomePage({ onOpenSession, onNewSession, onStartSample, onStartCo
   const [error, setError] = useState<string>();
   const [restoreNote, setRestoreNote] = useState<string>();
   const [restoring, setRestoring] = useState(false);
+  const [openCard, setOpenCard] = useState<{ row: SessionRow; report: JudgeReport; question?: string }>();
 
   const reload = () =>
     loadSessions()
@@ -269,6 +277,14 @@ export function HomePage({ onOpenSession, onNewSession, onStartSample, onStartCo
     setKind(next);
   }
 
+  async function openRow(row: SessionRow) {
+    if (!row.scorecard) return onOpenSession(row.canvas.id, row.canvas.kind);
+    const { sessionId, report } = row.scorecard;
+    // The question is kept with the recording. Without it the scorecard still shows everything else.
+    const recording = await window.recordingAPI.load(row.canvas.id, sessionId).catch(() => undefined);
+    setOpenCard({ row, report, question: recording?.question });
+  }
+
   /** A problem you haven't done yet, or any once you've done them all. */
   function surpriseMe() {
     const done = new Set(all?.coding.rows.map((r) => r.title));
@@ -301,6 +317,11 @@ export function HomePage({ onOpenSession, onNewSession, onStartSample, onStartCo
           <Button variant="outline" size="icon" onClick={() => setSettingsOpen(true)} aria-label="Settings">
             <Settings size={16} />
           </Button>
+          {LOCAL_AI ? (
+            <Button variant="outline" onClick={() => setPhoneOpen(true)}>
+              <Smartphone size={15} /> Scorecards on your phone
+            </Button>
+          ) : null}
           {LOCAL_AI ? (
             <Button variant="outline" onClick={() => void handleRestore()} disabled={restoring}>
               {restoring ? "Restoring…" : "Restore from backup"}
@@ -416,7 +437,7 @@ export function HomePage({ onOpenSession, onNewSession, onStartSample, onStartCo
           <ul className="home-sessions">
             {data.rows.map((row) => (
               <li key={row.canvas.id}>
-                <button type="button" className="home-session" onClick={() => onOpenSession(row.canvas.id, row.canvas.kind)}>
+                <button type="button" className="home-session" onClick={() => void openRow(row)}>
                   <span className={`home-session-status home-session-status--${row.status}`}>
                     {row.status === "completed" ? (
                       <CheckCircle2 size={16} />
@@ -445,8 +466,8 @@ export function HomePage({ onOpenSession, onNewSession, onStartSample, onStartCo
                   <span className={`home-session-score ${row.score != null ? `home-session-score--${row.score}` : ""}`}>
                     {row.score != null ? `${row.score}/5` : "–"}
                   </span>
-                  <span className="home-session-open" aria-hidden="true">
-                    <Play size={14} />
+                  <span className="home-session-open" aria-hidden="true" title={row.scorecard ? "See your scorecard" : "Open the interview"}>
+                    {row.scorecard ? <ClipboardList size={16} /> : <Play size={14} />}
                   </span>
                 </button>
               </li>
@@ -461,6 +482,24 @@ export function HomePage({ onOpenSession, onNewSession, onStartSample, onStartCo
         settings={settings}
         onUpdateSettings={updateSettings}
       />
+
+      {phoneOpen ? (
+        <PhoneReviewDialog backupDir={settings.backupDir} backupEnabled={settings.backupEnabled} onClose={() => setPhoneOpen(false)} />
+      ) : null}
+
+      {openCard ? (
+        <JudgeReportDialog
+          report={openCard.report}
+          canvasName={openCard.row.title}
+          durationMs={openCard.row.durationMs ?? 0}
+          question={openCard.question}
+          onClose={() => setOpenCard(undefined)}
+          openInterview={{
+            label: openCard.row.canvas.kind === "coding" ? "Open the problem and your code" : "Open the question and your design",
+            onClick: () => onOpenSession(openCard.row.canvas.id, openCard.row.canvas.kind),
+          }}
+        />
+      ) : null}
 
       {pasting ? (
         <PasteQuestionDialog

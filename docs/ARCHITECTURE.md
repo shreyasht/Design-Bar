@@ -226,6 +226,7 @@ a strong one about an AI agent and one that never opens the agent box, and a str
 | `src/shared/lib/audio/` | Mic capture, voice-activity detection, Kokoro and browser speech, WAV encoding |
 | `src/shared/lib/storage/` | IndexedDB storage, crash-safe drafts, disk backup and restore |
 | `server/local-ai-server.mjs` | The bridge (Node built-ins only): routes, origin and path checks, workers |
+| `server/phone-review.mjs`, `src/pages/ScorecardsPage/` | Scorecards on your phone: the read-only server and its page |
 | `server/code-runner.mjs`, `server/java/` | Finds Java, compiles and runs your code with limits |
 | `server/ai-backends.mjs` | Which AI tool runs and how its command line is built |
 | `server/transcribe.py`, `server/tts.py` | Whisper and Kokoro workers |
@@ -234,7 +235,13 @@ a strong one about an AI agent and one that never opens the agent box, and a str
 
 ## Safety rails in the bridge
 
-- Listens on `127.0.0.1` only, and refuses requests whose `Host` or `Origin` isn't the app itself.
+- Scorecards on your phone ([`server/phone-review.mjs`](../server/phone-review.mjs)) is the one thing other
+  devices can reach, and only after you switch it on from the home page. It's a separate server on your local
+  network address (port `PHONE_PORT`, 5181 by default) that can only read scorecards from the backup folder. It
+  has no way to use the AI tool, run code, send audio or write files. A phone needs the 6-digit code from your
+  screen, five wrong codes switch it off, and it's off again after a restart. It uses plain HTTP, so someone on
+  the same network could read the traffic: use it on Wi-Fi you trust.
+- Everything else listens on `127.0.0.1` only, and refuses requests whose `Host` or `Origin` isn't the app itself.
   Anything that changes or runs something must come from the very address the app is open at, and
   requests that a browser marks as coming from another site are refused outright. So another website, or
   another program's page on a different port, can't have code run.

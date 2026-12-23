@@ -5,9 +5,11 @@
 // - POST /api/chat        -> runs your installed Claude Code CLI (`claude -p`)
 // - POST /api/transcribe  -> runs local Whisper (server/transcribe.py, faster-whisper)
 // - POST /api/run         -> compiles and runs your code in a coding interview (code-runner.mjs)
+// - POST /api/phone       -> switches scorecards on your phone on or off (phone-review.mjs)
 // - GET  /api/health      -> reports whether Claude Code and Whisper are ready
 //
 // It listens on 127.0.0.1 only, so nothing outside this computer can reach it.
+// (Scorecards on your phone use a separate read-only server, off until you switch it on.)
 // It never reads Claude Code's login or tokens: it only starts the unmodified
 // `claude` program, which signs in with your own Claude plan by itself.
 //
@@ -24,11 +26,13 @@ import { fileURLToPath } from "node:url";
 
 import { buildCliInvocation, buildPrompt, modelFor, resolveBackend } from "./ai-backends.mjs";
 import { runCode, runInfo, stopRuns } from "./code-runner.mjs";
+import { phoneReviewState, startPhoneReview, stopPhoneReview } from "./phone-review.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DIST = path.resolve(HERE, "..", "dist");
 const HOST = "127.0.0.1";
 const PORT = Number(process.env.PORT || 5180);
+const PHONE_PORT = Number(process.env.PHONE_PORT || PORT + 1);
 const IS_WIN = process.platform === "win32";
 const CLAUDE_BIN = process.env.CLAUDE_BIN || "claude";
 const CLAUDE_MODEL = process.env.CLAUDE_MODEL || ""; // e.g. "sonnet", "haiku"; empty = Claude Code default
@@ -1016,6 +1020,22 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
+    if (url.pathname === "/api/phone" && req.method === "GET") {
+      send(res, 200, phoneReviewState());
+      return;
+    }
+    if (url.pathname === "/api/phone" && req.method === "POST") {
+      const body = JSON.parse((await readBody(req, 4096)).toString("utf8"));
+      if (body.on === true) {
+        await startPhoneReview({ dir: safeUserDir(body.dir, DEFAULT_BACKUP_DIR), dist: DIST, port: PHONE_PORT });
+        console.log(`[phone] scorecards can be read at ${phoneReviewState().url} with the code shown in the app`);
+      } else {
+        stopPhoneReview();
+      }
+      send(res, 200, phoneReviewState());
+      return;
+    }
+
     if (url.pathname === "/api/feedback" && req.method === "POST") {
       if (!(req.headers["content-type"] || "").includes("application/json")) {
         send(res, 415, { error: "Expected JSON" });
@@ -1175,6 +1195,7 @@ const server = http.createServer(async (req, res) => {
 /** Stop the background workers and kept-ready processes (used on exit and by tests). */
 export function stopWorkers() {
   stopRuns();
+  stopPhoneReview();
   worker?.child.kill();
   ttsWorker?.child.kill();
   for (const proc of warmPool.values()) proc.child.kill();

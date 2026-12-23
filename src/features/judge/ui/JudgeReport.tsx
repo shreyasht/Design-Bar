@@ -17,6 +17,8 @@ type JudgeReportProps = {
   durationMs: number;
   question?: string;
   onClose: () => void;
+  /** Where the report opens on its own, the way on to the interview behind it. */
+  openInterview?: { label: string; onClick: () => void };
 };
 
 function scoreColor(score: number) {
@@ -93,7 +95,7 @@ function spread(scores: number[] | undefined): string {
   return scores && new Set(scores).size > 1 ? scores.join(", ") : "";
 }
 
-export function JudgeReportDialog({ report, canvasName, durationMs, question, onClose }: JudgeReportProps) {
+export function JudgeReportDialog({ report, canvasName, durationMs, question, onClose, openInterview }: JudgeReportProps) {
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
       <DialogContent className="judge-report" overlayClassName="judge-report-overlay" showClose={false}>
@@ -267,6 +269,7 @@ export function JudgeReportDialog({ report, canvasName, durationMs, question, on
         </div>
 
         <DialogFooter className="judge-report-footer">
+          {openInterview ? <Button type="button" onClick={openInterview.onClick}>{openInterview.label}</Button> : null}
           <Button type="button" variant="secondary" onClick={onClose}>Close</Button>
         </DialogFooter>
       </DialogContent>

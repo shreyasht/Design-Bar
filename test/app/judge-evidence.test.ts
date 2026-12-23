@@ -33,10 +33,18 @@ describe("checking the judge's quotes", () => {
   });
 
   it("forgives case, punctuation and a quote with a gap", () => {
-    expect(check({ quote: "BEFORE drawing — who uses this garage" })?.quote).toBe("Before drawing, who uses this garage");
+    expect(check({ quote: "BEFORE drawing — who uses this garage" })?.quote).toBe("Before drawing, who uses this garage?");
     expect(check({ quote: "I would not cache ... sends drivers to a full level" })?.quote).toBe(
       "I would not cache … sends drivers to a full level",
     );
+  });
+
+  it("shows just the quote, not a longer stretch that also holds its words", () => {
+    const talk = new InterviewBuilder({ id: "t", title: "T", question: "", minutes: 45 })
+      .say("1:00", "Then the gates get everything. I guess the gates could have a small local count as a backup.")
+      .build();
+    const found = new EvidenceChecker(readInterview(talk)).check({ note: "n", quote: "I guess the gates could have a small local count as a backup" });
+    expect(found?.quote).toBe("I guess the gates could have a small local count as a backup");
   });
 
   it("shows what was really said when the judge's copy is off, like a lost 'not'", () => {
@@ -52,7 +60,9 @@ describe("checking the judge's quotes", () => {
   });
 
   it("can quote the diagram", () => {
-    expect(check({ quote: "Entry Gate -> Spots DB: claim" })?.source).toBe("canvas");
+    expect(check({ quote: "Entry Gate -> Spots DB: claim" })).toMatchObject({ source: "canvas", quote: "Entry Gate -> Spots DB: claim" });
+    // Both boxes are there, but no arrow goes that way.
+    expect(check({ quote: "Spots DB -> Entry Gate" })).toBeUndefined();
   });
 });
 

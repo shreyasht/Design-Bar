@@ -1,5 +1,5 @@
 import { chatCompletion, type ChatMessage } from "../../../shared/lib/ai/chatCompletion";
-import type { ChatPicture } from "../../../shared/lib/ai/localMode";
+import { LOCAL_AI, localModelName, type ChatPicture } from "../../../shared/lib/ai/localMode";
 import type { RecordingSession } from "../../../entities/recording";
 import type { JudgeStatus } from "../../../entities/recording";
 import { buildJudgePrompt, buildStrongAnswerPrompt } from "../api/buildJudgePrompt";
@@ -66,7 +66,7 @@ export async function runJudge(
     const combined = combineRuns(runs, areas, points);
     const report: JudgeReport = {
       sessionId,
-      model,
+      model: LOCAL_AI ? localModelName(model) : model,
       judgedAt: new Date().toISOString(),
       ...combined,
       // The short lists older reports have, kept in step with the detailed feedback.

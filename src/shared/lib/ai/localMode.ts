@@ -54,6 +54,11 @@ function routeFor(model: string): { role: "interviewer" | "judge"; aiModel: stri
   return judge ? { role: "judge", aiModel: models.judge } : { role: "interviewer", aiModel: models.interviewer };
 }
 
+/** The model you set for the job this id stands for, for showing in a report. */
+export function localModelName(model: string): string {
+  return routeFor(model).aiModel || "default model";
+}
+
 export type LocalAiInfo = { backend: string; label: string; models: { interviewer: string; judge: string } };
 
 /** Which AI tool the local server uses and its default models. */

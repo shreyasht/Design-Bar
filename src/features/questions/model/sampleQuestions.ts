@@ -39,7 +39,7 @@ export const SAMPLE_QUESTIONS: SampleQuestion[] = [
 ];
 
 /**
- * Problems about building AI agents. Each says "AI agent", which is how Jarvis and the
+ * Problems about building AI agents. Each says "AI agent", which is how Hobbs and the
  * judge recognise them (see isAgentQuestion).
  */
 export const AGENT_QUESTIONS: SampleQuestion[] = [

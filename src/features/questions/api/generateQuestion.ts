@@ -93,7 +93,7 @@ Respond with ONLY the JSON object. No preamble, no explanation.`,
   );
 
   const question = JSON.parse(response.trim()) as { title: string; full: string };
-  // Jarvis and the judge know an agent problem by its words, so make sure they're there.
+  // Hobbs and the judge know an agent problem by its words, so make sure they're there.
   if (forAgents && !isAgentQuestion(question.full)) question.full = `${question.full} Build it as an AI agent.`;
   return question;
 }

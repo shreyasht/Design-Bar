@@ -1,5 +1,5 @@
 // Turn-taking rules for hands-free mode: when your answer counts as finished,
-// and when Jarvis asks his question again after a long silence.
+// and when Hobbs asks his question again after a long silence.
 
 /** Words people trail off on mid-thought; ending on one means you're probably not done. */
 const TRAILING_FILLER =
@@ -21,23 +21,23 @@ export const FILLER_GRACE_MS = 4000;
 /** Pauses between keys shorter than this still count as typing. */
 export const TYPING_PAUSE_MS = 5000;
 
-/** True while you're typing code: Jarvis neither re-asks nor speaks up then. */
+/** True while you're typing code: Hobbs neither re-asks nor speaks up then. */
 export function isTyping(lastTypedAt: number | undefined, now = Date.now()): boolean {
   return lastTypedAt !== undefined && now - lastTypedAt < TYPING_PAUSE_MS;
 }
 
 export type ReaskInput = {
-  /** Jarvis's latest message, if it's the last one in the chat. */
+  /** Hobbs's latest message, if it's the last one in the chat. */
   lastAssistantText: string | undefined;
-  /** How long the candidate has been quiet since Jarvis finished. */
+  /** How long the candidate has been quiet since Hobbs finished. */
   quietMs: number;
   /** Settings: silence before re-asking, in seconds; 0 turns it off. */
   idleSeconds: number;
-  /** Jarvis already re-asked this question. */
+  /** Hobbs already re-asked this question. */
   alreadyReasked: boolean;
 };
 
-/** Re-ask once, only after a question from Jarvis and a long enough silence. */
+/** Re-ask once, only after a question from Hobbs and a long enough silence. */
 export function shouldReask({ lastAssistantText, quietMs, idleSeconds, alreadyReasked }: ReaskInput): boolean {
   if (!idleSeconds || alreadyReasked || !lastAssistantText) return false;
   if (!lastAssistantText.trim().endsWith("?") && !/\?["')\]]?\s*$/.test(lastAssistantText.trim())) return false;

@@ -1,4 +1,4 @@
-// Jarvis follows the code as it's written and speaks up only when something is
+// Hobbs follows the code as it's written and speaks up only when something is
 // clearly off. As with the canvas (canvasNudge.ts), he asks about what he sees;
 // he never says what's wrong or how to fix it.
 
@@ -17,7 +17,7 @@ function changes({ canvas, before }: CanvasLook): string {
   return [...added.map((l) => `added: ${l}`), ...removed.map((l) => `removed: ${l}`)].slice(0, 60).join("\n") || "(nothing that matters)";
 }
 
-/** One look at the code. Resolves to what Jarvis would say, or undefined to stay quiet. */
+/** One look at the code. Resolves to what Hobbs would say, or undefined to stay quiet. */
 export async function askForCodeNudge(apiKey: string, model: string, input: NudgeInput): Promise<string | undefined> {
   const { question, history, look } = input;
   const conversation = history.map((m) => `${m.role === "user" ? "Candidate" : "You"}: ${m.text}`).join("\n");

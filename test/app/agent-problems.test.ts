@@ -73,7 +73,7 @@ describe("generating an agent problem", () => {
   });
 });
 
-describe("Jarvis on an agent problem", () => {
+describe("Hobbs on an agent problem", () => {
   const agent = AGENT_QUESTIONS[0].full;
   const classic = SAMPLE_QUESTIONS[0].full;
 
@@ -105,7 +105,7 @@ describe("Jarvis on an agent problem", () => {
         history: [{ role: "user", text: said, timestamp: "" }] as never,
         look: { before: "", canvas: "Connections:\n- Agent -> Refunds" },
         levelLabel: "Staff Engineer",
-        interviewerName: "Jarvis",
+        interviewerName: "Hobbs",
       });
     reply("NUDGE: Should a person approve that before it goes to Refunds?");
     expect(await ask(agent, "The agent calls Refunds.")).toBeUndefined();

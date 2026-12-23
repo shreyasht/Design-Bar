@@ -169,7 +169,7 @@ if (venvOk) {
     else fail("Whisper", "the model download failed", "Check your internet connection and run `npm run setup` again.");
   }
 
-  step("Kokoro (Jarvis's voice)");
+  step("Kokoro (Hobbs's voice)");
   if (SKIP_MODELS) {
     pass("Kokoro", "skipped (downloads with `npm run local:check`)");
   } else {
@@ -234,7 +234,7 @@ if (failed.length === 0) {
 const onlyVoice = failed.every((r) => r.name === "Kokoro");
 console.log(
   onlyVoice
-    ? `\nAlmost there: everything but Kokoro works, so Jarvis will use the browser's voice. You can still run ${bold("npm run local")}.`
+    ? `\nAlmost there: everything but Kokoro works, so Hobbs will use the browser's voice. You can still run ${bold("npm run local")}.`
     : `\n${failed.length} thing${failed.length > 1 ? "s" : ""} to fix (see "How to fix" above), then run ${bold("npm run setup")} again.`,
 );
 process.exit(onlyVoice ? 0 : 1);

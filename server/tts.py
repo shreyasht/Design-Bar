@@ -26,7 +26,7 @@ MODEL_FILES = {
     "int8": "kokoro-v1.0.int8.onnx",
 }
 VOICES_FILE = "voices-v1.0.bin"
-# Jarvis: a British English male voice by default.
+# Hobbs: a British English male voice by default.
 DEFAULT_VOICE = os.environ.get("KOKORO_VOICE", "bm_george")
 
 

@@ -53,7 +53,7 @@ export function VoiceStateIndicator({
   getLevel,
   onToggleMute,
   onEnd,
-  interviewerName = "Jarvis",
+  interviewerName = "Hobbs",
   caption,
 }: Props) {
   const barsRef = useRef<HTMLSpanElement>(null);

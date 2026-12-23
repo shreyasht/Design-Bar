@@ -1,7 +1,7 @@
 # Recording a demo GIF
 
 A 15 to 30 second clip at the top of the README shows people what Design Bar does before they install
-anything. Good moments to show: picking a sample question, talking while drawing, the Jarvis pill
+anything. Good moments to show: picking a sample question, talking while drawing, the Hobbs pill
 switching from listening to speaking, and the score at the end.
 
 ## On macOS
@@ -28,7 +28,7 @@ switching from listening to speaking, and the score at the end.
    placeholder line under the title with:
 
    ```html
-   <p align="center"><img src="docs/media/demo.gif" width="860" alt="Design Bar: drawing a design while talking with Jarvis" /></p>
+   <p align="center"><img src="docs/media/demo.gif" width="860" alt="Design Bar: drawing a design while talking with Hobbs" /></p>
    ```
 
 ## On Linux

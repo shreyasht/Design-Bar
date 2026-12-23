@@ -357,7 +357,7 @@ const strongCoding: Sample = {
   },
   session: new InterviewBuilder({ id: "sample-strong-coding", title: "Longest Fresh Stretch", question: problemText(problem("fresh-playlist")), minutes: 38 })
     .solving(solving("fresh-playlist"))
-    .asks("0:05", "Hi, I'm Jarvis. We'll work on a problem called Longest Fresh Stretch. Take a moment to read it, then tell me in your own words what it's asking.")
+    .asks("0:05", "Hi, I'm Hobbs. We'll work on a problem called Longest Fresh Stretch. Take a moment to read it, then tell me in your own words what it's asking.")
     .say("0:50", "Sure. I get the songs in the order they were played, and I want the longest run with no song twice. So for 3, 8, 5, 3 the answer is three, because the second 3 ends the stretch. The songs have to be next to each other, right, I can't skip any?")
     .asks("1:20", "Right, no skipping.")
     .say("1:35", "And the ids can be anything, so I can't use them as positions in an array. How long can the list get?")
@@ -408,7 +408,7 @@ const weakCoding: Sample = {
   },
   session: new InterviewBuilder({ id: "sample-weak-coding", title: "Spend the Gift Card", question: problemText(problem("gift-card")), minutes: 14 })
     .solving(solving("gift-card"))
-    .asks("0:05", "Hi, I'm Jarvis. We'll work on a problem called Spend the Gift Card. Take a moment to read it, then tell me in your own words what it's asking.")
+    .asks("0:05", "Hi, I'm Hobbs. We'll work on a problem called Spend the Gift Card. Take a moment to read it, then tell me in your own words what it's asking.")
     .say("0:40", "Yeah, I've seen this one. Okay, I'll just loop over everything.")
     .asks("1:00", "Before you write it, talk me through your approach.")
     .say("1:20", "Two loops and check if they add up. It's probably slow but it should be fine.")

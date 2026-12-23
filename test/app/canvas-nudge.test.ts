@@ -22,7 +22,7 @@ function looks(canvasAt: (elapsedMs: number) => string, options: { nudgeOnLook?:
   return at;
 }
 
-describe("when Jarvis looks at the canvas", () => {
+describe("when Hobbs looks at the canvas", () => {
   it("doesn't look at an empty or unchanged canvas", () => {
     expect(looks(() => "")).toEqual([]);
     expect(looks(() => "- App (rectangle)")).toHaveLength(1);
@@ -90,7 +90,7 @@ describe("asking for a nudge", () => {
       history,
       look: { before: "Connections:\n- App -> Billing\n- Billing -> Orders", canvas: "Connections:\n- App -> Orders" },
       levelLabel: "Staff Engineer",
-      interviewerName: "Jarvis",
+      interviewerName: "Hobbs",
     });
     expect(text).toBe("The orders used to go through Billing. What made you change that?");
     expect(bodies).toHaveLength(1);
@@ -103,9 +103,9 @@ describe("asking for a nudge", () => {
   });
 });
 
-describe("Jarvis's own replies", () => {
+describe("Hobbs's own replies", () => {
   it("see the canvas, and are told not to point out what's missing", () => {
-    const prompt = buildChatbotSystemPrompt("Design a shop.", undefined, "Staff Engineer", "Jarvis", "Connections:\n- App -> Orders");
+    const prompt = buildChatbotSystemPrompt("Design a shop.", undefined, "Staff Engineer", "Hobbs", "Connections:\n- App -> Orders");
     expect(prompt).toContain("- App -> Orders");
     expect(prompt).toContain("don't say what's missing");
     expect(buildChatbotSystemPrompt("Design a shop.")).not.toContain("whiteboard");

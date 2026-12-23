@@ -44,7 +44,7 @@ type ChatbotProcessOptions = {
   getTiming?: () => InterviewTiming | undefined;
   /** What's on the canvas, as text, so the interviewer can follow the drawing; the code in a coding interview. */
   readCanvas?: () => string;
-  /** Which interview this is; decides how Jarvis behaves. */
+  /** Which interview this is; decides how Hobbs behaves. */
   kind?: SessionKind;
   /** When you last typed in the editor (Date.now()). Typing counts as being busy, so he waits. */
   lastTypedAt?: () => number | undefined;
@@ -145,7 +145,7 @@ export function useChatbotProcess(options: ChatbotProcessOptions) {
           question,
           getTiming?.(),
           targetLevelLabels[normalizeTargetLevel(settings.targetLevel)],
-          settings.interviewerName || "Jarvis",
+          settings.interviewerName || "Hobbs",
           stream ? (delta) => stream.push(delta) : undefined,
           readCanvas?.(),
           codingLevel,
@@ -266,11 +266,11 @@ export function useChatbotProcess(options: ChatbotProcessOptions) {
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
   // Turn-taking: an answer held back because it ended on "um"/"and", when you
-  // last made a sound, whether Jarvis already re-asked this turn, and thinking time.
+  // last made a sound, whether Hobbs already re-asked this turn, and thinking time.
   const heldTextRef = useRef("");
   const heldTimerRef = useRef<number>();
   const quietSinceRef = useRef(Date.now());
-  // Jarvis messages that shouldn't be re-asked: ones already re-asked, and the re-asks themselves.
+  // Hobbs messages that shouldn't be re-asked: ones already re-asked, and the re-asks themselves.
   const noReaskRef = useRef(new WeakSet<ChatbotMessage>());
   const reaskingRef = useRef(false);
   const thinkingRef = useRef<{ since: number; checkedIn: boolean } | null>(null);
@@ -288,7 +288,7 @@ export function useChatbotProcess(options: ChatbotProcessOptions) {
     async (text: string) => {
       thinkingRef.current = null;
       if (asksForThinkingTime(text)) {
-        // "Let me think": Jarvis gives you time and stays quiet until you speak again.
+        // "Let me think": Hobbs gives you time and stays quiet until you speak again.
         const msg: ChatbotMessage = {
           role: "user",
           text,
@@ -457,7 +457,7 @@ export function useChatbotProcess(options: ChatbotProcessOptions) {
       REASK_INSTRUCTION,
       getTiming?.(),
       targetLevelLabels[normalizeTargetLevel(s.targetLevel)],
-      s.interviewerName || "Jarvis",
+      s.interviewerName || "Hobbs",
       undefined,
       codingLevel && readCanvas?.(),
       codingLevel,
@@ -482,7 +482,7 @@ export function useChatbotProcess(options: ChatbotProcessOptions) {
   const tickTurnTakingRef = useRef(tickTurnTaking);
   tickTurnTakingRef.current = tickTurnTaking;
 
-  /** True when Jarvis may speak up on his own: nobody's talking and you haven't asked for time to think. */
+  /** True when Hobbs may speak up on his own: nobody's talking and you haven't asked for time to think. */
   const canSpeakUp = useCallback(() => {
     const state = chatbotStateRef.current;
     const last = state.messages[state.messages.length - 1];
@@ -491,13 +491,13 @@ export function useChatbotProcess(options: ChatbotProcessOptions) {
     if (isTyping(lastTypedAt?.())) return false;
     if (transcribingRef.current || reaskingRef.current || heldTextRef.current || thinkingRef.current) return false;
     if (lastAnswer && asksForThinkingTime(lastAnswer.text)) return false;
-    // One question at a time: leave a fresh one from Jarvis alone.
+    // One question at a time: leave a fresh one from Hobbs alone.
     if (last?.role === "assistant" && last.text.includes("?") && Date.now() - Date.parse(last.timestamp) < 60_000) return false;
     // Hands-free: wait for a short silence. (Muted counts as busy, so he stays quiet then too.)
     return !listenerRef.current || Date.now() - quietSinceRef.current >= NUDGE_RULES.quietMs;
   }, [chatbotStateRef, lastTypedAt]);
 
-  /** Something Jarvis noticed on the canvas. Said once: it's never re-asked if you'd rather keep drawing. */
+  /** Something Hobbs noticed on the canvas. Said once: it's never re-asked if you'd rather keep drawing. */
   const nudge = useCallback(
     (text: string) => {
       addInterviewerMessage(text, "interviewer_nudge");

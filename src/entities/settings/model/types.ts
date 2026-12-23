@@ -39,9 +39,9 @@ export type Settings = {
   enableCodeRunning: boolean;
   /** Conversation mode: silence (ms) after you stop talking before your words are sent. */
   conversationSilenceMs: number;
-  /** Conversation mode: seconds of silence after Jarvis asks something before he asks again once (0 = never). */
+  /** Conversation mode: seconds of silence after Hobbs asks something before he asks again once (0 = never). */
   conversationReaskSeconds: number;
-  /** Conversation mode: after "let me think", seconds before Jarvis checks in once (0 = never). */
+  /** Conversation mode: after "let me think", seconds before Hobbs checks in once (0 = never). */
   conversationThinkingSeconds: number;
   /** Conversation mode: speaking over the interviewer stops it (can misfire on speakers without headphones). */
   conversationBargeIn: boolean;
@@ -61,6 +61,8 @@ export type Settings = {
   feedbackFolder: string;
   /** The interviewer's name, used in the chat, the voice pill and how it introduces itself. */
   interviewerName: string;
+  /** Set once settings saved under the interviewer's old name have been moved to the new one. */
+  interviewerRenamed?: boolean;
   /** Name shown in the header and browser tab. */
   appName: string;
   /** Local mode: model for the interviewer and question writing; empty = the AI tool's default (Sonnet for Claude Code). */
@@ -98,7 +100,7 @@ export const defaultSettings: Settings = {
   feedbackEnabled: false,
   feedbackRepoPath: "",
   feedbackFolder: "interview-feedback",
-  interviewerName: "Jarvis",
+  interviewerName: "Hobbs",
   appName: "Design Bar",
   localInterviewerModel: "",
   localJudgeModel: "",

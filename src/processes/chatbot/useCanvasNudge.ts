@@ -16,12 +16,12 @@ type CanvasNudgeOptions = {
   /** Asks the AI whether to speak up; the canvas version unless given another. */
   ask?: (apiKey: string, model: string, input: NudgeInput) => Promise<string | undefined>;
   chatbotStateRef: React.MutableRefObject<ChatbotState>;
-  /** Nobody's talking or thinking, so Jarvis may say something on his own. */
+  /** Nobody's talking or thinking, so Hobbs may say something on his own. */
   canSpeakUp: () => boolean;
   say: (text: string) => void;
 };
 
-/** Lets Jarvis follow the canvas during an interview and nudge when it goes off track. */
+/** Lets Hobbs follow the canvas during an interview and nudge when it goes off track. */
 export function useCanvasNudge(options: CanvasNudgeOptions) {
   const latest = useRef(options);
   latest.current = options;
@@ -61,7 +61,7 @@ export function useCanvasNudge(options: CanvasNudgeOptions) {
         history: state.messages,
         look,
         levelLabel: targetLevelLabels[normalizeTargetLevel(settings.targetLevel)],
-        interviewerName: settings.interviewerName || "Jarvis",
+        interviewerName: settings.interviewerName || "Hobbs",
       })
         .then((text) => {
           if (text) waiting = { text, messages, sinceMs: clock.elapsedMs };

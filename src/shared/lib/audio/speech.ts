@@ -224,7 +224,7 @@ export type SpeechStream = {
 
 /**
  * Speak a reply while it's still arriving: each sentence is spoken as soon as
- * it's complete, so Jarvis starts talking after the first sentence.
+ * it's complete, so Hobbs starts talking after the first sentence.
  */
 export function startSpeechStream(voiceName?: string): SpeechStream {
   stopSpeaking();

@@ -23,19 +23,23 @@ function withoutLocalKeys(settings: Settings): Settings {
   };
 }
 
-// The first Kokoro default (af_heart) was replaced by Jarvis's British voice;
-// move settings saved with the old default over once.
-function withJarvisVoice(settings: Settings): Settings {
+// Settings are saved whole, old defaults included. Move the defaults that have changed since over.
+function withNewDefaults(settings: Settings): Settings {
+  // The first Kokoro default (af_heart) was replaced by the interviewer's British voice.
   let next = settings.kokoroVoice === "af_heart" ? { ...settings, kokoroVoice: "bm_george" } : settings;
   // The hands-free pause defaulted to 1.2 s, then 0.8 s (too short: it cut people off); now 2 s.
   if (next.conversationSilenceMs === 1200 || next.conversationSilenceMs === 800) {
     next = { ...next, conversationSilenceMs: 2000 };
   }
+  // The interviewer used to be called Jarvis. Only the first load renames him, so you can still pick that name yourself.
+  if (!next.interviewerRenamed) {
+    next = { ...next, interviewerRenamed: true, interviewerName: next.interviewerName === "Jarvis" ? "Hobbs" : next.interviewerName };
+  }
   return next;
 }
 
 export async function loadSettings(): Promise<Settings> {
-  return withLocalKeys(withJarvisVoice(await window.settingsAPI.load()));
+  return withLocalKeys(withNewDefaults(await window.settingsAPI.load()));
 }
 
 export async function saveSettings(settings: Settings): Promise<void> {

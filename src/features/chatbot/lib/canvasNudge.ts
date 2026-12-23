@@ -1,4 +1,4 @@
-// Jarvis follows the canvas while you draw and speaks up only when something
+// Hobbs follows the canvas while you draw and speaks up only when something
 // looks wrong or the design changes direction. He points at what he sees and
 // asks about it; he never says what's missing or how to fix it.
 
@@ -106,7 +106,7 @@ function changes({ canvas, before }: CanvasLook): string {
 
 export type NudgeInput = { question: string; history: ChatbotMessage[]; look: CanvasLook; levelLabel: string; interviewerName: string };
 
-/** One look at the canvas. Resolves to what Jarvis would say, or undefined to stay quiet. */
+/** One look at the canvas. Resolves to what Hobbs would say, or undefined to stay quiet. */
 export async function askForNudge(
   apiKey: string,
   model: string,

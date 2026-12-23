@@ -317,14 +317,14 @@ export function HomePage({ onOpenSession, onNewSession, onStartSample, onStartCo
           <Network size={20} aria-hidden="true" />
           <span>
             <strong>System design</strong>
-            Draw and defend a design with {settings.interviewerName || "Jarvis"}
+            Draw and defend a design with {settings.interviewerName || "Hobbs"}
           </span>
         </button>
         <button type="button" aria-pressed={kind === "coding"} onClick={() => chooseKind("coding")}>
           <Code2 size={20} aria-hidden="true" />
           <span>
             <strong>Coding</strong>
-            Solve a problem in Java while {settings.interviewerName || "Jarvis"} watches and asks
+            Solve a problem in Java while {settings.interviewerName || "Hobbs"} watches and asks
           </span>
         </button>
       </div>

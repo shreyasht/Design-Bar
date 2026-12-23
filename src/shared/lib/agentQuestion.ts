@@ -1,4 +1,4 @@
-// Agent problems ("Design an AI agent that...") get extra attention from Jarvis and
+// Agent problems ("Design an AI agent that...") get extra attention from Hobbs and
 // the judge. The question's own words decide, so it works the same for a built-in
 // question, a generated one and a recording made earlier.
 

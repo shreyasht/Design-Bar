@@ -119,7 +119,7 @@ export function EditorPage({ onGoHome }: EditorPageProps = {}) {
     };
   }, [recording]);
 
-  /** The canvas as text, for Jarvis. The question itself isn't part of the design, so it's left out. */
+  /** The canvas as text, for Hobbs. The question itself isn't part of the design, so it's left out. */
   const readCanvas = useCallback(
     () =>
       sceneGraphText(
@@ -439,7 +439,7 @@ export function EditorPage({ onGoHome }: EditorPageProps = {}) {
               getLevel={chatbot.getConversationLevel}
               onToggleMute={chatbot.toggleConversationMute}
               onEnd={chatbot.stopConversation}
-              interviewerName={settings.interviewerName || "Jarvis"}
+              interviewerName={settings.interviewerName || "Hobbs"}
               caption={
                 !chatbot.chatbotState.isOpen && chatbot.chatbotState.conversationPhase === "speaking"
                   ? [...chatbot.chatbotState.messages].reverse().find((m) => m.role === "assistant")?.text
@@ -461,7 +461,7 @@ export function EditorPage({ onGoHome }: EditorPageProps = {}) {
               onToggleSpeak={() => updateSettings({ speakReplies: !settings.speakReplies })}
               conversationOn={Boolean(chatbot.chatbotState.conversationOn)}
               onToggleConversation={chatbot.toggleConversation}
-              interviewerName={settings.interviewerName || "Jarvis"}
+              interviewerName={settings.interviewerName || "Hobbs"}
             />
           )}
         </section>

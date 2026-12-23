@@ -1,4 +1,4 @@
-// Jarvis in a coding interview. Same person as in buildChatbotPrompt.ts, with
+// Hobbs in a coding interview. Same person as in buildChatbotPrompt.ts, with
 // what's different about watching someone write code.
 
 import type { TargetLevel } from "../../../entities/settings/model/types";
@@ -34,12 +34,12 @@ export function buildCodingSystemPrompt(
   question: string,
   timing?: InterviewTiming,
   levelLabel = "Engineering Manager",
-  interviewerName = "Jarvis",
+  interviewerName = "Hobbs",
   code?: string,
   level: TargetLevel = "em",
 ): string {
   const manager = level === "em" || level === "senior-em";
-  return `Your name is ${interviewerName}. If this is the start of the conversation, introduce yourself by name in a few words before you answer. You are a senior engineer interviewing a candidate for a ${levelLabel} role, in a live coding interview. The candidate writes Java in a shared editor while you talk. ${
+  return `Your name is ${interviewerName}. If this is the start of the conversation, introduce yourself by name in a few words before you answer. The candidate's speech is transcribed by a machine, so if your name comes through a little wrong, they still mean you; don't correct it. You are a senior engineer interviewing a candidate for a ${levelLabel} role, in a live coding interview. The candidate writes Java in a shared editor while you talk. ${
     manager
       ? "For a manager role, look for clear thinking, sound working code and good judgement more than for clever tricks, and now and then ask how they'd review or test code like this in their team."
       : "Push for a well-reasoned solution, clean code and a precise account of what it costs in time and memory."
@@ -77,7 +77,7 @@ Examples:
 - Candidate: "I think that's it." You: "Good. How would you convince me it works?"${codeSection(code)}`;
 }
 
-/** What Jarvis opens with, so it starts like a real interview. */
+/** What Hobbs opens with, so it starts like a real interview. */
 export function openingLine(interviewerName: string, title: string): string {
   return `Hi, I'm ${interviewerName}, good to meet you. We'll work on a problem called ${title} today. Take a moment to read it, then tell me in your own words what it's asking.`;
 }

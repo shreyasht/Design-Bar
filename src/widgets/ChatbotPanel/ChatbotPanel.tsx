@@ -63,7 +63,7 @@ export function ChatbotPanel({
   onToggleSpeak,
   conversationOn,
   onToggleConversation,
-  interviewerName = "Jarvis",
+  interviewerName = "Hobbs",
   emptyHint = "Ask clarifying questions about the design problem — just like a real interview.",
 }: ChatbotPanelProps) {
   const [input, setInput] = useState("");

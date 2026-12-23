@@ -51,7 +51,7 @@ export function toRecord(problem: CodingProblem, file: CodingFile, canRun: boole
 }
 
 /**
- * When Jarvis asks his follow-up: a while after everything passed, or, when code can't be run,
+ * When Hobbs asks his follow-up: a while after everything passed, or, when code can't be run,
  * once most of the time is gone. Someone still working on the question isn't given a new one.
  */
 export function followUpIsDue(clock: { elapsedMs: number; leftMs: number; baseMs: number; solvedAtMs?: number; canRun: boolean }): boolean {

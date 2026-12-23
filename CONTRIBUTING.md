@@ -51,13 +51,13 @@ request from the browser.
 
 The questions on the home page are in `src/features/questions/model/sampleQuestions.ts`: classics, and problems
 about building AI agents. Keep them open-ended, and don't give away what's hard. An agent problem has to say
-"AI agent" (see `src/shared/lib/agentQuestion.ts`): that's how Jarvis and the judge know to cover what matters
+"AI agent" (see `src/shared/lib/agentQuestion.ts`): that's how Hobbs and the judge know to cover what matters
 for agents. Don't name a vendor, model or framework.
 
 ## Adding a coding problem
 
 Problems are in `src/features/coding/model/problems.ts`. Add yours to the list with a statement, two or
-three examples, the limits, the signature, hidden tests and a follow-up for Jarvis to ask.
+three examples, the limits, the signature, hidden tests and a follow-up for Hobbs to ask.
 
 - Write it yourself. The ideas behind well-known problems are free to use; the text, examples and test data
   of LeetCode and other sites aren't. Give it a story of its own.

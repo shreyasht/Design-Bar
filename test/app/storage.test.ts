@@ -81,6 +81,18 @@ describe("browser storage (canvases, recordings, settings)", () => {
     await saveSettings(loaded);
     expect((await window.settingsAPI.load()).openRouterApiKey).toBe("");
   });
+
+  it("moves the interviewer's old name to the new one once, and keeps a name you chose", async () => {
+    const nameAfterLoading = async (saved: object) => {
+      await window.settingsAPI.save({ ...defaultSettings, ...saved });
+      return (await loadSettings()).interviewerName;
+    };
+    expect(await nameAfterLoading({ interviewerName: "Jarvis" })).toBe("Hobbs");
+    expect(await nameAfterLoading({ interviewerName: "Priya" })).toBe("Priya");
+    // Typed in again after the move: that's a choice.
+    await saveSettings({ ...(await loadSettings()), interviewerName: "Jarvis" });
+    expect((await loadSettings()).interviewerName).toBe("Jarvis");
+  });
 });
 
 describe("crash-safe drafts", () => {

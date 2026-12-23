@@ -153,7 +153,7 @@ Optional settings:
 |---|---|---|
 | `WHISPER_PYTHON` | `.venv-whisper` if present, else `python3` | Python used for Whisper and Kokoro |
 | `KOKORO_MODEL` | `fp32` | `int8` (114 MB) or `fp16` (164 MB) for a smaller, faster voice model |
-| `KOKORO_VOICE` | `bm_george` | Default voice for Jarvis (British male); also set in Settings |
+| `KOKORO_VOICE` | `bm_george` | Default voice for Hobbs (British male); also set in Settings |
 | `FEEDBACK_REPO` | from your config | Repo that `local:check` tests pushing to |
 | `KOKORO_DIR` | `~/.cache/design-bar/kokoro` | Where the Kokoro model is stored |
 | `WHISPER_MODEL` | `base` | `tiny`, `base`, `small`, `medium`, `large-v3` (bigger = more accurate, slower). `base.en`/`small.en` for English only. |

@@ -14,14 +14,14 @@
 <p align="center"><em>A short demo GIF goes here: see <a href="docs/RECORDING_A_DEMO.md">how to record one</a>.</em></p>
 
 Design Bar runs on your own computer, in your browser. You draw on an
-[Excalidraw](https://excalidraw.com) canvas and talk through your design; **Jarvis**, the interviewer,
+[Excalidraw](https://excalidraw.com) canvas and talk through your design; **Hobbs**, the interviewer,
 listens, answers clarifying questions, pushes back on your choices, drops a curveball halfway through
 and keeps an eye on the clock. When you stop, a judge scores the session against the level you're
 interviewing for (Senior, Staff, Principal, Engineering Manager or Senior EM), gives a hire verdict, and
 tells you what went well, what went wrong and how to improve.
 
 There are two kinds of interview: **system design**, on the canvas, and **coding**, where you solve a
-problem in Java in a real editor and run it against tests while Jarvis follows along.
+problem in Java in a real editor and run it against tests while Hobbs follows along.
 
 It uses **[Claude Code](https://code.claude.com)** as its AI, signed in with **your own Claude plan**,
 plus **Whisper** for transcription and **Kokoro** for a natural voice, both running locally. No API keys.
@@ -32,19 +32,19 @@ plus **Whisper** for transcription and **Kokoro** for a natural voice, both runn
 
 ## What it does
 
-- **A realistic interviewer.** Jarvis stays in character, never hands you the design, asks follow-ups,
+- **A realistic interviewer.** Hobbs stays in character, never hands you the design, asks follow-ups,
   pushes back on trade-offs, and gives small, graduated hints only when you're stuck.
 - **Hands-free voice.** Turn on hands-free mode and just talk: your mic stays open, a two-second pause
-  sends your words (trailing off on "um" or "and" keeps him listening), and Jarvis answers in a natural
+  sends your words (trailing off on "um" or "and" keeps him listening), and Hobbs answers in a natural
   voice. Say "let me think" and he gives you quiet time, checking in once after two minutes; stay silent
   after a question and he asks it once more in other words. All three timings are in Settings. A pill on the canvas shows listening, thinking, speaking
   or muted. Push-to-talk and typing still work.
-- **He watches your canvas.** Jarvis reads your diagram as you draw (which box connects to which), so
+- **He watches your canvas.** Hobbs reads your diagram as you draw (which box connects to which), so
   his questions fit it. If the drawing contradicts what you said, or you change direction without saying
   why, he asks about it, without hinting at what's missing. At most four times an interview, never while
   you're talking or thinking, and you can turn it off in Settings.
 - **Coding interviews.** Pick one of 14 problems written for Design Bar, or paste your own question and
-  the AI sets up starter code and tests for it. Talk it through with Jarvis as you would with a person:
+  the AI sets up starter code and tests for it. Talk it through with Hobbs as you would with a person:
   clarify the question, explain your approach, write it, test it, say what it costs. He sees your code
   and your test runs, asks about what you're doing, and never points at a bug or names the trick.
   Running tests can be switched off, for companies that don't allow it. Your code is judged with
@@ -52,7 +52,7 @@ plus **Whisper** for transcription and **Kokoro** for a natural voice, both runn
   every test run and what you said. Scores for the two kinds are kept apart.
 - **An interview clock.** 45 minutes by default, with pacing nudges near the end and up to two
   45-minute extensions (which the judge notices).
-- **A curveball.** Halfway through, Jarvis changes something that matters: 10x traffic, a region outage,
+- **A curveball.** Halfway through, Hobbs changes something that matters: 10x traffic, a region outage,
   a new compliance rule, a cost cut. In a coding interview it's a follow-up, once your solution works.
 - **Judging you can check.** The judge reads everything you said and drew, and scores 12 or more areas
   against a [written rubric](src/features/judge/model/rubric.ts) for your target level, where 3 means
@@ -69,7 +69,7 @@ plus **Whisper** for transcription and **Kokoro** for a natural voice, both runn
   limiter, chat app, news feed, ride hailing, payments and more), or have a new one written for you.
 - **Problems about building AI agents.** Eight of them, in a group of their own on the home page: a support
   agent, a coding agent, a research agent, an inbox agent, an on-call agent, a data analyst, a phone booking
-  agent and a platform for running agents. Pick the "AI Agents" domain to have a new one written. Jarvis asks
+  agent and a platform for running agents. Pick the "AI Agents" domain to have a new one written. Hobbs asks
   what matters for agents, such as what the agent may do, what ends a run, how you'd know it works and what
   happens when a page it reads tries to steer it. The judge adds two areas for that and scores the others as usual.
 - **Your choice of AI.** Claude Code by default, or Pi, or any command-line AI tool, with separate
@@ -107,7 +107,7 @@ instructions, options and troubleshooting are in **[LOCAL_SETUP.md](LOCAL_SETUP.
 ## Privacy and usage
 
 - **Your audio and transcripts stay on your computer.** Your voice is transcribed by Whisper on your
-  machine, Jarvis's voice is made by Kokoro on your machine, and your canvases, recordings, chats and
+  machine, Hobbs's voice is made by Kokoro on your machine, and your canvases, recordings, chats and
   scores are kept in your browser's storage and in `~/DesignBar`. Design Bar has no server of its own,
   no account and no analytics.
 - **Only prompts go out, through your own AI tool.** The interviewer, question generator and judge send
@@ -140,10 +140,10 @@ instructions, options and troubleshooting are in **[LOCAL_SETUP.md](LOCAL_SETUP.
 
 ```mermaid
 flowchart LR
-  B["Browser: canvas, Jarvis voice pill,<br/>dashboard, IndexedDB"] -- localhost --> S["Local bridge<br/>127.0.0.1 only"]
+  B["Browser: canvas, Hobbs voice pill,<br/>dashboard, IndexedDB"] -- localhost --> S["Local bridge<br/>127.0.0.1 only"]
   S --> A["AI tool: Claude Code,<br/>Pi or custom command"]
   S --> W["Whisper (speech to text)"]
-  S --> K["Kokoro (Jarvis's voice)"]
+  S --> K["Kokoro (Hobbs's voice)"]
   S --> D[("~/DesignBar backup")]
   S -. optional .-> R[("Your notes repo")]
   S --> J["Java (your code and its tests)"]

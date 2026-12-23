@@ -7,7 +7,7 @@ That server runs the AI tool, Whisper, Kokoro and the code you write in a coding
 flowchart LR
   subgraph Browser["Your browser (http://127.0.0.1:5180)"]
     Canvas["Excalidraw canvas or code editor<br/>+ recorder"]
-    Pill["Jarvis voice pill<br/>(hands-free mic, VAD)"]
+    Pill["Hobbs voice pill<br/>(hands-free mic, VAD)"]
     Home["Home dashboard<br/>(sessions, scores, sample questions)"]
     IDB[("IndexedDB<br/>canvases, chats, recordings,<br/>drafts, settings")]
     Canvas --- IDB
@@ -57,7 +57,7 @@ The same picture in plain text:
  Browser (127.0.0.1:5180)                    Local bridge (127.0.0.1 only)            On your computer
  ┌──────────────────────────────┐            ┌──────────────────────────┐
  │ Canvas or editor + recorder  │            │ /api/chat ───────────────┼──► Claude Code / Pi / custom CLI ──► AI provider
- │ Jarvis voice pill (mic, VAD) │──localhost─│ /api/transcribe ─────────┼──► faster-whisper (transcribe.py)     (prompts only)
+ │ Hobbs voice pill (mic, VAD)  │──localhost─│ /api/transcribe ─────────┼──► faster-whisper (transcribe.py)     (prompts only)
  │ Home dashboard               │            │ /api/tts ────────────────┼──► Kokoro (tts.py)
  │ IndexedDB (all your data)    │            │ /api/run ────────────────┼──► Java, with limits (code-runner.mjs)
  │                              │            │ /api/backup/* ───────────┼──► ~/DesignBar (plain files)
@@ -74,15 +74,15 @@ The same picture in plain text:
    instructions go to `/api/chat`.
 4. With Claude Code, the bridge hands them to a `claude -p` process it started ahead of time, and
    streams the reply back as it's written. Other tools answer once the reply is complete.
-5. As each sentence arrives, the browser asks `/api/tts` for audio, and Kokoro speaks it. Jarvis
+5. As each sentence arrives, the browser asks `/api/tts` for audio, and Kokoro speaks it. Hobbs
    starts talking after the first sentence.
 6. Everything is saved to IndexedDB as it happens and mirrored to `~/DesignBar`, so a refresh or crash
    loses nothing.
 
-## How Jarvis follows the canvas
+## How Hobbs follows the canvas
 
 `src/shared/lib/canvas/sceneGraph.ts` reads the Excalidraw scene as a graph: named boxes, which arrow
-goes from where to where, and the notes around them. Every reply Jarvis writes includes that text, which
+goes from where to where, and the notes around them. Every reply Hobbs writes includes that text, which
 adds no extra calls.
 
 He can also speak up on his own (`src/features/chatbot/lib/canvasNudge.ts`). During a recording, once the
@@ -99,7 +99,7 @@ These are ordinary system design interviews. The only difference is the question
 `src/shared/lib/agentQuestion.ts` looks for "AI agent" and the like, so it works the same for a built-in
 question, a generated one and an old recording. When it matches:
 
-- **Jarvis** gets a list of what to probe (`AGENT_PROBING` in `buildChatbotPrompt.ts`), curveballs that fit
+- **Hobbs** gets a list of what to probe (`AGENT_PROBING` in `buildChatbotPrompt.ts`), curveballs that fit
   agents, and more words that count as a hint when he speaks up about the canvas.
 - **The judge** scores two more areas, "Agent Loop & Tools" and "Agent Safety & Evaluation", is told how the
   other areas read for an agent, and can pick from `agent-reading-list.json` too. Every other area keeps its
@@ -117,7 +117,7 @@ empty. What's different:
   you see and hidden tests that only count during the interview. A question you paste goes to the
   interviewer's model once, which works out the method signature and tests (`api/setUpPasted.ts`). If that
   can't be done, you get a plain `main` method.
-- **Jarvis** (`src/features/chatbot/api/buildCodingPrompt.ts`) gets the code and the last run with every
+- **Hobbs** (`src/features/chatbot/api/buildCodingPrompt.ts`) gets the code and the last run with every
   reply. For hidden tests he's told only how many passed, so he can't let slip which one failed. His
   own remarks follow the same limits as on the canvas (`lib/codeNudge.ts`), wait until you've stopped
   typing, and are thrown away if they name a technique, a case or a bug you haven't mentioned.

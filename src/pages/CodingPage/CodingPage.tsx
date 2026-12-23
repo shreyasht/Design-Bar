@@ -100,7 +100,7 @@ export function CodingPage({ onGoHome }: CodingPageProps) {
   const [run, setRun] = useState<CodeRun>();
   const [runError, setRunError] = useState<string>();
   const [ownInput, setOwnInput] = useState<string[]>();
-  /** The last run and the code it ran, for Jarvis. */
+  /** The last run and the code it ran, for Hobbs. */
   const lastRunRef = useRef<{ run: CodeRun; code: string }>();
   /** Interview clock when everything first passed. */
   const solvedAtRef = useRef<number>();
@@ -152,7 +152,7 @@ export function CodingPage({ onGoHome }: CodingPageProps) {
     }
   }
 
-  // ---- Jarvis ----
+  // ---- Hobbs ----
 
   const getTiming = useCallback((): InterviewTiming | undefined => {
     if (!recording.isRecording || !recording.interview) return undefined;
@@ -164,7 +164,7 @@ export function CodingPage({ onGoHome }: CodingPageProps) {
     };
   }, [recording]);
 
-  /** The editor and the last run as text, for Jarvis. */
+  /** The editor and the last run as text, for Hobbs. */
   const readEditor = () => {
     const code = currentCode();
     const last = lastRunRef.current;
@@ -219,13 +219,13 @@ export function CodingPage({ onGoHome }: CodingPageProps) {
     },
   });
 
-  // Jarvis opens the interview once the recording is running, so his words are on it.
+  // Hobbs opens the interview once the recording is running, so his words are on it.
   const openingDueRef = useRef(false);
   useEffect(() => {
     if (!recording.isRecording || !openingDueRef.current) return;
     openingDueRef.current = false;
     if (settings.enableChatbot && problem) {
-      chatbot.addInterviewerMessage(openingLine(settings.interviewerName || "Jarvis", problem.title), "interviewer_response");
+      chatbot.addInterviewerMessage(openingLine(settings.interviewerName || "Hobbs", problem.title), "interviewer_response");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [recording.isRecording]);
@@ -295,7 +295,7 @@ export function CodingPage({ onGoHome }: CodingPageProps) {
   }
 
   const params = problem?.call?.kind === "method" ? problem.call.params : [];
-  const interviewer = settings.interviewerName || "Jarvis";
+  const interviewer = settings.interviewerName || "Hobbs";
 
   return (
     <div className="app-shell">

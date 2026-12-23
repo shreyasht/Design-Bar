@@ -189,7 +189,7 @@ export function SettingsDialog({
               value={form.interviewerName}
               maxLength={30}
               onChange={(e) => patch("interviewerName", e.target.value)}
-              placeholder="Jarvis"
+              placeholder="Hobbs"
             />
           </label>
           <label className="settings-field">
@@ -435,7 +435,7 @@ export function SettingsDialog({
             />
             <span className="settings-field-hint">
               In hands-free mode (headphones button in the chat), your words are sent after you&apos;ve been quiet this long.
-              If you end on &quot;um&quot;, &quot;and&quot; or &quot;so&quot;, Jarvis keeps listening a few seconds more.
+              If you end on &quot;um&quot;, &quot;and&quot; or &quot;so&quot;, Hobbs keeps listening a few seconds more.
             </span>
           </label>
           <label className="settings-field">
@@ -452,7 +452,7 @@ export function SettingsDialog({
               }}
             />
             <span className="settings-field-hint">
-              If you stay quiet this long after Jarvis asks something, he asks it once more in other words. 0 turns it off.
+              If you stay quiet this long after Hobbs asks something, he asks it once more in other words. 0 turns it off.
             </span>
           </label>
           <label className="settings-field">
@@ -469,7 +469,7 @@ export function SettingsDialog({
               }}
             />
             <span className="settings-field-hint">
-              Say &quot;let me think&quot; or &quot;give me a minute&quot; and Jarvis waits quietly. After this long he checks in
+              Say &quot;let me think&quot; or &quot;give me a minute&quot; and Hobbs waits quietly. After this long he checks in
               once, gently. 0 means he never checks in. The interview clock keeps running.
             </span>
           </label>
@@ -523,7 +523,7 @@ export function SettingsDialog({
                   className="settings-voice-test"
                   onClick={() => {
                     configureSpeech({ engine: "kokoro", kokoroVoice: form.kokoroVoice });
-                    speakText(`Hi, I'm ${form.interviewerName || "Jarvis"}, and I'll be your interviewer today. Walk me through your design.`);
+                    speakText(`Hi, I'm ${form.interviewerName || "Hobbs"}, and I'll be your interviewer today. Walk me through your design.`);
                   }}
                 >
                   Test voice

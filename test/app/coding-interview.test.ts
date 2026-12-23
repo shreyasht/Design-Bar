@@ -67,7 +67,7 @@ const run: CodeRun = {
 };
 
 describe("what a run tells", () => {
-  it("gives Jarvis counts only for hidden tests, and the judge the rest", () => {
+  it("gives Hobbs counts only for hidden tests, and the judge the rest", () => {
     expect(runSummary(run)).toBe("0 of 1 examples and 1 of 2 hidden tests passed");
     expect(runForInterviewer(run)).toContain("example 1 (x = 1) returned 3, expected 2");
     expect(runForInterviewer(run)).not.toContain("empty text");
@@ -105,9 +105,9 @@ describe("a pasted question", () => {
   });
 });
 
-describe("Jarvis in a coding interview", () => {
+describe("Hobbs in a coding interview", () => {
   it("sees the code, keeps out of the way and never gives it away", () => {
-    const prompt = buildCodingSystemPrompt(problemText(gift), undefined, "Staff Engineer", "Jarvis", "int x = 1;", "staff");
+    const prompt = buildCodingSystemPrompt(problemText(gift), undefined, "Staff Engineer", "Hobbs", "int x = 1;", "staff");
     expect(prompt).toContain("int x = 1;");
     expect(prompt).toContain("prices = [12, 5, 30, 8], card = 20 gives [0, 3]");
     expect(prompt).toContain("Never name an algorithm, a data structure or a bug");
@@ -138,7 +138,7 @@ describe("Jarvis in a coding interview", () => {
       history: [{ role: "user", text: "I'll use two loops.", timestamp: "", elapsedMs: 0, source: "voice" }],
       look: { canvas: code, before: "" },
       levelLabel: "Engineering Manager",
-      interviewerName: "Jarvis",
+      interviewerName: "Hobbs",
     });
   };
 

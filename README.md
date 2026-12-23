@@ -8,6 +8,12 @@
   <strong>Practice system design and coding interviews out loud with an AI interviewer, graded at EM, Senior EM and Principal level.<br/>Runs on your own Claude Code, no API key needed.</strong>
 </p>
 
+<p align="center">
+  <a href="https://github.com/shreyasht/Design-Bar/actions/workflows/ci.yml"><img src="https://github.com/shreyasht/Design-Bar/actions/workflows/ci.yml/badge.svg?branch=main" alt="Tests" /></a>
+  <a href="https://github.com/shreyasht/Design-Bar/actions/workflows/codeql.yml"><img src="https://github.com/shreyasht/Design-Bar/actions/workflows/codeql.yml/badge.svg?branch=main" alt="Security scan" /></a>
+  <a href="https://github.com/shreyasht/Design-Bar/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license" /></a>
+</p>
+
 ---
 
 <!-- Demo: replace docs/media/demo.gif with a short screen recording (see docs/RECORDING_A_DEMO.md). -->

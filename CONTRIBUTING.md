@@ -1,7 +1,7 @@
 # Contributing to Design Bar
 
 Thanks for helping. Bug reports, fixes, new sample questions and presets for more AI tools are all
-welcome. Please be kind and constructive: see the [code of conduct](CODE_OF_CONDUCT.md).
+welcome. For ideas on where to start, see [TODO.md](TODO.md). Please be kind and constructive: see the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Set up for development
 

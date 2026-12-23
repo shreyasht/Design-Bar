@@ -192,7 +192,7 @@ npm run build:web     # plain web build
 npm run build         # Electron build
 ```
 
-Every push runs the tests with coverage, CodeQL, a dependency audit (npm and pip) and a secret scan on
+Open work is listed in **[TODO.md](TODO.md)**. Every push runs the tests with coverage, CodeQL, a dependency audit (npm and pip) and a secret scan on
 GitHub Actions. Contributions are welcome: see **[CONTRIBUTING.md](CONTRIBUTING.md)**, the
 [code of conduct](CODE_OF_CONDUCT.md) and [how to report a security issue](SECURITY.md).
 

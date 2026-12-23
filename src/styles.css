@@ -627,13 +627,15 @@ button {
   color: hsl(var(--muted-foreground));
 }
 
-.theme-toggle-button.ui-button--default {
+.theme-toggle-button.ui-button--default,
+.theme-toggle-button.ui-button--default:hover {
   background: hsl(var(--popover));
   box-shadow: var(--edge), 0 1px 3px rgb(0 0 0 / 0.25);
   color: hsl(var(--foreground));
 }
 
-:root:not([data-theme="light"]) .theme-toggle-button.ui-button--default {
+:root:not([data-theme="light"]) .theme-toggle-button.ui-button--default,
+:root:not([data-theme="light"]) .theme-toggle-button.ui-button--default:hover {
   background: hsl(240 3% 30%);
 }
 
@@ -1969,6 +1971,7 @@ select.ui-input {
     max-height: 100dvh;
     border: 0;
     border-radius: 0;
+    box-shadow: none;
   }
 
   .judge-report-header,
@@ -3114,7 +3117,7 @@ select.ui-input {
 }
 .home-header h1 { margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -0.028em; line-height: 1.15; }
 .home-header p { margin: 6px 0 0; color: hsl(var(--muted-foreground)); font-size: 15px; }
-.home-header-actions { display: flex; gap: 8px; align-items: center; }
+.home-header-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .home-stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -3208,10 +3211,17 @@ select.ui-input {
 
 /* Scorecards on a phone: the page there, and the window on the computer that switches it on */
 .scorecards-page .home-session { grid-template-columns: 1fr 48px; }
+.scorecards-page .home-sessions { margin: 0 -12px; }
+@media (max-width: 640px) {
+  .home-page { padding-top: 28px; }
+  .home-card { padding: 20px 16px; }
+  .home-header h1 { font-size: 28px; }
+}
 .phone-unlock { display: grid; gap: 14px; max-width: 420px; }
 .phone-unlock .field-label { margin-top: 0; }
 .phone-unlock .ui-input { height: 48px; font-size: 22px; letter-spacing: 0.3em; }
 .phone-steps { margin: 18px 0 8px; padding-left: 20px; display: grid; gap: 12px; }
+.ui-dialog-header + .home-hint { margin-top: 12px; }
 .phone-value { user-select: all; overflow-wrap: anywhere; }
 .phone-code { font-size: 22px; letter-spacing: 0.15em; }
 

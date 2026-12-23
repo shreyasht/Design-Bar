@@ -1,6 +1,6 @@
 import { formatDuration } from "../../../shared/utils/utils";
-import { CheckCircle2, TrendingUp, X } from "lucide-react";
-import type { JudgeReport as JudgeReportType } from "../model/types";
+import { CheckCircle2, CircleDashed, CircleDot, TrendingUp, X } from "lucide-react";
+import type { JudgeObservation, JudgeReport as JudgeReportType, StrongAnswerPoint, ToImprove } from "../model/types";
 import { Button } from "../../../shared/components/ui/button";
 import {
   Dialog,
@@ -43,6 +43,56 @@ function ScoreBar({ score }: { score: number }) {
   );
 }
 
+const SPEAKER = { candidate: "You", interviewer: "Interviewer", canvas: "Canvas" };
+
+/** The words from the recording behind a claim, with who said them and when. */
+function Quote({ of: { quote, source, atMs } }: { of: JudgeObservation }) {
+  if (!quote) return null;
+  return (
+    <blockquote className="judge-quote">
+      “{quote}”
+      <span className="judge-quote-source">
+        {source ? SPEAKER[source] : ""}
+        {atMs !== undefined ? ` at ${formatDuration(atMs)}` : ""}
+      </span>
+    </blockquote>
+  );
+}
+
+function Improvement({ item }: { item: ToImprove }) {
+  return (
+    <li className="judge-point">
+      <strong>{item.title}.</strong> {item.note}
+      <Quote of={item} />
+      <p className="judge-how"><strong>Next time:</strong> {item.how}</p>
+      {item.say ? <p className="judge-how"><strong>You could say:</strong> “{item.say}”</p> : null}
+      {item.read.length > 0 ? (
+        <p className="judge-how">
+          <strong>Read:</strong>{" "}
+          {item.read.map((link, i) => (
+            <span key={link.url}>
+              {i > 0 ? "; " : ""}
+              <a href={link.url} target="_blank" rel="noreferrer">{link.title}</a> ({link.source})
+            </span>
+          ))}
+        </p>
+      ) : null}
+    </li>
+  );
+}
+
+const POINT_LABEL = { covered: "Covered", partly: "Partly", missed: "Missed" };
+
+function PointIcon({ status }: { status: StrongAnswerPoint["status"] }) {
+  const Icon = status === "covered" ? CheckCircle2 : status === "partly" ? CircleDot : CircleDashed;
+  return <Icon size={14} aria-label={POINT_LABEL[status]} className={`judge-point-icon judge-point-icon--${status}`} />;
+}
+
+/** "3, 3, 4" when the runs differed; nothing when they agreed. */
+function spread(scores: number[] | undefined): string {
+  return scores && new Set(scores).size > 1 ? scores.join(", ") : "";
+}
+
 export function JudgeReportDialog({ report, canvasName, durationMs, question, onClose }: JudgeReportProps) {
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
@@ -58,6 +108,12 @@ export function JudgeReportDialog({ report, canvasName, durationMs, question, on
               <span>{formatDuration(durationMs)}</span>
               <span className="judge-model-name">{report.model}</span>
               {report.targetLevel && <span>Graded as: {report.targetLevel}</span>}
+              {report.runScores && (
+                <span>
+                  Middle of {report.runScores.length} judging run{report.runScores.length === 1 ? "" : "s"}
+                  {spread(report.runScores) ? ` (${spread(report.runScores)})` : ""}
+                </span>
+              )}
               {report.timeExtensions != null && (
                 <span>
                   Time extensions: {report.timeExtensions}/2
@@ -100,18 +156,65 @@ export function JudgeReportDialog({ report, canvasName, durationMs, question, on
             </section>
           )}
 
+          {report.wentWell?.length ? (
+            <section className="judge-section">
+              <div className="judge-column judge-strengths">
+                <h3><CheckCircle2 size={13} className="judge-icon" />What went well</h3>
+                <ul>
+                  {report.wentWell.map((w) => (
+                    <li key={w.title} className="judge-point">
+                      <strong>{w.title}.</strong> {w.note}
+                      <Quote of={w} />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </section>
+          ) : null}
+
+          {report.toImprove?.length ? (
+            <section className="judge-section">
+              <div className="judge-column judge-improvements">
+                <h3><TrendingUp size={13} className="judge-icon" />What went wrong, and how to improve</h3>
+                <p className="judge-hint">Fix these first next time:</p>
+                <ol>{report.toImprove.slice(0, 3).map((i) => <Improvement key={i.title} item={i} />)}</ol>
+                {report.toImprove.length > 3 ? (
+                  <>
+                    <p className="judge-hint">Also worth working on:</p>
+                    <ul>{report.toImprove.slice(3).map((i) => <Improvement key={i.title} item={i} />)}</ul>
+                  </>
+                ) : null}
+              </div>
+            </section>
+          ) : null}
+
           <section className="judge-section">
             <h3>Dimensions</h3>
+            {report.runScores && (
+              <p className="judge-hint">
+                Each quote was found in your recording.
+                {report.removedClaims
+                  ? ` ${report.removedClaims} claim${report.removedClaims === 1 ? " was" : "s were"} left out because the recording didn't back ${report.removedClaims === 1 ? "it" : "them"} up.`
+                  : ""}
+              </p>
+            )}
             <div className="judge-dimensions">
               {report.dimensions.map((dim, index) => (
                 <div key={dim.name} className="judge-dimension" style={{ '--i': index } as React.CSSProperties}>
                   <div className="judge-dimension-header">
                     <span className="judge-dimension-name">{dim.name}</span>
+                    {spread(dim.runScores) && <span className="judge-runs">runs: {spread(dim.runScores)}</span>}
                     <ScoreBar score={dim.score} />
                   </div>
+                  {dim.unproven && (
+                    <p className="judge-hint">No quote for this score checked out, so take it with a pinch of salt.</p>
+                  )}
                   <ul className="judge-dimension-observations">
                     {dim.observations.map((obs, j) => (
-                      <li key={j}>{obs}</li>
+                      <li key={j}>
+                        {typeof obs === "string" ? obs : obs.note}
+                        {typeof obs === "string" ? null : <Quote of={obs} />}
+                      </li>
                     ))}
                   </ul>
                 </div>
@@ -119,26 +222,48 @@ export function JudgeReportDialog({ report, canvasName, durationMs, question, on
             </div>
           </section>
 
-          <section className="judge-section">
-            <div className="judge-columns">
-              <div className="judge-column judge-strengths">
-                <h3><CheckCircle2 size={13} className="judge-icon" />Strengths</h3>
-                <ul>
-                  {report.strengths.map((s, i) => (
-                    <li key={i} className="judge-point">{s}</li>
-                  ))}
-                </ul>
+          {report.strongAnswer?.length ? (
+            <section className="judge-section">
+              <h3>
+                Compared with a strong answer ({report.strongAnswer.filter((p) => p.status === "covered").length} of{" "}
+                {report.strongAnswer.length} covered)
+              </h3>
+              <ul className="judge-points">
+                {report.strongAnswer.map((p) => (
+                  <li key={p.point}>
+                    <PointIcon status={p.status} />
+                    <span>
+                      {p.point}
+                      {p.atMs !== undefined ? <span className="judge-quote-source"> at {formatDuration(p.atMs)}</span> : null}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
+          {report.toImprove ? null : (
+            <section className="judge-section">
+              <div className="judge-columns">
+                <div className="judge-column judge-strengths">
+                  <h3><CheckCircle2 size={13} className="judge-icon" />Strengths</h3>
+                  <ul>
+                    {report.strengths.map((s, i) => (
+                      <li key={i} className="judge-point">{s}</li>
+                    ))}
+                  </ul>
+                </div>
+                <div className="judge-column judge-improvements">
+                  <h3><TrendingUp size={13} className="judge-icon" />Improvements</h3>
+                  <ul>
+                    {report.improvements.map((s, i) => (
+                      <li key={i} className="judge-point">{s}</li>
+                    ))}
+                  </ul>
+                </div>
               </div>
-              <div className="judge-column judge-improvements">
-                <h3><TrendingUp size={13} className="judge-icon" />Improvements</h3>
-                <ul>
-                  {report.improvements.map((s, i) => (
-                    <li key={i} className="judge-point">{s}</li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-          </section>
+            </section>
+          )}
         </div>
 
         <DialogFooter className="judge-report-footer">

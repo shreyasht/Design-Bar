@@ -17,7 +17,8 @@ Design Bar runs on your own computer, in your browser. You draw on an
 [Excalidraw](https://excalidraw.com) canvas and talk through your design; **Jarvis**, the interviewer,
 listens, answers clarifying questions, pushes back on your choices, drops a curveball halfway through
 and keeps an eye on the clock. When you stop, a judge scores the session against the level you're
-interviewing for (Senior, Staff, Principal, Engineering Manager or Senior EM) and gives a hire verdict.
+interviewing for (Senior, Staff, Principal, Engineering Manager or Senior EM), gives a hire verdict, and
+tells you what went well, what went wrong and how to improve.
 
 It uses **[Claude Code](https://code.claude.com)** as its AI, signed in with **your own Claude plan**,
 plus **Whisper** for transcription and **Kokoro** for a natural voice, both running locally. No API keys.
@@ -43,16 +44,21 @@ plus **Whisper** for transcription and **Kokoro** for a natural voice, both runn
   45-minute extensions (which the judge notices).
 - **A curveball.** Halfway through, Jarvis changes something that matters: 10x traffic, a region outage,
   a new compliance rule, a cost cut.
-- **Level-calibrated judging.** Scores where 3 means "meets the bar" for your target level, extra areas
-  that matter at senior levels (reliability and operations, cost and security, leading through
-  ambiguity, delivery and org judgment or technical strategy, pacing, handling the curveball), and a
-  hire verdict.
+- **Judging you can check.** The judge reads everything you said and drew, and scores 12 or more areas
+  against a [written rubric](src/features/judge/model/rubric.ts) for your target level, where 3 means
+  "meets the bar". Every score comes with quotes and the time you said them, and the app checks that each
+  quote is really in the recording. It judges three times and takes the middle score, so one odd run
+  can't swing it.
+- **Feedback you can use.** What went well, what went wrong, what to do instead and what you could have
+  said, with the three most useful fixes first. Each comes with free articles on that topic from a
+  [hand-picked list](src/features/judge/model/reading-list.json), and you see how your answer compares
+  with what a strong one covers.
 - **Classic questions or fresh ones.** Start in one click on a well-known question (URL shortener, rate
   limiter, chat app, news feed, ride hailing, payments and more), or have a new one written for you.
 - **Your choice of AI.** Claude Code by default, or Pi, or any command-line AI tool, with separate
   models for the interviewer and the judge.
-- **A home dashboard.** Every interview, named after its question, with status, score, verdict and a
-  scores-over-time chart.
+- **A home dashboard.** Every interview, named after its question, with status, score, verdict, your
+  overall score over time, and each area's scores with the weakest first.
 - **Nothing gets lost.** Sessions save continuously: after a refresh or crash you can resume where you
   stopped. Everything is also mirrored as plain files to `~/DesignBar`, and can be restored from there.
 - **Optional scorecards in git.** After each session, a Markdown scorecard can be committed and pushed
@@ -92,9 +98,12 @@ instructions, options and troubleshooting are in **[LOCAL_SETUP.md](LOCAL_SETUP.
   Code; Pi and custom commands get the text alone. Audio is never sent.
 - **You run it on your own plan, under that tool's terms.** Design Bar only starts the tool's normal
   command; it never reads, copies or stores your login or tokens, and usage counts against your plan's
-  limits. It's meant for your own practice on your own computer: don't host it for others.
+  limits. Judging one interview takes four calls to the judge's model: one to list what a strong answer
+  covers, then three to score. It's meant for your own practice on your own computer: don't host it for
+  others.
 - **Optional scorecards go only where you point them.** If you turn them on, a Markdown scorecard is
-  committed and pushed, with your own git, to the repo you chose. Nothing else is pushed anywhere.
+  committed and pushed, with your own git, to the repo you chose. It holds the feedback, including short
+  quotes of what you said, so pick a private repo if that matters. Nothing else is pushed anywhere.
 - **What else the page loads.** The first setup downloads packages (npm, pip) and the Whisper and Kokoro
   models. In use, the page loads its fonts from Google Fonts and Excalidraw's drawing fonts from a public
   CDN; those requests carry no interview content.

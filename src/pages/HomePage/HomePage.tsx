@@ -11,6 +11,7 @@ import { LOCAL_AI } from "../../shared/lib/ai/localMode";
 import { restoreFromBackup } from "../../shared/lib/storage/restoreBackup";
 import { normalizeTargetLevel, targetLevelLabels } from "../../entities/settings/model/types";
 import { SAMPLE_QUESTIONS, type SampleQuestion } from "../../features/questions";
+import { areaTrends, type AreaTrend, type JudgedInterview } from "./areaTrends";
 
 export const NEW_INTERVIEW_PREFIX = "New interview";
 
@@ -30,6 +31,7 @@ type SessionRow = {
 };
 
 type ScorePoint = { date: string; score: number; title: string };
+type HomeData = { rows: SessionRow[]; points: ScorePoint[]; judged: JudgedInterview[] };
 
 const STATUS_LABEL: Record<SessionStatus, string> = {
   "in-progress": "In progress",
@@ -38,9 +40,9 @@ const STATUS_LABEL: Record<SessionStatus, string> = {
   "not-started": "Not started",
 };
 
-export async function loadSessions(): Promise<{ rows: SessionRow[]; points: ScorePoint[] }> {
+export async function loadSessions(): Promise<HomeData> {
   const index = await window.canvasAPI.list();
-  const points: ScorePoint[] = [];
+  const interviews: JudgedInterview[] = [];
   const rows = await Promise.all(
     index.canvases.map(async (canvas): Promise<SessionRow> => {
       const [recordings, chat, draft] = await Promise.all([
@@ -57,7 +59,7 @@ export async function loadSessions(): Promise<{ rows: SessionRow[]; points: Scor
       const judged = reports.filter((r) => r.report && typeof r.report.overallScore === "number");
       const title = chat?.interviewQuestion?.trim() || canvas.name;
       for (const j of judged) {
-        points.push({ date: j.report!.judgedAt || j.summary.endedAt, score: j.report!.overallScore, title });
+        interviews.push({ date: j.summary.endedAt || j.report!.judgedAt, title, report: j.report! });
       }
       // Recordings come newest first.
       const latestJudged = judged[0];
@@ -86,8 +88,9 @@ export async function loadSessions(): Promise<{ rows: SessionRow[]; points: Scor
     }),
   );
   rows.sort((a, b) => b.lastActivity.localeCompare(a.lastActivity));
-  points.sort((a, b) => a.date.localeCompare(b.date));
-  return { rows, points };
+  interviews.sort((a, b) => a.date.localeCompare(b.date));
+  const points = interviews.map(({ date, title, report }) => ({ date, title, score: report.overallScore }));
+  return { rows, points, judged: interviews };
 }
 
 function ScoreChart({ points }: { points: ScorePoint[] }) {
@@ -128,6 +131,56 @@ function ScoreChart({ points }: { points: ScorePoint[] }) {
   );
 }
 
+/** One area's scores as a small line, on the same 1 to 5 scale as every other area. */
+function AreaChart({ trend }: { trend: AreaTrend }) {
+  const { name, points, latest, previous } = trend;
+  const width = 200;
+  const height = 56;
+  const pad = 7;
+  const x = (i: number) => (points.length === 1 ? width / 2 : pad + (i / (points.length - 1)) * (width - 2 * pad));
+  const y = (score: number) => height - pad - ((score - 1) / 4) * (height - 2 * pad);
+  const change = previous === undefined || previous === latest ? "" : latest > previous ? `up from ${previous}` : `down from ${previous}`;
+  return (
+    <li className="home-area">
+      <div className="home-area-head">
+        <span className="home-area-name">{name}</span>
+        <span className="home-area-score">
+          {latest}/5 {change ? <span className="home-area-change">{change}</span> : null}
+        </span>
+      </div>
+      <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${name}: ${points.map((p) => p.score).join(", ")} out of 5`}>
+        <line x1={0} x2={width} y1={y(3)} y2={y(3)} className="home-chart-bar" />
+        <path d={points.map((p, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(p.score).toFixed(1)}`).join(" ")} className="home-chart-line" />
+        {points.map((p, i) => (
+          <circle key={i} cx={x(i)} cy={y(p.score)} r={4} className={p.olderJudge ? "home-chart-dot home-chart-dot--older" : "home-chart-dot"}>
+            <title>{`${p.title}: ${p.score}/5 on ${new Date(p.date).toLocaleDateString()}${p.olderJudge ? " (earlier judge)" : ""}`}</title>
+          </circle>
+        ))}
+      </svg>
+    </li>
+  );
+}
+
+function AreaCharts({ judged }: { judged: JudgedInterview[] }) {
+  const trends = useMemo(() => areaTrends(judged), [judged]);
+  if (trends.length === 0) return <p className="home-empty">Each area gets its own line here after the judge scores an interview.</p>;
+  return (
+    <>
+      <p className="home-hint">
+        The areas to work on come first. The dashed line is 3, the bar for your target level.
+        {trends.some((t) => t.points.some((p) => p.olderJudge))
+          ? " Hollow dots are from the earlier judge: open that recording and choose Judge again to compare fairly."
+          : ""}
+      </p>
+      <ul className="home-areas">
+        {trends.map((t) => (
+          <AreaChart key={t.name} trend={t} />
+        ))}
+      </ul>
+    </>
+  );
+}
+
 type Props = {
   onOpenSession: (canvasId: string) => void;
   onNewSession: () => void;
@@ -139,7 +192,7 @@ type Props = {
 export function HomePage({ onOpenSession, onNewSession, onStartSample }: Props) {
   const { settings, updateSettings } = useSettings();
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [data, setData] = useState<{ rows: SessionRow[]; points: ScorePoint[] }>();
+  const [data, setData] = useState<HomeData>();
   const [error, setError] = useState<string>();
   const [restoreNote, setRestoreNote] = useState<string>();
   const [restoring, setRestoring] = useState(false);
@@ -264,6 +317,11 @@ export function HomePage({ onOpenSession, onNewSession, onStartSample }: Props) 
         <h2>Scores over time</h2>
         <p className="home-hint">3 means you met the bar for your target level.</p>
         {data ? <ScoreChart points={data.points} /> : <p className="home-empty">Loading…</p>}
+      </section>
+
+      <section className="home-card">
+        <h2>Scores by area</h2>
+        {data ? <AreaCharts judged={data.judged} /> : <p className="home-empty">Loading…</p>}
       </section>
 
       <section className="home-card">

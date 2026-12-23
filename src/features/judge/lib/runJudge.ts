@@ -1,22 +1,22 @@
-import { chatCompletion } from "../../../shared/lib/ai/chatCompletion";
+import { chatCompletion, type ChatMessage } from "../../../shared/lib/ai/chatCompletion";
 import type { ChatPicture } from "../../../shared/lib/ai/localMode";
 import type { RecordingSession } from "../../../entities/recording";
 import type { JudgeStatus } from "../../../entities/recording";
-import { buildJudgePrompt } from "../api/buildJudgePrompt";
+import { buildJudgePrompt, buildStrongAnswerPrompt } from "../api/buildJudgePrompt";
 import type { JudgeReport } from "../model/types";
+import { rubricFor } from "../model/rubric";
 import { normalizeTargetLevel, targetLevelLabels, type TargetLevel } from "../../../entities/settings/model/types";
+import { combineRuns, readRun, type JudgeRun } from "./combineRuns";
+import { readInterview } from "./timeline";
 
-function extractJson(text: string): string {
+/** The same interview is judged this many times, and the middle score wins. */
+export const JUDGE_RUNS = 3;
+
+function parseJson(text: string): Record<string, unknown> {
   const fenceMatch = text.match(/```(?:json)?\s*\n?([\s\S]*?)\n?\s*```/);
-  if (fenceMatch) return fenceMatch[1].trim();
-  return text.trim();
-}
-
-function validateReport(raw: Record<string, unknown>): raw is Omit<JudgeReport, "sessionId" | "model" | "judgedAt"> {
-  return (
-    Array.isArray(raw.dimensions) &&
-    typeof raw.overallScore === "number"
-  );
+  const body = fenceMatch ? fenceMatch[1] : text;
+  // Skip any words around the object.
+  return JSON.parse(body.slice(body.indexOf("{"), body.lastIndexOf("}") + 1)) as Record<string, unknown>;
 }
 
 export async function runJudge(
@@ -30,33 +30,53 @@ export async function runJudge(
 ): Promise<JudgeReport> {
   const level = normalizeTargetLevel(targetLevel);
   const { sessionId } = session;
-  onStatusChange({ state: "running", sessionId });
+  const running = (step: string) => onStatusChange({ state: "running", sessionId, step });
+  const ask = async (messages: ChatMessage[], options?: { picture?: ChatPicture }) =>
+    parseJson(await chatCompletion(apiKey, model, messages, { temperature: 0.3, ...options }));
 
   try {
-    const messages = buildJudgePrompt(session, level);
-    const response = await chatCompletion(apiKey, model, messages, { temperature: 0.3, picture });
+    const interview = readInterview(session);
+    const areas = rubricFor(level, session).map((a) => a.name);
 
-    const jsonText = extractJson(response);
-    const parsed = JSON.parse(jsonText) as Record<string, unknown>;
-
-    if (!validateReport(parsed)) {
-      throw new Error("Invalid judge response: missing required fields (dimensions, overallScore)");
+    let points: string[] = [];
+    if (session.question?.trim()) {
+      running("Listing what a strong answer covers");
+      try {
+        const key = await ask(buildStrongAnswerPrompt(session.question.trim(), level));
+        points = (Array.isArray(key.points) ? key.points : []).filter((p): p is string => typeof p === "string" && Boolean(p.trim()));
+      } catch (err) {
+        console.warn("Couldn't list what a strong answer covers; judging without it:", err);
+      }
     }
 
+    const messages = buildJudgePrompt(session, interview, points, level);
+    let finished = 0;
+    running(`Judging ${JUDGE_RUNS} times`);
+    const results = await Promise.allSettled(
+      Array.from({ length: JUDGE_RUNS }, async (): Promise<JudgeRun> => {
+        const run = readRun(await ask(messages, { picture }), interview, areas, points);
+        running(`Judging: ${++finished} of ${JUDGE_RUNS} done`);
+        return run;
+      }),
+    );
+    const runs = results.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
+    // One good run is still a report; the scores say how many there were.
+    if (runs.length === 0) throw (results[0] as PromiseRejectedResult).reason;
+
+    const combined = combineRuns(runs, areas, points);
     const report: JudgeReport = {
       sessionId,
       model,
       judgedAt: new Date().toISOString(),
-      dimensions: parsed.dimensions,
-      overallScore: parsed.overallScore,
-      strengths: parsed.strengths as string[],
-      improvements: parsed.improvements as string[],
+      ...combined,
+      // The short lists older reports have, kept in step with the detailed feedback.
+      strengths: combined.wentWell.map((w) => `${w.title}: ${w.note}`),
+      improvements: combined.toImprove.map((i) => `${i.title}: ${i.how}`),
       targetLevel: targetLevelLabels[level],
       ...(session.interview && {
         timeExtensions: session.interview.extensions,
         plannedMinutes: session.interview.baseMinutes,
       }),
-      ...(typeof parsed.levelVerdict === "string" && { levelVerdict: parsed.levelVerdict }),
     };
 
     onStatusChange({ state: "done", sessionId, report });

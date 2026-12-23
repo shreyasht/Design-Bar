@@ -1,7 +1,7 @@
 # Contributing to Design Bar
 
-Thanks for helping. Bug reports, fixes, new sample questions and presets for more AI tools are all
-welcome. For ideas on where to start, see [TODO.md](TODO.md). Please be kind and constructive: see the [code of conduct](CODE_OF_CONDUCT.md).
+Thanks for helping. Bug reports, fixes, new sample questions, reading links and presets for more AI
+tools are all welcome. For ideas on where to start, see [TODO.md](TODO.md). Please be kind and constructive: see the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Set up for development
 
@@ -45,6 +45,28 @@ streamed. Every other tool goes through the generic command runner.
 Rules for any backend: never read, copy or store the tool's credentials; build commands as argument
 lists, not shell strings; keep anything that chooses a command in `design-bar.config.json`, never in a
 request from the browser.
+
+## Adding to the reading list
+
+After an interview, the feedback links to articles on the topics to work on. The judge only names topics;
+the links come from `src/features/judge/model/reading-list.json`. To add one, put a title, a source and an
+address under a topic that's already there, or add a topic with a short `about`, which is what the judge
+chooses by.
+
+- Open the page yourself first. It should be free to read without signing in, and explain the idea well.
+- Prefer the original source: engineering blogs, papers, official guides, well-known books that are free online.
+- Use the page's plain `https` address, without tracking or anything else after a `?` or `#`.
+- Link to it; don't copy text from it.
+
+`npm run check:links` opens every link and names the ones that are gone. GitHub runs it when the list changes.
+
+## Changing the judge
+
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#when-you-stop) explains how judging works. The rubric is in
+`src/features/judge/model/rubric.ts` and the instructions in `src/features/judge/api/buildJudgePrompt.ts`.
+After changing either, run `npm run judge:check`: it puts three made-up interviews in front of your real AI
+tool and fails if the scores aren't fair. It uses your plan, 12 judge calls in all. Sample interviews must
+be made up, never someone's real session.
 
 ## Tests and checks
 

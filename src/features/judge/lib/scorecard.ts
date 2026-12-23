@@ -2,7 +2,7 @@
 // by the local server, which commits and pushes it with your own git.
 
 import { LOCAL_AI } from "../../../shared/lib/ai/localMode";
-import type { JudgeReport, RecordingSession } from "../../../entities/recording";
+import type { JudgeObservation, JudgeReport, RecordingSession } from "../../../entities/recording";
 import { EXTENSION_MINUTES } from "../../../entities/recording/model/types";
 import { formatDuration } from "../../../shared/utils/utils";
 
@@ -39,6 +39,11 @@ export function scorecardFileName(session: RecordingSession, title: string): str
   return `${date}-${slug(title)}-${session.sessionId.slice(0, 8)}.md`;
 }
 
+/** ` "the words" (12:30)`, or nothing when a claim has no quote. */
+function quoted({ quote, atMs }: JudgeObservation): string {
+  return quote ? ` "${quote}"${atMs !== undefined ? ` (${formatDuration(atMs)})` : ""}` : "";
+}
+
 export function buildScorecard(
   session: RecordingSession,
   report: JudgeReport,
@@ -57,6 +62,7 @@ export function buildScorecard(
     `- **${status.completed ? "Overall score" : "Score so far"}:** ${report.overallScore}/5 (3 = meets the bar for the target level)`,
   );
   if (report.levelVerdict) lines.push(`- **Verdict:** ${report.levelVerdict}`);
+  if (report.runScores) lines.push(`- **Judging runs:** ${report.runScores.join(", ")} (the score is the middle one)`);
   lines.push(`- **Duration:** ${formatDuration(session.durationMs)}`);
   if (meta) {
     lines.push(
@@ -70,6 +76,25 @@ export function buildScorecard(
     lines.push("");
     lines.push(session.question.trim());
   }
+  if (report.wentWell?.length) {
+    lines.push("");
+    lines.push("## What went well");
+    lines.push("");
+    for (const w of report.wentWell) lines.push(`- **${w.title}.** ${w.note}${quoted(w)}`);
+  }
+  if (report.toImprove?.length) {
+    lines.push("");
+    lines.push("## What went wrong, and how to improve");
+    lines.push("");
+    lines.push("The first three matter most next time.");
+    lines.push("");
+    report.toImprove.forEach((item, i) => {
+      lines.push(`${i + 1}. **${item.title}.** ${item.note}${quoted(item)}`);
+      lines.push(`   - Next time: ${item.how}`);
+      if (item.say) lines.push(`   - You could say: "${item.say}"`);
+      if (item.read.length) lines.push(`   - Read: ${item.read.map((l) => `[${l.title}](${l.url}) (${l.source})`).join("; ")}`);
+    });
+  }
   lines.push("");
   lines.push("## Scores");
   lines.push("");
@@ -80,15 +105,25 @@ export function buildScorecard(
     lines.push("");
     lines.push(`### ${d.name}: ${d.score}/5`);
     lines.push("");
-    for (const o of d.observations ?? []) lines.push(`- ${o}`);
+    if (d.unproven) lines.push("- (No quote for this score checked out.)");
+    for (const o of d.observations ?? []) {
+      lines.push(typeof o === "string" ? `- ${o}` : `- ${o.note}${quoted(o)}`);
+    }
   }
-  if (report.strengths?.length) {
+  if (report.strongAnswer?.length) {
+    lines.push("");
+    lines.push("## Compared with a strong answer");
+    lines.push("");
+    for (const p of report.strongAnswer) lines.push(`- **${p.status}:** ${p.point}`);
+  }
+  // Reports from before the detailed feedback have these two short lists instead.
+  if (!report.toImprove && report.strengths?.length) {
     lines.push("");
     lines.push("## Strengths");
     lines.push("");
     for (const s of report.strengths) lines.push(`- ${s}`);
   }
-  if (report.improvements?.length) {
+  if (!report.toImprove && report.improvements?.length) {
     lines.push("");
     lines.push("## To improve");
     lines.push("");

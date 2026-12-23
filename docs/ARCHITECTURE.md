@@ -91,11 +91,42 @@ conversation has overtaken, is dropped too; he never talks over you or into your
 
 ## When you stop
 
-The judge prompt (the whole session: drawing events, what you said, the chat, the
-clock, the level you're aiming for) goes through `/api/chat` with the judge's model, with a picture of the canvas as a backup to its text
-form, and the result
-is saved with the recording. If scorecards are on, a Markdown file is committed and pushed to your
-notes repo with your own git.
+`src/features/judge/lib/runJudge.ts` turns the recording into a report:
+
+1. **Read the interview** (`timeline.ts`). Everything said, typed, asked and drawn becomes one list of
+   numbered lines on the interview clock, split into phases (requirements, estimates, high-level design,
+   deep dive, wrap-up). Nothing said is cut. Moved and restyled boxes, repeated turns and the
+   interviewer's own voice picked up by your mic are left out. The final diagram follows as text, with a
+   picture as a backup (Claude Code only).
+2. **Ask what a strong answer covers.** One call that sees only the question and the level, so the list
+   can't be bent to fit what you did.
+3. **Judge three times at once.** Each run scores every area against the written rubric for your level
+   (`model/rubric.ts`), and backs each claim with a line number and a quote, or with words that would
+   have come up if you'd covered something.
+4. **Check every claim** (`evidence.ts`). This is plain code, not another AI: a quote must be in the
+   recording, and "you never mentioned X" must be true. What fails is thrown out, and a score with
+   nothing left to back it doesn't count. The report shows the recording's own words, not the judge's copy.
+5. **Combine** (`combineRuns.ts`). The middle score wins, for each area and overall. The written feedback
+   comes from the run closest to the combined scores, so it reads as one voice.
+6. **Add the reading.** The judge only names topics. The links come from `model/reading-list.json`, so a
+   report can't hold a made-up address.
+
+The report is saved with the recording, and "Judge again" in the recording's window replaces it. If
+scorecards are on, a Markdown file is committed and pushed to your notes repo with your own git.
+
+### Is the judge itself any good?
+
+`test/judge/samples.ts` holds three made-up interviews (a strong, a solid and a weak one) with the scores
+a fair judge should give. They're used twice:
+
+- **On every push**, offline, with saved judge replies. This proves the parts around the AI: that it's
+  shown the whole interview, that made-up quotes are thrown out, that one wild run can't move a score, and
+  that the report comes out right. It can't prove that a real AI scores fairly. The replies are written by
+  hand until you save real ones.
+- **When you run `npm run judge:check`**, with your real AI tool. This does test the scoring. It takes four
+  judge calls for each sample (add `-- -t weak` to run one). When the scores are fair, the replies are
+  saved in `test/judge/recorded/`; commit them and the tests replay those instead. If the judge's
+  instructions change later, the tests print a reminder to run it again.
 
 ## Code map
 
@@ -111,7 +142,7 @@ notes repo with your own git.
 | `server/ai-backends.mjs` | Which AI tool runs and how its command line is built |
 | `server/transcribe.py`, `server/tts.py` | Whisper and Kokoro workers |
 | `scripts/setup.mjs` | `npm run setup` |
-| `test/` | Vitest (app and bridge) and pytest (Python helpers), with stand-in programs in `test/fixtures` |
+| `test/` | Vitest (app and bridge) and pytest (Python helpers), with stand-in programs in `test/fixtures` and sample interviews in `test/judge` |
 
 ## Safety rails in the bridge
 

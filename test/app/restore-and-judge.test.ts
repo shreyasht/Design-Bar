@@ -68,24 +68,28 @@ describe("restore from the disk backup", () => {
 
 describe("judge", () => {
   it("parses a fenced JSON reply and adds the level and clock details", async () => {
-    vi.spyOn(globalThis, "fetch").mockImplementation(
+    const fetch = vi.spyOn(globalThis, "fetch").mockImplementation(
       async () =>
         new Response(
           JSON.stringify({
-            content: '```json\n{"overallScore": 3, "dimensions": [], "strengths": ["a"], "improvements": ["b"], "levelVerdict": "Lean hire"}\n```',
+            content: '```json\n{"overallScore": 3, "dimensions": [{"name": "Scalability", "score": 3}], "levelVerdict": "Lean hire"}\n```',
           }),
         ),
     );
     const statuses: string[] = [];
-    const report = await runJudge("local", "smart", session, (s) => statuses.push(s.state), "staff");
+    const report = await runJudge("local", "smart", session, (s) => statuses.push(s.state === "running" ? s.step ?? "" : s.state), "staff");
     expect(report).toMatchObject({ overallScore: 3, targetLevel: "Staff Engineer", levelVerdict: "Lean hire", timeExtensions: 1, plannedMinutes: 45 });
-    expect(statuses).toEqual(["running", "done"]);
+    // No question was recorded, so there's no strong answer to compare with: three judging calls only.
+    expect(fetch).toHaveBeenCalledTimes(3);
+    expect(statuses[0]).toBe("Judging 3 times");
+    expect(statuses[statuses.length - 1]).toBe("done");
   });
 
   it("reports a reply that isn't a valid scorecard", async () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response(JSON.stringify({ content: '{"summary": "no scores"}' })));
     const statuses: string[] = [];
     await expect(runJudge("local", "smart", session, (s) => statuses.push(s.state))).rejects.toThrow(/missing required fields/);
-    expect(statuses).toEqual(["running", "error"]);
+    expect(statuses[0]).toBe("running");
+    expect(statuses[statuses.length - 1]).toBe("error");
   });
 });

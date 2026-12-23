@@ -184,7 +184,7 @@ export function Toolbar({
               onClick={onJudge}
               className={judgeStatus.state === "running" ? "judge-button-running" : ""}
               aria-label="Run judge evaluation"
-              title="Judge"
+              title={judgeStatus.state === "running" ? judgeStatus.step ?? "Judging" : "Judge"}
             >
               {judgeStatus.state === "running" ? (
                 <Loader2 aria-hidden="true" size={14} />

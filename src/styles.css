@@ -1838,6 +1838,81 @@ button {
   list-style: disc;
 }
 
+.judge-dimension-observations li + li {
+  margin-top: 6px;
+}
+
+.judge-quote {
+  margin: 3px 0 0;
+  padding-left: 8px;
+  border-left: 2px solid hsl(var(--border));
+  color: hsl(var(--foreground) / 0.86);
+}
+
+.judge-quote-source,
+.judge-runs {
+  margin-left: 6px;
+  color: hsl(var(--muted-foreground));
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.judge-runs {
+  margin-left: auto;
+}
+
+.judge-hint {
+  margin: 0 0 8px;
+  color: hsl(var(--muted-foreground));
+  font-size: 12px;
+}
+
+.judge-dimension .judge-hint {
+  margin: 8px 0 0;
+}
+
+.judge-points {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.judge-points li {
+  display: flex;
+  gap: 8px;
+}
+
+.judge-point-icon {
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+
+.judge-point-icon--covered { color: #69db7c; }
+.judge-point-icon--partly { color: #ffd43b; }
+.judge-point-icon--missed { color: #ff6b6b; }
+
+.judge-column ol {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding-left: 18px;
+}
+
+.judge-how {
+  margin: 4px 0 0;
+}
+
+.judge-how a {
+  color: inherit;
+  text-underline-offset: 2px;
+}
+
 .judge-columns {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -3036,6 +3111,20 @@ button {
 .home-chart-line { fill: none; stroke: #748ffc; stroke-width: 2.5; }
 .home-chart-dot { fill: #748ffc; stroke: hsl(var(--background)); stroke-width: 2; }
 .home-chart-label { fill: hsl(var(--muted-foreground)); font-size: 11px; }
+.home-chart-dot--older { fill: hsl(var(--background)); stroke: #748ffc; }
+.home-areas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 16px 24px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.home-area svg { display: block; width: 100%; margin-top: 4px; }
+.home-area-head { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+.home-area-name { font-weight: 600; }
+.home-area-score { flex: 0 0 auto; font-weight: 700; }
+.home-area-change { color: hsl(var(--muted-foreground)); font-size: 11px; font-weight: 400; }
 .home-sessions { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .home-session {
   width: 100%;

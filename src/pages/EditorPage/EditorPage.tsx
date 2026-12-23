@@ -634,7 +634,8 @@ export function EditorPage({ onGoHome }: EditorPageProps = {}) {
           }}
           onJudge={(session) => {
             recording.setLastSession(session);
-            void handleJudge();
+            // Judge the recording that's open, not whichever one was last before this click.
+            void recording.runJudgeEvaluation(session);
           }}
           onViewReport={() => recording.setShowJudgeReport(true)}
           onRetryTranscription={(session) => recording.retryTranscription(session)}

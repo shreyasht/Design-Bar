@@ -1,0 +1,161 @@
+{
+  "requirements": {
+    "about": "Requirements, scope and the order to take a design interview in",
+    "links": [
+      { "title": "Delivery framework for system design interviews", "source": "Hello Interview", "url": "https://www.hellointerview.com/learn/system-design/in-a-hurry/delivery" },
+      { "title": "The System Design Primer", "source": "Donne Martin, GitHub", "url": "https://github.com/donnemartin/system-design-primer" }
+    ]
+  },
+  "estimates": {
+    "about": "Rough numbers: traffic, storage, latency, and letting them shape the design",
+    "links": [
+      { "title": "Non-abstract large system design (a worked sizing)", "source": "Google SRE Workbook", "url": "https://sre.google/workbook/non-abstract-design/" },
+      { "title": "Numbers every computer engineer should know", "source": "freeCodeCamp", "url": "https://www.freecodecamp.org/news/must-know-numbers-for-every-computer-engineer/" }
+    ]
+  },
+  "diagrams": {
+    "about": "Drawing a system so others can follow it",
+    "links": [{ "title": "Introduction to the C4 model", "source": "Simon Brown", "url": "https://c4model.com/introduction" }]
+  },
+  "tradeoffs": {
+    "about": "Comparing real alternatives and saying why one won",
+    "links": [
+      { "title": "Design docs at Google", "source": "Malte Ubl", "url": "https://www.industrialempathy.com/posts/design-docs-at-google/" },
+      { "title": "Choose boring technology", "source": "Dan McKinley", "url": "https://mcfunley.com/choose-boring-technology" }
+    ]
+  },
+  "caching": {
+    "about": "Caches: what to cache, expiry, misses that pile up, and living without the cache",
+    "links": [
+      { "title": "Caching challenges and strategies", "source": "Amazon Builders' Library", "url": "https://builder.aws.com/content/3K9TeXp6strMiJ4vhakpRD7BQWO/caching-challenges-and-strategies" },
+      { "title": "What is a CDN?", "source": "Cloudflare", "url": "https://www.cloudflare.com/learning/cdn/what-is-a-cdn/" }
+    ]
+  },
+  "sharding": {
+    "about": "Splitting data across servers, hot partitions and unique ids",
+    "links": [
+      { "title": "Sharding and IDs at Instagram", "source": "Instagram Engineering", "url": "https://instagram-engineering.com/1cf5a71e5a5c" },
+      { "title": "Designing partition keys to spread the load", "source": "Amazon DynamoDB docs", "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-partition-key-uniform-load.html" }
+    ]
+  },
+  "consistency": {
+    "about": "How consistent the data has to be, replication lag and the CAP trade-off",
+    "links": [
+      { "title": "Strong consistency models", "source": "Kyle Kingsbury (Aphyr)", "url": "https://aphyr.com/posts/313-strong-consistency-models" },
+      { "title": "Consistency models, mapped", "source": "Jepsen", "url": "https://jepsen.io/consistency/models" }
+    ]
+  },
+  "queues": {
+    "about": "Queues, streams, background work and backlogs",
+    "links": [
+      { "title": "Avoiding insurmountable queue backlogs", "source": "Amazon Builders' Library", "url": "https://builder.aws.com/content/3EuRcgkTP1MI0c7zM8W6HL3WIqA/avoiding-insurmountable-queue-backlogs" },
+      { "title": "The Log", "source": "Jay Kreps, LinkedIn Engineering", "url": "https://engineering.linkedin.com/distributed-systems/log-what-every-software-engineer-should-know-about-real-time-datas-unifying" }
+    ]
+  },
+  "feeds": {
+    "about": "Feeds and fan-out: building them on write, on read, or both, and very popular accounts",
+    "links": [{ "title": "How do you build a social media feed?", "source": "Milan Jovanović", "url": "https://milanjovanovic.tech/blog/how-do-you-build-a-social-media-feed-system-design" }]
+  },
+  "realtime": {
+    "about": "Pushing updates to clients: WebSockets and server-sent events",
+    "links": [
+      { "title": "The WebSocket API", "source": "MDN", "url": "https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API" },
+      { "title": "Using server-sent events", "source": "MDN", "url": "https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events" }
+    ]
+  },
+  "api-design": {
+    "about": "Clear APIs, errors, versions, and safe repeats (idempotency)",
+    "links": [
+      { "title": "Designing robust and predictable APIs with idempotency", "source": "Stripe", "url": "https://stripe.com/blog/idempotency" },
+      { "title": "Web API design best practices", "source": "Microsoft Learn", "url": "https://learn.microsoft.com/en-us/azure/architecture/best-practices/api-design" }
+    ]
+  },
+  "data-modelling": {
+    "about": "Tables, keys and indexes that fit how the data is read",
+    "links": [{ "title": "Use The Index, Luke", "source": "Markus Winand", "url": "https://use-the-index-luke.com/" }]
+  },
+  "transactions": {
+    "about": "Work that spans several services: sagas and the outbox pattern",
+    "links": [
+      { "title": "The saga pattern", "source": "Chris Richardson, microservices.io", "url": "https://microservices.io/patterns/data/saga.html" },
+      { "title": "The transactional outbox pattern", "source": "Chris Richardson, microservices.io", "url": "https://microservices.io/patterns/data/transactional-outbox.html" }
+    ]
+  },
+  "overload": {
+    "about": "Rate limits, load shedding and traffic spikes",
+    "links": [
+      { "title": "Scaling your API with rate limiters", "source": "Stripe", "url": "https://stripe.com/blog/rate-limiters" },
+      { "title": "Handling overload", "source": "Google SRE Book", "url": "https://sre.google/sre-book/handling-overload/" }
+    ]
+  },
+  "failures": {
+    "about": "Timeouts, retries, and stopping one failure from spreading",
+    "links": [
+      { "title": "Timeouts, retries and backoff with jitter", "source": "Amazon Builders' Library", "url": "https://builder.aws.com/content/3EumjoZascWd1oZiEgL8ORlv3qE/timeouts-retries-and-backoff-with-jitter" },
+      { "title": "Addressing cascading failures", "source": "Google SRE Book", "url": "https://sre.google/sre-book/addressing-cascading-failures/" }
+    ]
+  },
+  "multi-region": {
+    "about": "Losing a region, failover, and how fast you'd recover",
+    "links": [{ "title": "Disaster recovery options in the cloud", "source": "AWS", "url": "https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html" }]
+  },
+  "slos": {
+    "about": "Availability and latency targets, and what they cost",
+    "links": [{ "title": "Service level objectives", "source": "Google SRE Book", "url": "https://sre.google/sre-book/service-level-objectives/" }]
+  },
+  "monitoring": {
+    "about": "What to measure, what to alert on, and being on call",
+    "links": [
+      { "title": "Monitoring distributed systems", "source": "Google SRE Book", "url": "https://sre.google/sre-book/monitoring-distributed-systems/" },
+      { "title": "Being on call", "source": "Google SRE Workbook", "url": "https://sre.google/workbook/on-call/" }
+    ]
+  },
+  "releases": {
+    "about": "Rolling a change out safely and rolling it back",
+    "links": [{ "title": "Canarying releases", "source": "Google SRE Workbook", "url": "https://sre.google/workbook/canarying-releases/" }]
+  },
+  "incidents": {
+    "about": "Running an incident, and learning from it afterwards",
+    "links": [
+      { "title": "Incident response", "source": "Google SRE Workbook", "url": "https://sre.google/workbook/incident-response/" },
+      { "title": "Postmortem culture", "source": "Google SRE Workbook", "url": "https://sre.google/workbook/postmortem-culture/" }
+    ]
+  },
+  "security": {
+    "about": "Access, abuse and protecting data in an API",
+    "links": [{ "title": "Top 10 API security risks", "source": "OWASP", "url": "https://api-security.owasp.org/editions/2023/en/0x11-t10/" }]
+  },
+  "cost": {
+    "about": "What drives the bill and how to keep it in check",
+    "links": [{ "title": "Cost optimization", "source": "Google Cloud Well-Architected Framework", "url": "https://docs.cloud.google.com/architecture/framework/cost-optimization" }]
+  },
+  "delivery": {
+    "about": "Phases, a first release worth having, and build or buy",
+    "links": [
+      { "title": "Making sense of MVP", "source": "Henrik Kniberg", "url": "https://blog.crisp.se/2016/01/25/henrikkniberg/making-sense-of-mvp" },
+      { "title": "Build vs. buy", "source": "Entropic Thoughts", "url": "https://entropicthoughts.com/build-vs-buy" }
+    ]
+  },
+  "migration": {
+    "about": "Moving from an old system to a new one without stopping",
+    "links": [
+      { "title": "Online migrations at scale", "source": "Stripe", "url": "https://stripe.com/blog/online-migrations" },
+      { "title": "Strangler fig", "source": "Martin Fowler", "url": "https://martinfowler.com/bliki/StranglerFigApplication.html" }
+    ]
+  },
+  "teams": {
+    "about": "Who owns what, and how team boundaries shape the system",
+    "links": [
+      { "title": "Team Topologies", "source": "Martin Fowler", "url": "https://martinfowler.com/bliki/TeamTopologies.html" },
+      { "title": "Conway's law", "source": "Martin Fowler", "url": "https://martinfowler.com/bliki/ConwaysLaw.html" }
+    ]
+  },
+  "strategy": {
+    "about": "Technical direction: long-term bets and how to write them down",
+    "links": [{ "title": "Writing an engineering strategy", "source": "Will Larson", "url": "https://lethain.com/eng-strategies/" }]
+  },
+  "communication": {
+    "about": "Explaining a decision clearly, to engineers and to executives",
+    "links": [{ "title": "Present to executives", "source": "Will Larson", "url": "https://lethain.com/present-to-executives/" }]
+  }
+}

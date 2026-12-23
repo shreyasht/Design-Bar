@@ -2,10 +2,41 @@ import type { ChatbotMessage, ExcalidrawElementData, TranscriptionSegment } from
 
 export type { ChatbotMessage, TranscriptionSegment };
 
+/** One claim behind a score. Every quote here was found in the recording by code, not taken on trust. */
+export type JudgeObservation = {
+  note: string;
+  quote?: string;
+  source?: "candidate" | "interviewer" | "canvas";
+  /** When it was said or drawn, on the interview clock. */
+  atMs?: number;
+};
+
 export type JudgeDimension = {
   name: string;
   score: number;
-  observations: string[];
+  /** Plain strings in reports from before quotes were checked. */
+  observations: (string | JudgeObservation)[];
+  /** The score each judging run gave; `score` is the middle one. */
+  runScores?: number[];
+  /** None of the claims behind this score could be found in the recording. */
+  unproven?: boolean;
+};
+
+/** One thing a strong answer to this question covers, and whether this interview did. */
+export type StrongAnswerPoint = { point: string; status: "covered" | "partly" | "missed"; atMs?: number };
+
+export type ReadingLink = { title: string; source: string; url: string };
+
+/** Something that went well, with the moment that shows it. */
+export type WentWell = JudgeObservation & { title: string };
+
+/** Something that went wrong (`note`), what to do instead, and where to read more. */
+export type ToImprove = JudgeObservation & {
+  title: string;
+  how: string;
+  /** A line the candidate could have said in this interview. */
+  say?: string;
+  read: ReadingLink[];
 };
 
 export type JudgeReport = {
@@ -23,11 +54,19 @@ export type JudgeReport = {
   /** Interview clock: planned minutes and 45-minute extensions used. */
   plannedMinutes?: number;
   timeExtensions?: number;
+  /** The overall score from each judging run; `overallScore` is the middle one. */
+  runScores?: number[];
+  /** Claims left out because their quote wasn't in the recording. */
+  removedClaims?: number;
+  strongAnswer?: StrongAnswerPoint[];
+  /** Detailed feedback, in order of importance; the first three of `toImprove` are the top fixes. */
+  wentWell?: WentWell[];
+  toImprove?: ToImprove[];
 };
 
 export type JudgeStatus =
   | { state: "idle" }
-  | { state: "running"; sessionId: string }
+  | { state: "running"; sessionId: string; step?: string }
   | { state: "done"; sessionId: string; report: JudgeReport }
   | { state: "error"; sessionId: string; error: string };
 

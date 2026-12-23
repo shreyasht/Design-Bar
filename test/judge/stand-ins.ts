@@ -1,0 +1,154 @@
+// Judge replies written by hand for the sample interviews. They stand in for a
+// real judge in the offline tests, until `npm run judge:check` saves real ones
+// (see recorded.ts). They test everything around the AI's judgement, not the
+// judgement itself.
+
+type Claim = [note: string, proof: string | string[]];
+type Area = [name: string, score: number, ...claims: Claim[]];
+type StandIn = {
+  overall: number;
+  verdict: string;
+  areas: Area[];
+  wentWell: [title: string, note: string, quote: string][];
+  toImprove: [title: string, note: string, proof: string | string[], how: string, say: string, read: string[]][];
+  strongAnswer: { points: string[]; status: ("covered" | "partly" | "missed")[] };
+};
+
+const STAND_INS: Record<string, StandIn> = {
+  "strong-url-shortener": {
+    overall: 4,
+    verdict: "Hire at Engineering Manager: the redirect path is treated as the product and the plan to deliver it is concrete.",
+    areas: [
+      ["Requirements & Scope", 4, ["Sets targets and lets them steer the design.", "my targets are 99.99 percent availability on redirects and under 50 milliseconds at the server for p99"]],
+      ["Problem Navigation", 4, ["Names the crux early.", "So the crux is the read path with very uneven traffic"]],
+      ["High-Level Architecture", 4, ["The read path can be followed on the diagram.", "Redirect service -> Redis cache: 1. look up"], ["Splits creation from redirects for a reason.", "redirects have to stay up even if creating links is down"]],
+      ["Tradeoffs & Reasoning", 4, ["Compares three ways to make codes.", "Hashing the long URL gives collisions I'd have to check on every write"]],
+      ["Deep Dives", 4, ["Explains the stampede when a hot link expires.", "The risk is the moment it expires: thousands of requests miss together"]],
+      ["Scalability", 4, ["Shows the arithmetic.", "about 40 writes a second, call it 200 at peak"]],
+      ["Data & API Design", 4, ["Handles retries and duplicates.", "an idempotency key, so a retry from a flaky client doesn't create two links"]],
+      ["Communication", 4, ["Signposts the plan.", "I'll sketch the whole thing first, then go deep on redirects"]],
+      ["Pacing & Time Management", 4, ["Leaves room for a summary.", "To sum up: the redirect path is the product"]],
+      ["Reliability & Operations", 4, ["Alerts are few and tied to users.", "I'd page on two things only: redirect success rate over five minutes, and p99 latency"]],
+      ["Cost & Security", 4, ["Names a specific threat.", "short links are loved by phishers"]],
+      ["Ambiguity & Leadership", 4, ["Finds out who the customer is before designing.", "Who's the customer here, and what matters most to them?"]],
+      ["Adapting to the Curveball", 4, ["Says what users see now, then the lasting fix.", "we'd see one to two minutes of errors for that region"]],
+      ["Delivery & Org Judgment", 4, ["Each phase proves something.", "one region, create and redirect, no custom aliases, used by our own marketing team"]],
+    ],
+    wentWell: [
+      ["You made the redirect the product", "You turned one answer about the customer into the target that drove the whole design.", "That tells me the redirect is the product"],
+      ["You planned for losing Redis", "Knowing the store can take the misses is exactly the depth an EM needs.", "So Redis is there for latency, not for survival"],
+    ],
+    toImprove: [
+      ["Put a number on the CDN cost", "You called the CDN the biggest line but never said how big, so the buy decision rests on trust.", "The CDN is the biggest line, because every redirect goes through it", "Give a rough monthly figure and compare it with your own servers.", "At ten billion redirects a month I'd expect the CDN to cost a few tens of thousands of dollars.", ["cost", "estimates"]],
+      ["Say who runs an incident", "On-call came up, but not how an outage is run, which matters at this level.", ["incident", "postmortem"], "Name who leads, who talks to customers and what happens afterwards.", "The on-call engineer leads, I talk to customers, and we write it up within a week.", ["incidents"]],
+      ["Check in more often", "You talked for long stretches in the middle without checking the interviewer was with you.", "Clicks go onto a queue and get counted in batches", "Pause after each main part and ask where they'd like to go next.", "Shall I go deeper here, or move on to analytics?", ["communication", "made-up-topic"]],
+    ],
+    strongAnswer: {
+      points: ["Separate the read path from creating links.", "Make short codes without collisions or a single counter.", "Survive the loss of the cache.", "Say how click counts stay out of the redirect's way."],
+      status: ["covered", "covered", "covered", "covered"],
+    },
+  },
+  "solid-rate-limiter": {
+    overall: 3,
+    verdict: "Leans hire at Engineering Manager: a correct, clear design that needed prompting on risk and ownership.",
+    areas: [
+      ["Requirements & Scope", 3, ["Agrees the limits and the behaviour when over them.", "limit per key, different tiers, return a 429 when over the limit"]],
+      ["Problem Navigation", 3, ["Goes from requirements to a full design in order.", "For estimates, 50,000 requests a second, and maybe 100,000 active keys"]],
+      ["High-Level Architecture", 3, ["The check can be followed box to box.", "API gateway -> Rate limiter: check key"]],
+      ["Tradeoffs & Reasoning", 3, ["Compares counting algorithms when asked.", "A sliding log is exact but stores every request"]],
+      ["Deep Dives", 3, ["Fixes the race correctly.", "In Redis I can do that in a small Lua script, which runs atomically"]],
+      ["Scalability", 3, ["Knows when one node runs out.", "50,000 operations a second is close to what one node can do"]],
+      ["Data & API Design", 3, ["Keeps two numbers per key.", "the tokens left and the last refill time"]],
+      ["Communication", 3, ["Explains why the counters are shared.", "The counters need to be shared because a client can hit any gateway server"]],
+      ["Pacing & Time Management", 3, ["Reaches a wrap-up in time.", "To summarise, it's a token bucket in Redis"]],
+      ["Reliability & Operations", 3, ["Decides to fail open and says why.", "blocking all customers is worse than letting too many through for a few minutes"]],
+      ["Cost & Security", 2, ["Cost never comes up.", ["cost of running", "budget", "cheaper", "expensive"]]],
+      ["Ambiguity & Leadership", 3, ["Needed a prompt to see the risk of failing open.", "Is there any danger in failing open?"]],
+      ["Adapting to the Curveball", 3, ["Says what breaks, fixes it and names the price.", "a customer might stay blocked up to a second longer than they should"]],
+      ["Delivery & Org Judgment", 3, ["A sensible staged rollout.", "I'd first run it in a log only mode"]],
+    ],
+    wentWell: [
+      ["You caught the race", "You saw that reading and writing must happen together, and fixed it simply.", "So the read and the write have to happen together"],
+      ["You rolled out safely", "Watching first and blocking later protects paying customers.", "so we see who would be blocked without blocking anyone"],
+    ],
+    toImprove: [
+      ["Raise the risk yourself", "You chose to fail open, and the danger only came up when you were asked.", "I guess the servers could have a rough local limit as a backup", "When you pick a failure mode, name its worst case straight away and what limits it.", "Failing open leaves us exposed during an attack, so each gateway keeps a rough local limit too.", ["overload", "failures"]],
+      ["Bring up cost", "Cost never came up, and at this level it should shape at least one choice.", ["cheaper", "budget", "expensive"], "Say what the extra Redis nodes cost against a managed gateway that already has rate limits.", "Before we build this, I'd price the limiter that comes with our gateway.", ["cost", "delivery"]],
+      ["Be clear on ownership", "The answer on who owns it was a guess.", "Probably the platform team, they own the gateway already", "State the owner, what they're on call for and what the other teams must do.", "The platform team owns it and is on call; API teams own their limits.", ["teams"]],
+      ["Say what you'd leave out", "Nothing was ruled out of scope.", ["out of scope", "leave out"], "Name one or two things you won't build and why.", "I won't build limits per endpoint in the first version.", ["requirements"]],
+    ],
+    strongAnswer: {
+      points: ["Pick a counting algorithm and defend it.", "Make the check atomic across servers.", "Decide what happens when the counter store is down.", "Keep one hot key from hurting others.", "Limits across regions."],
+      status: ["covered", "covered", "covered", "covered", "partly"],
+    },
+  },
+  "weak-news-feed": {
+    overall: 2,
+    verdict: "Leans no hire at Engineering Manager: components were named without saying what they do or why.",
+    areas: [
+      ["Requirements & Scope", 1, ["Starts drawing with no requirements.", "I'll just start drawing the main components"]],
+      ["Problem Navigation", 2, ["Reaches the feed only when asked.", "Someone opens the app. Walk me through how their feed gets built"]],
+      ["High-Level Architecture", 2, ["The database is never connected to anything.", "MongoDB"], ["The path stops at the server.", "Load balancer -> Server"]],
+      ["Tradeoffs & Reasoning", 1, ["The reason is generic.", "Kafka is good for high throughput so we would use it for the posts and events and things"]],
+      ["Deep Dives", 2, ["Can't say what's in the cache.", "Or the posts, the most recent ones"]],
+      ["Scalability", 2, ["Scale without a number.", "It has to scale. We can scale the servers horizontally"]],
+      ["Data & API Design", 2, ["No data model or API.", ["schema", "endpoint", "table", "primary key"]]],
+      ["Communication", 2, ["Lists parts, not reasons.", "And we use MongoDB for the database, and Kafka, and a cache"]],
+      ["Pacing & Time Management", 2, ["Stops at about half the planned time.", "No, I think that's it"]],
+      ["Reliability & Operations", 2, ["Says there'd be a replica, but not how it takes over.", "We would have a replica of the database, so it goes to the replica"], ["Nothing on monitoring.", ["monitor", "alert", "on call"]]],
+      ["Cost & Security", 1, ["Neither comes up.", ["cost", "price", "privacy", "authentication"]]],
+      ["Ambiguity & Leadership", 1, ["Needed the answer handed over.", "Oh yes, you can do it when someone posts"]],
+      ["Adapting to the Curveball", 2, ["Doesn't say what breaks.", "They would see an error probably"]],
+      ["Delivery & Org Judgment", 1, ["An MVP with nothing in it.", "I would do an MVP first, and then add the other features after that in sprints"]],
+    ],
+    wentWell: [["You took the hint", "Once prompted, you picked building the feed at post time, a sound start.", "Then it's already there. I would do that one"]],
+    toImprove: [
+      ["Agree the requirements first", "You drew six boxes before knowing what they had to do, so nothing could be justified later.", "I'll just start drawing the main components", "Spend five minutes on features, scale and what matters most, and write them on the canvas.", "Before I draw, can we agree on users, posts a day and how fresh the feed must be?", ["requirements", "estimates"]],
+      ["Decide how the feed is built", "This is the hard part of the problem, and it only came up after a hint.", "The server gets the posts of the friends from the database and then it sorts them by the time and returns them", "Compare building feeds when people post with building them when people read, with numbers.", "With 500 friends, reading at open time means 500 lookups, so I'd build most feeds in advance.", ["feeds", "caching"]],
+      ["Give every box a job", "The cache, Kafka and database aren't connected on your diagram, so the main path can't be followed.", ["fan-out worker", "feed table"], "Draw one request from start to finish and label each arrow.", "When a post is made, it goes through Kafka to a worker that adds it to each follower's feed.", ["diagrams", "queues"]],
+    ],
+    strongAnswer: {
+      points: ["Compare building feeds on write and on read.", "Handle accounts with millions of followers.", "Say what the feed store holds.", "Give rough numbers."],
+      status: ["partly", "missed", "missed", "missed"],
+    },
+  },
+};
+
+const proof = (p: string | string[]) => (typeof p === "string" ? { line: "L1", quote: p } : { missing: p });
+const clamp = (n: number) => Math.min(5, Math.max(1, n));
+
+/**
+ * What a judge might answer: first the list of what a strong answer covers, then three
+ * runs. The second run is one point off everywhere. The third is wildly off, and every
+ * quote in it is made up.
+ */
+export function standInReplies(id: string): string[] {
+  const s = STAND_INS[id];
+  const wild = s.overall >= 3 ? 1 : 5;
+  const off = s.overall >= 3 ? 1 : -1;
+  const reply = (shift: number) => ({
+    dimensions: s.areas.map(([name, score, ...claims]) => ({
+      name,
+      score: clamp(score + shift),
+      // The line number is wrong on purpose: the quote decides.
+      observations: claims.map(([note, p]) => ({ note, ...proof(p) })),
+    })),
+    strongAnswer: s.strongAnswer.status.map((status, i) => ({ point: i + 1, status, line: "L3" })),
+    overallScore: clamp(s.overall + shift),
+    levelVerdict: s.verdict,
+    wentWell: s.wentWell.map(([title, note, quote]) => ({ title, note, line: "L2", quote })),
+    toImprove: s.toImprove.map(([title, note, p, how, say, read]) => ({ title, note, ...proof(p), how, say, read })),
+  });
+  const madeUp = { ...reply(0), overallScore: wild, levelVerdict: "Made up." };
+  madeUp.dimensions = madeUp.dimensions.map((d) => ({
+    ...d,
+    score: wild,
+    observations: [{ note: "Invented.", line: "L4", quote: "we would use quantum entanglement to synchronise every penguin" }],
+  }));
+  return [
+    JSON.stringify({ points: s.strongAnswer.points }),
+    JSON.stringify(reply(0)),
+    "```json\n" + JSON.stringify(reply(off), null, 2) + "\n```",
+    `Here is my evaluation:\n${JSON.stringify(madeUp)}`,
+  ];
+}

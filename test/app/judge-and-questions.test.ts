@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import "./setup";
 import { buildScorecard, scorecardFileName, scorecardStatus } from "../../src/features/judge/lib/scorecard";
 import { buildJudgePrompt } from "../../src/features/judge/api/buildJudgePrompt";
+import { readInterview } from "../../src/features/judge/lib/timeline";
 import { interviewLimitMs } from "../../src/entities/recording/model/types";
 import { normalizeTargetLevel } from "../../src/entities/settings/model/types";
 import { SAMPLE_QUESTIONS, setPendingQuestion, takePendingQuestion } from "../../src/features/questions/model/sampleQuestions";
@@ -65,16 +66,18 @@ describe("scorecard", () => {
 
 describe("judge prompt", () => {
   it("includes the question, transcript, chat and level bar", () => {
-    const messages = buildJudgePrompt(session(), "principal");
+    const messages = buildJudgePrompt(session(), readInterview(session()), ["Pick a short code scheme."], "principal");
     const all = messages.map((m) => m.content).join("\n");
     expect(messages[0].role).toBe("system");
     expect(all).toContain("Design a URL shortener.");
     expect(all).toContain("What's the read/write ratio?");
+    expect(all).toContain("1. Pick a short code scheme.");
     expect(all).toMatch(/Principal/);
   });
 
   it("notes time extensions", () => {
-    const all = buildJudgePrompt(session({ interview: { baseMinutes: 45, extensions: 2, nudges: [] } as never }), "em")
+    const extended = session({ interview: { baseMinutes: 45, extensions: 2, nudges: [] } as never });
+    const all = buildJudgePrompt(extended, readInterview(extended), [], "em")
       .map((m) => m.content)
       .join("\n");
     expect(all).toContain("Time extensions used: 2 of 2");

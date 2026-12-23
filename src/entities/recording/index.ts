@@ -1,7 +1,12 @@
 export type {
   JudgeDimension,
+  JudgeObservation,
   JudgeReport,
   JudgeStatus,
+  ReadingLink,
+  StrongAnswerPoint,
+  ToImprove,
+  WentWell,
   RecordedAction,
   EventChanges,
   InteractionEvent,

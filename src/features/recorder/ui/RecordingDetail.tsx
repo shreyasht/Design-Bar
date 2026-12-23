@@ -542,7 +542,7 @@ export function RecordingDetail({
             <Download aria-hidden="true" size={14} />
             Download
           </Button>
-          {enableJudge && onJudge && !judgeReport && (
+          {enableJudge && onJudge && (
             <Button
               type="button"
               variant="secondary"
@@ -555,7 +555,7 @@ export function RecordingDetail({
               ) : (
                 <Scale aria-hidden="true" size={14} />
               )}
-              Judge
+              {judgeStatus?.state === "running" ? judgeStatus.step ?? "Judging" : judgeReport ? "Judge again" : "Judge"}
             </Button>
           )}
           {enableJudge && judgeReport && (

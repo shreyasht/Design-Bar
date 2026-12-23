@@ -1625,24 +1625,17 @@ button {
 }
 
 @media (max-width: 640px) {
-  .recording-detail,
-  .judge-report {
+  .recording-detail {
     width: calc(100vw - 20px);
     max-height: calc(100dvh - 20px);
   }
 
   .recording-detail-header,
-  .judge-report-header,
   .event-section h3,
   .event-log,
   .recording-detail .empty-state,
-  .recording-detail-footer,
-  .judge-report-footer {
+  .recording-detail-footer {
     padding-inline: 14px;
-  }
-
-  .judge-columns {
-    grid-template-columns: 1fr;
   }
 
   .event-log-heading {
@@ -1968,6 +1961,60 @@ button {
   height: 32px;
   padding: 0 10px;
   font-size: 12px;
+}
+
+/* On a phone the report fills the screen, in one column, with bigger text and buttons. */
+@media (max-width: 640px) {
+  .judge-report {
+    grid-template-columns: minmax(0, 1fr);
+    width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .judge-report-header,
+  .judge-section,
+  .judge-report-footer {
+    padding-inline: 16px;
+  }
+
+  .judge-report-body {
+    overflow-wrap: anywhere;
+  }
+
+  .judge-section h3 {
+    font-size: 15px;
+  }
+
+  .judge-dimension-name,
+  .judge-dimension-observations,
+  .judge-hint,
+  .judge-points,
+  .judge-point,
+  .judge-question {
+    font-size: 14px;
+  }
+
+  .judge-dimension-header {
+    flex-wrap: wrap;
+  }
+
+  .judge-columns {
+    grid-template-columns: 1fr;
+  }
+
+  .judge-report-header .ui-button--size-icon {
+    width: 44px;
+    height: 44px;
+  }
+
+  .judge-report-footer .ui-button--size-default {
+    flex: 1 1 auto;
+    height: 44px;
+    font-size: 14px;
+  }
 }
 
 ::-webkit-scrollbar {
@@ -3160,6 +3207,15 @@ button {
   .home-session { grid-template-columns: 1fr 56px; }
   .home-session-status, .home-session-open { display: none; }
 }
+
+/* Scorecards on a phone: the page there, and the window on the computer that switches it on */
+.scorecards-page .home-session { grid-template-columns: 1fr 48px; }
+.phone-unlock { display: grid; gap: 14px; max-width: 420px; }
+.phone-unlock .field-label { margin-top: 0; }
+.phone-unlock .ui-input { height: 48px; font-size: 22px; letter-spacing: 0.3em; }
+.phone-steps { margin: 18px 0 8px; padding-left: 20px; display: grid; gap: 12px; }
+.phone-value { user-select: all; overflow-wrap: anywhere; }
+.phone-code { font-size: 22px; letter-spacing: 0.15em; }
 
 /* Home: built-in sample questions */
 .home-samples { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }

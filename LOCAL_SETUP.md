@@ -163,6 +163,7 @@ Optional settings:
 | `CLAUDE_MODEL` | `sonnet` interviewer, `opus` judge | One Claude model for both; Settings → AI models is the easier place to choose |
 | `CLAUDE_BIN` | `claude` | Full path to the `claude` program if it isn't on your PATH |
 | `PORT` | `5180` | Port for the local server |
+| `PHONE_PORT` | `PORT` + 1 | Port for scorecards on your phone, when that's switched on |
 | `DESIGN_BAR_JAVA_HOME` | found by itself | Folder of the JDK that runs your code in coding interviews |
 
 `.venv-whisper/` is local to your machine; don't commit it (add it to `.gitignore` if needed).
@@ -233,6 +234,8 @@ open http://127.0.0.1:5173 (Vite forwards `/api` to the server).
    code: with Java installed, results appear under the editor.
 9. From another device on your network, `http://<your-ip>:5180` does **not** load
    (the server only listens on 127.0.0.1).
+10. Home → **Scorecards on your phone** → Switch on: a phone on the same Wi-Fi shows your scorecards after you
+    enter the code. If your computer's firewall asks whether `node` may accept connections, allow it.
 
 ## Troubleshooting
 

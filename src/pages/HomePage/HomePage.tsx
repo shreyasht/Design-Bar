@@ -11,6 +11,7 @@ import type { JudgeReport, RecordingSummary } from "../../entities/recording";
 import { loadChatDraft, loadRecordingDraft } from "../../shared/lib/storage/sessionDrafts";
 import { formatDuration } from "../../shared/utils/utils";
 import { LOCAL_AI } from "../../shared/lib/ai/localMode";
+import { useBackClosesDialog } from "../../shared/lib/backButton";
 import { restoreFromBackup } from "../../shared/lib/storage/restoreBackup";
 import { normalizeTargetLevel, targetLevelLabels } from "../../entities/settings/model/types";
 import { AGENT_QUESTIONS, SAMPLE_QUESTIONS, type SampleQuestion } from "../../features/questions";
@@ -235,6 +236,7 @@ export function HomePage({ onOpenSession, onNewSession, onStartSample, onStartCo
   const [restoreNote, setRestoreNote] = useState<string>();
   const [restoring, setRestoring] = useState(false);
   const [openCard, setOpenCard] = useState<{ row: SessionRow; report: JudgeReport; question?: string }>();
+  useBackClosesDialog(settingsOpen || phoneOpen || pasting || Boolean(openCard));
 
   const reload = () =>
     loadSessions()

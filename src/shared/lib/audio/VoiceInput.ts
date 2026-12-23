@@ -63,6 +63,16 @@ export class VoiceInput {
     return segments.map((s) => s.text).join(" ");
   }
 
+  /** Close the mic and drop what was said. */
+  cancel(): void {
+    if (this.activeMode === "live") {
+      this.pcmCapture?.stop();
+      this.liveClient?.disconnect();
+    } else {
+      void this.audioRecorder.stop();
+    }
+  }
+
   private startLive(): Promise<void> {
     return new Promise((resolve, reject) => {
       this.liveTranscript = "";

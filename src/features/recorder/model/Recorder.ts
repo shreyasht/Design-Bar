@@ -368,6 +368,18 @@ export class Recorder {
     return this.activeSession;
   }
 
+  /** Put the recording down to resume later: it's kept as it would be after a refresh, and the microphone is let go. */
+  async leave() {
+    if (!this.activeSession) return;
+    this.keepCode();
+    this.recordCustomEvent("recording_left", "Left the interview to carry on later");
+    await this.persist();
+    this.activeSession = undefined;
+    if (this.audioRecorder.isRecording || this.audioRecorder.isPaused) {
+      await this.audioRecorder.stop();
+    }
+  }
+
   get startedAtMs() {
     return this.activeSession?.startedAtMs;
   }

@@ -89,6 +89,7 @@ export type RecordedAction =
   | "interviewer_pacing"
   | "interviewer_curveball"
   | "interviewer_nudge"
+  | "recording_left"
   | "recording_resumed"
   | "code_changed"
   | "code_run";

@@ -57,7 +57,7 @@ function talkLines(session: RecordingSession): { before: Draft[]; lines: Draft[]
     if (!text) continue;
     const who = session.coding && e.action === "interviewer_curveball" ? FOLLOW_UP : INTERVIEWER[e.action];
     if (who) lines.push({ atMs, source: "interviewer", who, text });
-    else if (e.action === "recording_resumed") lines.push({ atMs, source: "interviewer", who: "Clock", text });
+    else if (e.action === "recording_left" || e.action === "recording_resumed") lines.push({ atMs, source: "interviewer", who: "Clock", text });
     else if (e.action === "speech") speech.push({ atMs, text });
     else if (e.action === "candidate_question") {
       const [, how, said] = text.match(/^\[(voice|text)\]\s*([\s\S]*)$/) ?? [null, "text", text];

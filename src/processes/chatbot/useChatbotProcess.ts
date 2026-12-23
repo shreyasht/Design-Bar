@@ -299,10 +299,13 @@ export function useChatbotProcess(options: ChatbotProcessOptions) {
   );
 
   const waitingLinesRef = useRef<{ text: string; action: RecordedAction | null }[]>([]);
+  /** You've left the interview: a line that arrives now isn't said, and the mic stays closed. */
+  const goneRef = useRef(false);
 
   /** A message the interviewer starts on their own: a pacing nudge or a curveball. */
   const addInterviewerMessage = useCallback(
     (text: string, action: RecordedAction | null) => {
+      if (goneRef.current) return;
       if (listenerRef.current && (turnRef.current?.isBusy || isSpeaking())) {
         // Hands-free: one at a time. He says it when you've finished and he's done with his reply.
         waitingLinesRef.current.push({ text, action });
@@ -496,6 +499,7 @@ export function useChatbotProcess(options: ChatbotProcessOptions) {
       }));
       return;
     }
+    if (goneRef.current) return listener.stop();
     listenerRef.current = listener;
     turnRef.current = turn;
     updateChatbotState((prev) => ({
@@ -639,13 +643,15 @@ export function useChatbotProcess(options: ChatbotProcessOptions) {
   }, [chatbotState.conversationOn, chatbotStateRef, updateChatbotState]);
 
   // Close the mic when the page goes away.
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    goneRef.current = false;
+    return () => {
+      goneRef.current = true;
       turnRef.current?.reset();
       listenerRef.current?.stop();
-    },
-    [],
-  );
+      if (chatbotStateRef.current.isListening) voiceInputRef.current?.cancel();
+    };
+  }, [chatbotStateRef]);
 
   return {
     chatbotState,

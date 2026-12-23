@@ -1,5 +1,5 @@
 import { FlaskConical, Home, PanelLeftClose, PanelLeftOpen, Play, RotateCcw, Settings, Square } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { useSettings } from "../../app/providers/SettingsProvider";
 import type { ChatbotState } from "../../entities/chatbot";
 import { allPassed, runForInterviewer, runSummary, type CodeRun, type CodingTest } from "../../entities/coding";
@@ -24,13 +24,14 @@ import type { RecordingSession, RecordingSummary } from "../../features/recorder
 import { SettingsDialog } from "../../features/settings";
 import { useCanvasProcess } from "../../processes/canvas";
 import { useCanvasNudge, useChatbotProcess } from "../../processes/chatbot";
-import { CODING_PACING, useErrorToasts, useInterviewClock, useScorecards } from "../../processes/interview";
+import { CODING_PACING, useErrorToasts, useInterviewClock, useLeaveInterview, useScorecards } from "../../processes/interview";
 import { useRecordingProcess } from "../../processes/recording";
 import { ConfirmDialog } from "../../shared/components/ConfirmDialog";
 import { NameDialog } from "../../shared/components/NameDialog";
 import { Button } from "../../shared/components/ui/button";
 import { LOCAL_AI } from "../../shared/lib/ai/localMode";
 import { isSpeechSupported } from "../../shared/lib/audio/speech";
+import type { BackHandler } from "../../shared/lib/backButton";
 import { ChatbotPanel } from "../../widgets/ChatbotPanel";
 import { Sidebar } from "../../widgets/Sidebar";
 import { Toolbar } from "../../widgets/Toolbar";
@@ -42,9 +43,11 @@ const SIDEBAR_KEY = "design-bar.coding.sidebarOpen";
 type CodingPageProps = {
   /** Back to the home dashboard. */
   onGoHome: () => void;
+  /** What the browser's Back button does here. */
+  backRef: MutableRefObject<BackHandler | undefined>;
 };
 
-export function CodingPage({ onGoHome }: CodingPageProps) {
+export function CodingPage({ onGoHome, backRef }: CodingPageProps) {
   const { settings, updateSettings } = useSettings();
   useErrorToasts();
   const chatbotStateRef = useRef<ChatbotState>({
@@ -248,13 +251,16 @@ export function CodingPage({ onGoHome }: CodingPageProps) {
     void checkForUnfinishedRecording(sessionId);
   }, [sessionId, session.loading, refreshRecordings, checkForUnfinishedRecording]);
 
-  async function handleGoHome() {
-    if (recording.isRecording) return;
-    running?.abort();
-    chatbot.stopConversation();
-    await session.flushSave();
-    onGoHome();
-  }
+  const leaving = useLeaveInterview({
+    recording,
+    putAway: async () => {
+      running?.abort();
+      chatbot.stopConversation();
+      await session.flushSave();
+    },
+    onGoHome,
+    backRef,
+  });
 
   // Nothing left to show, e.g. after deleting the last session.
   useEffect(() => {
@@ -316,7 +322,7 @@ export function CodingPage({ onGoHome }: CodingPageProps) {
             type="button"
             variant="outline"
             size="icon"
-            onClick={() => void handleGoHome()}
+            onClick={() => void leaving.goHome()}
             disabled={recording.isRecording}
             aria-label="Home"
             title={recording.isRecording ? "Stop the interview to go back home" : "Home: all your interviews"}
@@ -363,7 +369,7 @@ export function CodingPage({ onGoHome }: CodingPageProps) {
           activeCanvasId={sessionId}
           isRecording={recording.isRecording}
           recordings={recordings}
-          onCreateCanvas={() => void handleGoHome()}
+          onCreateCanvas={() => void leaving.goHome()}
           onRenameCanvas={(c) => session.setNameDialog({ mode: "rename", canvas: c })}
           onDeleteCanvas={(c) => void session.handleDeleteCanvas(c)}
           onSelectCanvas={session.requestCanvasSwitch}
@@ -533,6 +539,17 @@ export function CodingPage({ onGoHome }: CodingPageProps) {
           onResume={() => void recording.resumeUnfinishedRecording(session.sceneRef.current)}
           onSave={() => void recording.finishUnfinishedRecording(session.sceneRef.current)}
           onDiscard={() => void recording.discardUnfinishedRecording()}
+        />
+      ) : null}
+
+      {leaving.asking ? (
+        <ConfirmDialog
+          title="Leave this interview?"
+          message="If you leave, your interview is saved and its clock stops. To carry on where you left off, open it again from the home page."
+          confirmLabel="Leave"
+          cancelLabel="Stay"
+          onCancel={leaving.stay}
+          onConfirm={leaving.leave}
         />
       ) : null}
 

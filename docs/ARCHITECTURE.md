@@ -95,6 +95,14 @@ turn took, from your last word to his first (`[turn]`).
 Everything is saved to IndexedDB as it happens and mirrored to `~/DesignBar`, so a refresh or crash
 loses nothing.
 
+## The browser's Back button
+
+`src/app/useScreens.ts` keeps the open screen in the browser's history: the home page, then the interview one step
+after it. Back from an interview goes home, and Forward or a refresh opens it again. While an interview is running,
+Back asks first (`useLeaveInterview.ts`). Leaving saves it unfinished, the way a refresh does, so it can be resumed;
+the clock stops and the microphone closes. A dialog that's open is closed first (`src/shared/lib/backButton.ts`).
+Closing the tab, refreshing, or pressing Back twice very fast during an interview brings up the browser's own question.
+
 ## Using fewer tokens
 
 Claude remembers nothing between turns, so every turn sends the whole conversation again. That's what makes a

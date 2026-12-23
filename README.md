@@ -86,7 +86,8 @@ plus **Whisper** for transcription and **Kokoro** for a natural voice, both runn
 - **Scorecards on your phone.** Switch it on from the home page and read them on a phone on the same Wi-Fi.
   It's off by default, read-only, and needs a code shown on your computer.
 - **Nothing gets lost.** Sessions save continuously: after a refresh or crash you can resume where you
-  stopped. Everything is also mirrored as plain files to `~/DesignBar`, and can be restored from there.
+  stopped, and the browser's Back button asks before it leaves a running interview. Everything is also mirrored
+  as plain files to `~/DesignBar`, and can be restored from there.
 - **Optional scorecards in git.** After each session, a Markdown scorecard can be committed and pushed
   to a notes repo of yours, using your own git.
 

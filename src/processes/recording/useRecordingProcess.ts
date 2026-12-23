@@ -73,6 +73,14 @@ export function useRecordingProcess(options: RecordingProcessOptions) {
   } = options;
 
   const recorderRef = useRef(new Recorder());
+  // The microphone can take a while to open; by then you may have left the page.
+  const goneRef = useRef(false);
+  useEffect(() => {
+    goneRef.current = false;
+    return () => {
+      goneRef.current = true;
+    };
+  }, []);
   const [isRecording, setIsRecording] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const [durationMs, setDurationMs] = useState(0);
@@ -113,13 +121,19 @@ export function useRecordingProcess(options: RecordingProcessOptions) {
     const onHide = () => {
       if (document.visibilityState === "hidden") save();
     };
+    // Leaving Design Bar altogether, say with two quick presses of Back: the browser asks first.
+    // (Electron would refuse to close the window without saying why.)
+    const onUnload = (event: BeforeUnloadEvent) => {
+      save();
+      if (!navigator.userAgent.includes("Electron")) event.preventDefault();
+    };
     window.addEventListener("pagehide", save);
-    window.addEventListener("beforeunload", save);
+    window.addEventListener("beforeunload", onUnload);
     document.addEventListener("visibilitychange", onHide);
     return () => {
       window.clearInterval(interval);
       window.removeEventListener("pagehide", save);
-      window.removeEventListener("beforeunload", save);
+      window.removeEventListener("beforeunload", onUnload);
       document.removeEventListener("visibilitychange", onHide);
     };
   }, [isRecording]);
@@ -141,6 +155,7 @@ export function useRecordingProcess(options: RecordingProcessOptions) {
       setUnfinishedDraft(undefined);
       const priorAudio = await loadAudioParts(draft);
       await recorderRef.current.restore(draft, priorAudio, scene, enableAudioRecording);
+      if (goneRef.current) return recorderRef.current.leave();
       setInterview(recorderRef.current.getInterview());
       setIsRecording(true);
       setIsPaused(false);
@@ -185,6 +200,10 @@ export function useRecordingProcess(options: RecordingProcessOptions) {
         interviewMinutes,
         coding,
       );
+      if (goneRef.current) {
+        await recorderRef.current.stop(scene);
+        return;
+      }
       setInterview(recorderRef.current.getInterview());
       setIsRecording(true);
       setIsPaused(false);
@@ -194,6 +213,9 @@ export function useRecordingProcess(options: RecordingProcessOptions) {
     },
     [enableAudioRecording, chatbotStateRef, interviewMinutes],
   );
+
+  /** Leave the interview unfinished, to resume when it's opened again. The page goes away right after. */
+  const leaveRecording = useCallback(() => recorderRef.current.leave(), []);
 
   const pauseRecording = useCallback(() => {
     recorderRef.current.pause();
@@ -374,6 +396,7 @@ export function useRecordingProcess(options: RecordingProcessOptions) {
     showJudgeReport,
     setShowJudgeReport,
     startRecording,
+    leaveRecording,
     pauseRecording,
     resumeRecording,
     stopRecording,

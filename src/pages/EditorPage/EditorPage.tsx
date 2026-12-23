@@ -5,7 +5,7 @@ import { NEW_INTERVIEW_PREFIX } from "../HomePage";
 import { createTextElement } from "../../features/canvas";
 import { generateQuestion, takePendingQuestion } from "../../features/questions";
 import type { QuestionGenStatus } from "../../features/questions";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type MutableRefObject } from "react";
 import { ChatbotPanel } from "../../widgets/ChatbotPanel";
 import { ConfirmDialog } from "../../shared/components/ConfirmDialog";
 import { JudgeReportDialog } from "../../features/judge";
@@ -32,7 +32,8 @@ import type { ChatbotState } from "../../entities/chatbot";
 import { useRecordingProcess } from "../../processes/recording";
 import { useCanvasProcess } from "../../processes/canvas";
 import { useCanvasNudge, useChatbotProcess } from "../../processes/chatbot";
-import { DESIGN_PACING, useErrorToasts, useInterviewClock, useScorecards } from "../../processes/interview";
+import { DESIGN_PACING, useErrorToasts, useInterviewClock, useLeaveInterview, useScorecards } from "../../processes/interview";
+import type { BackHandler } from "../../shared/lib/backButton";
 import { buildSceneGraph, sceneGraphText } from "../../shared/lib/canvas/sceneGraph";
 import type { ExcalidrawElementData } from "../../shared/types";
 
@@ -50,9 +51,11 @@ function initialCollapsed() {
 type EditorPageProps = {
   /** Back to the home dashboard. */
   onGoHome?: () => void;
+  /** What the browser's Back button does here. */
+  backRef?: MutableRefObject<BackHandler | undefined>;
 };
 
-export function EditorPage({ onGoHome }: EditorPageProps = {}) {
+export function EditorPage({ onGoHome, backRef }: EditorPageProps = {}) {
   const { settings, updateSettings } = useSettings();
   const excalidrawApiRef = useRef<ExcalidrawApi>();
   const chatbotStateRef = useRef<ChatbotState>({
@@ -230,12 +233,15 @@ export function EditorPage({ onGoHome }: EditorPageProps = {}) {
     recording.setJudgeReport(loadedReport ?? undefined);
   }
 
-  async function handleGoHome() {
-    if (recording.isRecording) return;
-    chatbot.stopConversation();
-    await canvas.flushSave();
-    onGoHome?.();
-  }
+  const leaving = useLeaveInterview({
+    recording,
+    putAway: async () => {
+      chatbot.stopConversation();
+      await canvas.flushSave();
+    },
+    onGoHome,
+    backRef,
+  });
 
   async function handleJudge() {
     if (!recording.lastSession) return;
@@ -349,7 +355,7 @@ export function EditorPage({ onGoHome }: EditorPageProps = {}) {
                 type="button"
                 variant="outline"
                 size="icon"
-                onClick={() => void handleGoHome()}
+                onClick={() => void leaving.goHome()}
                 disabled={recording.isRecording}
                 aria-label="Home"
                 title={recording.isRecording ? "Stop the recording to go back home" : "Home: all your interviews"}
@@ -492,6 +498,17 @@ export function EditorPage({ onGoHome }: EditorPageProps = {}) {
           onResume={() => void recording.resumeUnfinishedRecording(canvas.sceneRef.current)}
           onSave={() => void recording.finishUnfinishedRecording(canvas.sceneRef.current)}
           onDiscard={() => void recording.discardUnfinishedRecording()}
+        />
+      ) : null}
+
+      {leaving.asking ? (
+        <ConfirmDialog
+          title="Leave this interview?"
+          message="If you leave, your interview is saved and its clock stops. To carry on where you left off, open it again from the home page."
+          confirmLabel="Leave"
+          cancelLabel="Stay"
+          onCancel={leaving.stay}
+          onConfirm={leaving.leave}
         />
       ) : null}
 

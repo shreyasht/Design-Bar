@@ -64,7 +64,7 @@ The same picture in plain text:
 ## One interview turn, hands-free
 
 1. The mic stays open. A small voice-activity detector in the browser notices when you stop talking
-   (0.8 s of quiet by default) and sends that stretch of audio, as a WAV, to `/api/transcribe`.
+   (2 s of quiet by default; an answer that ends on "um", "and" or "so" waits a few seconds more) and sends that stretch of audio, as a WAV, to `/api/transcribe`.
 2. Whisper, already loaded in a long-running worker, transcribes it with a fast setting for short turns.
 3. Your words, the question, the chat so far and the interviewer's instructions go to `/api/chat`.
 4. With Claude Code, the bridge hands them to a `claude -p` process it started ahead of time, and

@@ -35,6 +35,10 @@ export type Settings = {
   enableCurveballs: boolean;
   /** Conversation mode: silence (ms) after you stop talking before your words are sent. */
   conversationSilenceMs: number;
+  /** Conversation mode: seconds of silence after Jarvis asks something before he asks again once (0 = never). */
+  conversationReaskSeconds: number;
+  /** Conversation mode: after "let me think", seconds before Jarvis checks in once (0 = never). */
+  conversationThinkingSeconds: number;
   /** Conversation mode: speaking over the interviewer stops it (can misfire on speakers without headphones). */
   conversationBargeIn: boolean;
   /** Voice engine for spoken replies: Kokoro (natural, local mode) or the browser's voice. */
@@ -77,7 +81,9 @@ export const defaultSettings: Settings = {
   targetLevel: "em",
   interviewMinutes: 45,
   enableCurveballs: true,
-  conversationSilenceMs: 800,
+  conversationSilenceMs: 2000,
+  conversationReaskSeconds: 20,
+  conversationThinkingSeconds: 120,
   conversationBargeIn: false,
   ttsEngine: "kokoro",
   kokoroVoice: "bm_george",

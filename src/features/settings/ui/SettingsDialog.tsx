@@ -406,19 +406,55 @@ export function SettingsDialog({
             <Input
               type="number"
               min={0.5}
-              max={4}
+              max={5}
               step={0.1}
               value={(form.conversationSilenceMs / 1000).toString()}
               onChange={(e) => {
                 const seconds = Number(e.target.value);
                 patch(
                   "conversationSilenceMs",
-                  Number.isFinite(seconds) && seconds > 0 ? Math.round(Math.min(4, Math.max(0.5, seconds)) * 1000) : 800,
+                  Number.isFinite(seconds) && seconds > 0 ? Math.round(Math.min(5, Math.max(0.5, seconds)) * 1000) : 2000,
                 );
               }}
             />
             <span className="settings-field-hint">
-              In hands-free mode (headphones button in the chat), your words are sent after you&apos;ve been quiet this long. Shorter feels snappier; raise it if Jarvis jumps in while you&apos;re still thinking.
+              In hands-free mode (headphones button in the chat), your words are sent after you&apos;ve been quiet this long.
+              If you end on &quot;um&quot;, &quot;and&quot; or &quot;so&quot;, Jarvis keeps listening a few seconds more.
+            </span>
+          </label>
+          <label className="settings-field">
+            Hands-free: re-ask after silence (seconds)
+            <Input
+              type="number"
+              min={0}
+              max={120}
+              step={5}
+              value={String(form.conversationReaskSeconds ?? 20)}
+              onChange={(e) => {
+                const seconds = Number(e.target.value);
+                patch("conversationReaskSeconds", Number.isFinite(seconds) ? Math.round(Math.min(120, Math.max(0, seconds))) : 20);
+              }}
+            />
+            <span className="settings-field-hint">
+              If you stay quiet this long after Jarvis asks something, he asks it once more in other words. 0 turns it off.
+            </span>
+          </label>
+          <label className="settings-field">
+            Hands-free: thinking time before a check-in (seconds)
+            <Input
+              type="number"
+              min={0}
+              max={600}
+              step={15}
+              value={String(form.conversationThinkingSeconds ?? 120)}
+              onChange={(e) => {
+                const seconds = Number(e.target.value);
+                patch("conversationThinkingSeconds", Number.isFinite(seconds) ? Math.round(Math.min(600, Math.max(0, seconds))) : 120);
+              }}
+            />
+            <span className="settings-field-hint">
+              Say &quot;let me think&quot; or &quot;give me a minute&quot; and Jarvis waits quietly. After this long he checks in
+              once, gently. 0 means he never checks in. The interview clock keeps running.
             </span>
           </label>
           <div className="settings-toggles">

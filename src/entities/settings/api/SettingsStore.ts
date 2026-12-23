@@ -27,8 +27,10 @@ function withoutLocalKeys(settings: Settings): Settings {
 // move settings saved with the old default over once.
 function withJarvisVoice(settings: Settings): Settings {
   let next = settings.kokoroVoice === "af_heart" ? { ...settings, kokoroVoice: "bm_george" } : settings;
-  // The hands-free pause used to default to 1.2 s; the new default is 0.8 s.
-  if (next.conversationSilenceMs === 1200) next = { ...next, conversationSilenceMs: 800 };
+  // The hands-free pause defaulted to 1.2 s, then 0.8 s (too short: it cut people off); now 2 s.
+  if (next.conversationSilenceMs === 1200 || next.conversationSilenceMs === 800) {
+    next = { ...next, conversationSilenceMs: 2000 };
+  }
   return next;
 }
 

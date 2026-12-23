@@ -65,7 +65,7 @@ describe("browser storage (canvases, recordings, settings)", () => {
     await window.settingsAPI.save({ ...defaultSettings, kokoroVoice: "af_heart", conversationSilenceMs: 1200 });
     const loaded = await loadSettings();
     expect(loaded.kokoroVoice).toBe("bm_george");
-    expect(loaded.conversationSilenceMs).toBe(800);
+    expect(loaded.conversationSilenceMs).toBe(2000);
     // Local mode fills key fields in memory but never saves the placeholder.
     expect(loaded.openRouterApiKey).toBe("local");
     await saveSettings(loaded);

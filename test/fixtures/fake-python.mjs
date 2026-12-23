@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Stands in for Python running server/transcribe.py or server/tts.py in tests.
-import { statSync, writeFileSync } from "node:fs";
+import { appendFileSync, statSync, writeFileSync } from "node:fs";
 import readline from "node:readline";
 
 const [script, mode] = process.argv.slice(2);
@@ -33,6 +33,9 @@ rl.on("line", (line) => {
     header.writeUInt16LE(16, 34);
     header.write("data", 36);
     header.writeUInt32LE(data.length, 40);
+    // "slow" takes a moment, so tests can drop what's queued behind it.
+    if (process.env.FAKE_TTS_LOG) appendFileSync(process.env.FAKE_TTS_LOG, `${req.text}\n`);
+    if (req.text === "slow") Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 400);
     writeFileSync(req.out, Buffer.concat([header, data]));
     console.log(JSON.stringify({ ok: true }));
     return;

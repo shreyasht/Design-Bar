@@ -418,7 +418,7 @@ export function SettingsDialog({
             )}
           </div>
           <label className="settings-field">
-            Hands-free: pause before sending (seconds)
+            Hands-free: pause before Hobbs talks (seconds)
             <Input
               type="number"
               min={0.5}
@@ -434,8 +434,9 @@ export function SettingsDialog({
               }}
             />
             <span className="settings-field-hint">
-              In hands-free mode (headphones button in the chat), your words are sent after you&apos;ve been quiet this long.
-              If you end on &quot;um&quot;, &quot;and&quot; or &quot;so&quot;, Hobbs keeps listening a few seconds more.
+              In hands-free mode (headphones button in the chat), Hobbs only starts talking after you&apos;ve been quiet this long.
+              He prepares his reply meanwhile, and drops it if you go on. If you end on &quot;um&quot;, &quot;and&quot; or
+              &quot;so&quot;, he waits a few seconds more.
             </span>
           </label>
           <label className="settings-field">
@@ -480,7 +481,7 @@ export function SettingsDialog({
               onClick={() => patch("conversationBargeIn", !form.conversationBargeIn)}
             >
               <span className="settings-toggle-dot" />
-              Interrupt by speaking (best with headphones)
+              Stop Hobbs by talking over him
             </button>
           </div>
           {LOCAL_AI && form.speakReplies && (

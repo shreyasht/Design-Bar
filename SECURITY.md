@@ -21,7 +21,8 @@ and not a vulnerability by itself.
 
 ## Built-in protections
 
-The bridge listens on `127.0.0.1` only, checks `Host` and `Origin`, takes the AI command only from the
+The bridge listens on `127.0.0.1` only (scorecards on your phone use a separate read-only server, off until
+you switch it on and behind a code), checks `Host` and `Origin`, takes the AI command only from the
 local config file, runs commands without a shell, and keeps backups and scorecards inside your home
 folder. Code from a coding interview runs only for the app itself, with limits and a clean environment,
 and on macOS inside the system sandbox. Every push is scanned with CodeQL, dependency audits (npm and pip) and gitleaks. See

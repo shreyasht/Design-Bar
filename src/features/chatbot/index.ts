@@ -6,12 +6,12 @@ export { openingLine } from "./api/buildCodingPrompt";
 export type { InterviewTiming } from "./api/buildChatbotPrompt";
 export { VoiceInput } from "../../shared/lib/audio";
 export type { ChatbotState } from "../../entities/chatbot";
+export { VoiceTurn } from "./lib/voiceTurn";
+export type { PreparedReply } from "./lib/voiceTurn";
 export {
-  FILLER_GRACE_MS,
   REASK_INSTRUCTION,
   asksForThinkingTime,
   checkInLine,
-  endsWithFiller,
   isTyping,
   joinAnswer,
   shouldReask,

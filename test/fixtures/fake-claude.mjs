@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Stands in for the `claude` CLI in tests: answers stream-json or one-off JSON, no network.
-import { readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 
 const args = process.argv.slice(2);
 if (args[0] === "--version") {
@@ -18,6 +18,16 @@ if (!args.includes("--input-format")) {
   process.exit(0);
 }
 const msg = JSON.parse(input.trim().split("\n")[0]);
+/** For tests that check what was sent, and when. */
+const log = (entry) => process.env.FAKE_CLAUDE_LOG && appendFileSync(process.env.FAKE_CLAUDE_LOG, `${JSON.stringify(entry)}\n`);
+const { DISABLE_PROMPT_CACHING, CLAUDE_CODE_DISABLE_CLAUDE_MDS } = process.env;
+log({ event: "asked", content: msg.message.content, env: { DISABLE_PROMPT_CACHING, CLAUDE_CODE_DISABLE_CLAUDE_MDS } });
+if (model === "opus") {
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  log({ event: "reading" });
+}
+const usage = { input_tokens: 10, cache_creation_input_tokens: 10, cache_read_input_tokens: 80, output_tokens: 5 };
+console.log(JSON.stringify({ type: "stream_event", event: { type: "message_start", message: { usage } } }));
 const text = msg.message.content.find((c) => c.type === "text").text;
 const pictures = msg.message.content.filter((c) => c.type === "image").map((c) => c.source.media_type);
 const reply =
@@ -34,4 +44,4 @@ for (const word of reply.split(" ")) {
     JSON.stringify({ type: "stream_event", event: { type: "content_block_delta", delta: { type: "text_delta", text: `${word} ` } } }),
   );
 }
-console.log(JSON.stringify({ type: "result", is_error: false, result: reply }));
+console.log(JSON.stringify({ type: "result", is_error: false, result: reply, usage }));

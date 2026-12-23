@@ -176,6 +176,63 @@ function isAllowed(req) {
 // request still gets its own clean session (no context piles up between turns),
 // and it's the same unmodified CLI on your own login. Its system prompt is a
 // fixed one; the real instructions travel in the message.
+//
+// ---- Using fewer tokens ----
+// Every turn sends the whole conversation again. Claude can keep what it has read for
+// a while and reuse it at a twentieth of the price, as long as the next prompt starts
+// word for word the same. So a prompt goes in pieces (see buildPrompt), with a mark
+// (cache_control) after the last piece that will come back. Left to itself, Claude Code
+// marks the very end, which is different every turn: that costs double and is never reused.
+const CLAUDE_ENV = {
+  ...process.env,
+  DISABLE_PROMPT_CACHING: "1", // only Claude Code's own marks; ours still count
+  CLAUDE_CODE_DISABLE_CLAUDE_MDS: "1", // your personal CLAUDE.md isn't meant for the interviewer
+};
+/** An hour, because you can draw or code for a long time without saying anything. */
+const KEEP_AN_HOUR = { type: "ephemeral", ttl: "1h" };
+/** Five minutes (the default) cost less, and the judge's runs start together. */
+const KEEP_5_MINUTES = { type: "ephemeral" };
+
+/** The message for one request, as pieces Claude can reuse. */
+function promptPieces(messages, { judge, picture }) {
+  const { system, prompt, parts, rest } = buildPrompt(messages);
+  const instructions = system ? `<instructions>\n${system}\n</instructions>` : "";
+  const pieces = (parts ? [instructions, ...parts] : [instructions ? `${instructions}\n\n${prompt}` : prompt])
+    .filter(Boolean)
+    .map((text) => ({ type: "text", text: parts ? `${text}\n\n` : text }));
+  // A lone question (a new problem, a curveball) isn't asked twice, except by the judge.
+  if (parts || judge) pieces.at(-1).cache_control = parts ? KEEP_AN_HOUR : KEEP_5_MINUTES;
+  if (parts) pieces.push({ type: "text", text: rest });
+  if (picture) pieces.unshift({ type: "image", source: { type: "base64", media_type: picture.mediaType, data: picture.data } });
+  return pieces;
+}
+
+// The judge is asked the same thing three times at once. Claude can only reuse a prompt
+// once it has started answering it, so the others wait for the first to get that far.
+const firstReads = new Map(); // the prompt -> resolves when Claude has read it
+
+async function waitForFirstRead(key) {
+  if (firstReads.has(key)) {
+    await firstReads.get(key);
+    return () => {};
+  }
+  let done;
+  firstReads.set(key, new Promise((resolve) => (done = resolve)));
+  return () => {
+    firstReads.delete(key);
+    done();
+  };
+}
+
+const spent = { calls: 0, input: 0, reused: 0, output: 0 };
+
+/** Adds up what Claude Code says a request read; shown in the terminal after each reply. */
+function countRead(usage) {
+  const reused = usage.cache_read_input_tokens || 0;
+  spent.calls += 1;
+  spent.input += (usage.input_tokens || 0) + (usage.cache_creation_input_tokens || 0) + reused;
+  spent.reused += reused;
+}
 
 const WARM_SYSTEM_PROMPT =
   "You are a text generator inside a practice app. Each message starts with an <instructions> block: " +
@@ -216,6 +273,7 @@ function spawnWarm(model, dir) {
   if (model) args.push("--model", model);
   const child = spawn(IS_WIN && /\s/.test(CLAUDE_BIN) ? `"${CLAUDE_BIN}"` : CLAUDE_BIN, IS_WIN ? args.map(quoteForWindows) : args, {
     cwd: dir,
+    env: CLAUDE_ENV,
     shell: IS_WIN,
     windowsHide: true,
   });
@@ -264,10 +322,10 @@ function prewarm(model) {
 }
 
 /** Ask the kept-ready Claude Code process; `onDelta` receives the reply as it streams. */
-async function askClaudeWarm(messages, { model = "", onDelta, keepWarm = true, picture, timeoutMs = CHAT_TIMEOUT_MS, signal } = {}) {
-  const { system, prompt } = buildPrompt(messages);
-  const proc = await takeWarm(model || CLAUDE_MODEL, keepWarm);
-  const text = system ? `<instructions>\n${system}\n</instructions>\n\n${prompt}` : prompt;
+async function askClaudeWarm(messages, { model = "", onDelta, judge = false, picture, timeoutMs = CHAT_TIMEOUT_MS, signal } = {}) {
+  const content = promptPieces(messages, { judge, picture });
+  const proc = await takeWarm(model || CLAUDE_MODEL, !judge);
+  const wasRead = judge ? await waitForFirstRead(`${model} ${JSON.stringify(content)}`) : () => {};
   return new Promise((resolve, reject) => {
     let full = "";
     let settled = false;
@@ -275,6 +333,7 @@ async function askClaudeWarm(messages, { model = "", onDelta, keepWarm = true, p
       if (settled) return;
       settled = true;
       clearTimeout(timer);
+      wasRead();
       if (!proc.exited) proc.child.kill();
       if (err) reject(err);
       else resolve(value);
@@ -289,11 +348,16 @@ async function askClaudeWarm(messages, { model = "", onDelta, keepWarm = true, p
       } catch {
         return;
       }
-      if (msg.type === "stream_event" && msg.event?.type === "content_block_delta" && msg.event.delta?.type === "text_delta") {
+      if (msg.type === "stream_event" && msg.event?.type === "message_start") {
+        wasRead();
+        // Counted here, so a reply you talk over counts too.
+        if (msg.event.message?.usage) countRead(msg.event.message.usage);
+      } else if (msg.type === "stream_event" && msg.event?.type === "content_block_delta" && msg.event.delta?.type === "text_delta") {
         const delta = msg.event.delta.text || "";
         full += delta;
         if (delta) onDelta?.(delta);
       } else if (msg.type === "result") {
+        spent.output += msg.usage?.output_tokens || 0;
         if (msg.is_error || typeof msg.result !== "string") {
           finish(new Error(`Claude Code reported an error: ${msg.result || msg.subtype || proc.stderr.trim()}`.slice(0, 2000)));
         } else {
@@ -307,8 +371,6 @@ async function askClaudeWarm(messages, { model = "", onDelta, keepWarm = true, p
       proc.onExit();
       return;
     }
-    const content = [{ type: "text", text }];
-    if (picture) content.unshift({ type: "image", source: { type: "base64", media_type: picture.mediaType, data: picture.data } });
     proc.child.stdin.write(`${JSON.stringify({ type: "user", message: { role: "user", content } })}\n`);
     proc.child.stdin.end();
   });
@@ -349,13 +411,13 @@ let warmBroken = false;
  * Ask Claude Code. Streams through `onDelta` when the kept-ready process works.
  * A picture only fits that process's input; a one-off run answers from the text alone.
  */
-async function askClaude(messages, { model = "", onDelta, keepWarm = true, picture, timeoutMs, signal } = {}) {
+async function askClaude(messages, { model = "", onDelta, judge = false, picture, timeoutMs, signal } = {}) {
   if (!warmBroken) {
     let streamed = false;
     try {
       return await askClaudeWarm(messages, {
         model,
-        keepWarm,
+        judge,
         picture,
         timeoutMs,
         signal,
@@ -414,7 +476,7 @@ async function askAI(messages, { role = "interviewer", model: requested = "", on
   const model = modelFor(BACKEND, role, requested);
   const timeoutMs = role === "judge" ? JUDGE_TIMEOUT_MS : CHAT_TIMEOUT_MS;
   if (BACKEND.name === "claude") {
-    return { model, content: await askClaude(messages, { model, onDelta, keepWarm: role !== "judge", picture, timeoutMs, signal }) };
+    return { model, content: await askClaude(messages, { model, onDelta, judge: role === "judge", picture, timeoutMs, signal }) };
   }
   // Pi and custom commands take text only, so a picture is left out.
   const content = await askCli(BACKEND.spec, messages, { model, timeoutMs, signal });
@@ -1147,6 +1209,12 @@ const server = http.createServer(async (req, res) => {
       console.log(
         `[chat] ${BACKEND.label} ${role} (${used || "default model"}): ${firstAt ? `first words ${((firstAt - started) / 1000).toFixed(1)}s, ` : ""}done ${((Date.now() - started) / 1000).toFixed(1)}s`,
       );
+      if (spent.calls) {
+        const n = (tokens) => tokens.toLocaleString("en-US");
+        console.log(
+          `[tokens] since the app started: ${spent.calls} requests, ${n(spent.input)} read (${Math.round((100 * spent.reused) / (spent.input || 1))}% reused), ${n(spent.output)} written`,
+        );
+      }
       return;
     }
 

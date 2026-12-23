@@ -2,7 +2,7 @@
 // clearly off. As with the canvas (canvasNudge.ts), he asks about what he sees;
 // he never says what's wrong or how to fix it.
 
-import { chatCompletion } from "../../../shared/lib/ai/chatCompletion";
+import { chatCompletion, type ChatMessage } from "../../../shared/lib/ai/chatCompletion";
 import { lineDiff } from "../../../shared/utils/lineDiff";
 import { parseNudge, type CanvasLook, type NudgeInput } from "./canvasNudge";
 
@@ -20,7 +20,7 @@ function changes({ canvas, before }: CanvasLook): string {
 /** One look at the code. Resolves to what Hobbs would say, or undefined to stay quiet. */
 export async function askForCodeNudge(apiKey: string, model: string, input: NudgeInput): Promise<string | undefined> {
   const { question, history, look } = input;
-  const conversation = history.map((m) => `${m.role === "user" ? "Candidate" : "You"}: ${m.text}`).join("\n");
+  const conversation = history.map((m) => m.text).join("\n");
   const reply = await chatCompletion(
     apiKey,
     model,
@@ -41,16 +41,15 @@ If you speak up:
 - Never give a hint. Don't say or suggest that something is wrong, missing, slow or could fail. Don't mention cases or inputs. Don't name any algorithm, data structure or technique they haven't mentioned themselves.
 - One or two short spoken sentences, no more than 30 words, plain English, no code, no markdown.
 
-Reply with exactly QUIET, or with NUDGE: followed by what you'd say.`,
+Reply with exactly QUIET, or with NUDGE: followed by what you'd say.
+
+The question: ${question || "(not stated)"}`,
       },
+      // The talk so far, then what changes with every look, so the AI can reuse what it read last time.
+      ...history.map((m): ChatMessage => ({ role: m.role, content: m.text })),
       {
-        role: "user",
-        content: `The question: ${question || "(not stated)"}
-
-Conversation so far:
-${conversation || "(none yet)"}
-
-What's in the editor now:
+        role: "system",
+        content: `What's in the editor now:
 ${look.canvas}
 
 What changed since you last looked:

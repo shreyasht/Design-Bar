@@ -95,6 +95,26 @@ turn took, from your last word to his first (`[turn]`).
 Everything is saved to IndexedDB as it happens and mirrored to `~/DesignBar`, so a refresh or crash
 loses nothing.
 
+## Using fewer tokens
+
+Claude remembers nothing between turns, so every turn sends the whole conversation again. That's what makes a
+long interview use up a plan. Two things keep it small without leaving anything out:
+
+- **The start never changes.** The instructions come first, then the conversation, word for word as it was the turn
+  before. What does change, the clock and your canvas or code, comes last (`rightNow` in `buildChatbotPrompt.ts`).
+  Claude can then reuse what it read a turn ago at a twentieth of the price. Put anything that changes further up
+  and that's lost, so `test/app/fewer-tokens.test.ts` checks it.
+- **The bridge says what to keep.** `promptPieces` in `server/local-ai-server.mjs` marks the end of the
+  conversation, and turns off Claude Code's own marks, which sit on the part that's different every turn. What's
+  marked is kept for an hour after its last use. The judge's three runs read the interview once: two wait until the first has started.
+
+Your canvas or code goes along whole, not as "what changed", because Claude starts fresh every turn. There's
+no summary of older turns either: writing one costs more than it saves here, and Hobbs would lose details.
+
+After each reply the terminal shows a `[tokens]` line, with what Claude Code itself says was read, reused and
+written since the app started. If "reused" stays near 0%, something at the start of the prompt is changing.
+Pi and other tools get the same prompt in the same order; whether they reuse it is up to them.
+
 ## How Hobbs follows the canvas
 
 `src/shared/lib/canvas/sceneGraph.ts` reads the Excalidraw scene as a graph: named boxes, which arrow

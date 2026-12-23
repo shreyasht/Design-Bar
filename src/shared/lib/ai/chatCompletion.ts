@@ -31,6 +31,7 @@ function isRetryableStatus(status: number): boolean {
 }
 
 export type ChatMessage = {
+  /** The first message holds the instructions. A later "system" one says what's true right now, and isn't part of the conversation. */
   role: "system" | "user" | "assistant";
   content: string;
 };
@@ -68,7 +69,8 @@ export async function chatCompletion(
         headers: makeHeaders(apiKey),
         body: JSON.stringify({
           model,
-          messages,
+          // Not every model takes a second system message, so a later one goes as the user's.
+          messages: messages.map((m, i) => (i > 0 && m.role === "system" ? { ...m, role: "user" } : m)),
           ...(options?.temperature != null && { temperature: options.temperature }),
           ...(options?.maxTokens != null && { max_tokens: options.maxTokens }),
         }),

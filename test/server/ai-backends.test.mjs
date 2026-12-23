@@ -61,6 +61,16 @@ describe("buildPrompt", () => {
     expect(prompt).toContain("User: a\n\nAssistant: b\n\nUser: c");
     expect(prompt).toMatch(/next reply/);
   });
+  it("puts what's true right now after the conversation, never in the instructions", () => {
+    const { system, prompt, parts, rest } = buildPrompt([
+      { role: "system", content: "S" },
+      { role: "user", content: "a" },
+      { role: "system", content: "Clock: 5 of 45" },
+    ]);
+    expect(system).toBe("S");
+    expect(prompt).toBe("Here is the conversation so far:\n\nUser: a\n\nClock: 5 of 45");
+    expect([...parts, rest].join("\n\n")).toBe(prompt);
+  });
 });
 
 describe("buildCliInvocation", () => {

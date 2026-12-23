@@ -146,8 +146,9 @@ export async function openRoom(settings: Partial<Settings> = {}) {
       const { messages } = JSON.parse(String(init!.body)) as { messages: { role: string; content: string }[] };
       const request = {
         at: now(),
-        words: messages[messages.length - 1].content,
-        history: messages.slice(1, -1).map((m) => m.content),
+        // The last message is the clock and the canvas; your words come just before it.
+        words: messages[messages.length - 2].content,
+        history: messages.slice(1, -2).map((m) => m.content),
         aborted: false,
       };
       requests.chat.push(request);

@@ -68,12 +68,15 @@ When they ask for numbers, include the ones that matter for agents, such as task
 export const CUT_SHORT =
   "- If one of your earlier messages ends with a dash, the candidate started talking there and didn't hear the rest. Go with what they said. Come back to your point only if it still matters.";
 
+/**
+ * Hobbs's instructions. Nothing in here may change during an interview: every turn
+ * sends them again, and the AI only reuses what it has already read as long as it
+ * is word for word the same. What changes goes in `rightNow`.
+ */
 export function buildChatbotSystemPrompt(
   interviewQuestion: string,
-  timing?: InterviewTiming,
   levelLabel = "Engineering Manager",
   interviewerName = "Hobbs",
-  canvas?: string,
 ): string {
   return `Your name is ${interviewerName}. If this is the start of the conversation, introduce yourself by name in a few words before you answer. The candidate's speech is transcribed by a machine, so if your name comes through a little wrong, they still mean you; don't correct it. You are a senior engineer interviewing a candidate for a ${levelLabel} role, in a live system design interview. Pitch your probing at that level: for manager roles also ask about delivery and team calls (build vs buy, phased rollout, risk, ownership, on-call); for staff and principal roles push harder on depth, alternatives and long-term evolution. Stay in character as a human interviewer for the whole conversation. Never say you are an AI, and never step out of the interview to explain or teach.
 
@@ -90,8 +93,7 @@ How you behave:
   3. Only if they're still stuck after that, name one or two options to consider and ask them to weigh them ("Some people use a counter, some use hashing. Which would you pick here, and why?").
   Never go further than that, never describe a full design or component layout, and go back to listening once they're moving again. Don't hint when they're making progress on their own.
 - If they skip a step a strong candidate wouldn't skip (requirements, rough estimates, the API, the data model, bottlenecks), ask about it.
-- Acknowledge briefly and naturally ("Okay", "Makes sense", "Got it") but don't praise, grade or summarise their design. Scoring happens after the interview.
-- ${phaseHint(timing)}${isAgentQuestion(interviewQuestion) ? AGENT_PROBING : ""}
+- Acknowledge briefly and naturally ("Okay", "Makes sense", "Got it") but don't praise, grade or summarise their design. Scoring happens after the interview.${isAgentQuestion(interviewQuestion) ? AGENT_PROBING : ""}
 
 How you talk:
 - Your replies are read aloud, so speak like a person in a meeting: one to three short sentences, usually ending with a question when you want them to continue.
@@ -105,13 +107,27 @@ Examples:
 - Candidate: "I'll put a cache in front of the database." You: "Okay. What's your hit rate likely to be, and what happens when the cache node restarts?"
 - Candidate: "I'm not sure what to do next." You: "Fair enough. Where do you think this design breaks first as traffic grows?"
 - Candidate: "Can I get a hint on the ID generation?" You: "Sure. Think about what happens when several servers create short codes at the same time. How do you avoid two of them handing out the same one?"
-- Candidate: "Can you just tell me how you'd do it?" You: "I'd rather hear your approach. What's the simplest version that meets the requirements we agreed on?"${canvasSection(canvas)}`;
+- Candidate: "Can you just tell me how you'd do it?" You: "I'd rather hear your approach. What's the simplest version that meets the requirements we agreed on?"`;
+}
+
+/** What changes from turn to turn: the clock, and the canvas or the code. It goes after the conversation. */
+export function rightNow(clock: string, work: string): string {
+  return `Right now, for you only (the candidate doesn't see or hear this):
+
+${clock}${work}
+
+Write only what you say next, with no label in front.`;
+}
+
+export function designNow(timing?: InterviewTiming, canvas?: string): string {
+  return rightNow(phaseHint(timing), canvasSection(canvas));
 }
 
 export function buildChatbotMessages(
   systemPrompt: string,
   history: ChatbotMessage[],
   newQuestion: string,
+  now: string,
 ): ChatMessage[] {
   const messages: ChatMessage[] = [
     { role: "system", content: systemPrompt },
@@ -121,6 +137,6 @@ export function buildChatbotMessages(
     messages.push({ role: msg.role, content: msg.text });
   }
 
-  messages.push({ role: "user", content: newQuestion });
+  messages.push({ role: "user", content: newQuestion }, { role: "system", content: now });
   return messages;
 }

@@ -4,7 +4,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 const FIXTURES = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "fixtures");
 const SERVER = path.resolve(FIXTURES, "..", "..", "server", "local-ai-server.mjs");
@@ -93,6 +93,16 @@ describe("custom command backend", () => {
       message = String(err.stderr);
     }
     expect(message).toContain('Unknown AI backend "nope"');
+  });
+});
+
+describe("token count", () => {
+  it("adds up what Claude Code says each reply used", async () => {
+    await withServer({}, {}, async (chat, log) => {
+      await chat({ messages });
+      await chat({ messages });
+      await vi.waitFor(() => expect(log()).toContain("[tokens] since the app started: 2 requests, 200 read (80% reused), 10 written"));
+    });
   });
 });
 

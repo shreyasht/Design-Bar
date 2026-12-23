@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "./setup";
 import { CanvasWatcher, NUDGE_RULES, askForNudge, givesAway, parseNudge } from "../../src/features/chatbot/lib/canvasNudge";
-import { buildChatbotSystemPrompt } from "../../src/features/chatbot/api/buildChatbotPrompt";
+import { buildChatbotSystemPrompt, designNow } from "../../src/features/chatbot/api/buildChatbotPrompt";
 import type { ChatbotMessage } from "../../src/entities/chatbot";
 
 afterEach(() => vi.restoreAllMocks());
@@ -96,18 +96,19 @@ describe("asking for a nudge", () => {
     expect(bodies).toHaveLength(1);
     // The interviewer's (faster) model does this, not the judge's.
     expect(bodies[0].role).toBe("interviewer");
-    const user = bodies[0].messages[1].content;
-    expect(user).toContain("Candidate: Orders go through Billing first.");
-    expect(user).toContain("added App -> Orders");
-    expect(user).toContain("removed App -> Billing");
+    const [, said, look] = bodies[0].messages;
+    expect(said).toEqual({ role: "user", content: "Orders go through Billing first." });
+    expect(look.content).toContain("added App -> Orders");
+    expect(look.content).toContain("removed App -> Billing");
   });
 });
 
 describe("Hobbs's own replies", () => {
   it("see the canvas, and are told not to point out what's missing", () => {
-    const prompt = buildChatbotSystemPrompt("Design a shop.", undefined, "Staff Engineer", "Hobbs", "Connections:\n- App -> Orders");
-    expect(prompt).toContain("- App -> Orders");
-    expect(prompt).toContain("don't say what's missing");
+    const now = designNow(undefined, "Connections:\n- App -> Orders");
+    expect(now).toContain("- App -> Orders");
+    expect(now).toContain("don't say what's missing");
+    expect(designNow()).not.toContain("whiteboard");
     expect(buildChatbotSystemPrompt("Design a shop.")).not.toContain("whiteboard");
   });
 });

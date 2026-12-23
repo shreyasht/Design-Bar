@@ -1,6 +1,6 @@
 # Local voice for Design Bar (install into .venv-whisper):
 #   .venv-whisper/bin/pip install -r server/requirements.txt
-faster-whisper>=1.1,<2
+faster-whisper>=1.2.1,<2
 # faster-whisper calls av.open(metadata_errors=...), which PyAV 19 removed.
 av>=11,<19
 kokoro-onnx>=0.4,<1

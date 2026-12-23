@@ -32,6 +32,7 @@ beforeAll(async () => {
     WHISPER_PYTHON: path.join(FIXTURES, "fake-python.mjs"),
     TTS_PYTHON: path.join(FIXTURES, "fake-python.mjs"),
     DESIGN_BAR_CONFIG: path.join(home, "no-config.json"),
+    FAKE_CLAUDE_LOG: path.join(home, "claude.log"),
   });
   delete process.env.DESIGN_BAR_BACKEND;
   delete process.env.CLAUDE_MODEL;
@@ -164,6 +165,46 @@ describe("chat", () => {
     const deltas = lines.filter((l) => l.delta).map((l) => l.delta).join("");
     expect(deltas.trim()).toBe("Reply from sonnet. Had instructions.");
     expect(lines.at(-1)).toEqual({ done: true, content: "Reply from sonnet. Had instructions." });
+  });
+
+  /** What the stand-in Claude Code was given while `work` ran. */
+  async function given(work) {
+    rmSync(process.env.FAKE_CLAUDE_LOG, { force: true });
+    await work();
+    return readFileSync(process.env.FAKE_CLAUDE_LOG, "utf8").trim().split("\n").map((l) => JSON.parse(l));
+  }
+  const ask = (body) => fetch(`${base}/api/chat`, json(body)).then((res) => res.json());
+
+  it("sends each turn so that Claude can reuse everything it read the turn before", async () => {
+    const later = [...messages, { role: "assistant", content: "Okay" }, { role: "user", content: "Then" }];
+    const [first, second] = await given(async () => {
+      await ask({ messages: [...messages, { role: "system", content: "Clock: 5 of 45" }] });
+      await ask({ messages: [...later, { role: "system", content: "Clock: 6 of 45" }] });
+    });
+    const marked = (turn) => turn.content.findIndex((c) => c.cache_control);
+    const texts = (turn) => turn.content.map((c) => c.text);
+    // The mark sits on your last words; only the clock comes after it.
+    expect(first.content[marked(first)]).toMatchObject({ text: "User: Next\n\n", cache_control: { ttl: "1h" } });
+    expect(texts(first).slice(marked(first) + 1)).toEqual(["Clock: 5 of 45"]);
+    expect(first.content.filter((c) => c.cache_control)).toHaveLength(1);
+    // The next turn starts with the very same pieces.
+    expect(texts(second).slice(0, marked(first) + 1)).toEqual(texts(first).slice(0, marked(first) + 1));
+    expect(texts(second).at(-1)).toBe("Clock: 6 of 45");
+    // Claude Code's own marks would be a second charge for text that never comes back.
+    expect(first.env).toEqual({ DISABLE_PROMPT_CACHING: "1", CLAUDE_CODE_DISABLE_CLAUDE_MDS: "1" });
+  });
+
+  it("doesn't pay to keep a question that's asked only once", async () => {
+    const [once] = await given(() => ask({ messages: [messages[0], messages[1]] }));
+    expect(once.content.some((c) => c.cache_control)).toBe(false);
+  });
+
+  it("lets the judge's three runs share one reading of the interview", async () => {
+    const judge = { role: "judge", messages: [messages[0], messages[1]] };
+    const seen = await given(() => Promise.all([ask(judge), ask(judge), ask(judge)]));
+    expect(seen.map((s) => s.event)).toEqual(["asked", "reading", ...seen.slice(2).map((s) => s.event)]);
+    expect(seen.filter((s) => s.event === "asked")).toHaveLength(3);
+    expect(seen[0].content.at(-1).cache_control).toEqual({ type: "ephemeral" });
   });
 });
 

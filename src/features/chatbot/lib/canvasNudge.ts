@@ -3,7 +3,7 @@
 // asks about it; he never says what's missing or how to fix it.
 
 import { isAgentQuestion } from "../../../shared/lib/agentQuestion";
-import { chatCompletion } from "../../../shared/lib/ai/chatCompletion";
+import { chatCompletion, type ChatMessage } from "../../../shared/lib/ai/chatCompletion";
 import type { ChatbotMessage } from "../../../entities/chatbot";
 
 /** Times on the interview clock, in milliseconds. */
@@ -113,7 +113,7 @@ export async function askForNudge(
   input: NudgeInput,
 ): Promise<string | undefined> {
   const { question, history, look } = input;
-  const conversation = history.map((m) => `${m.role === "user" ? "Candidate" : "You"}: ${m.text}`).join("\n");
+  const conversation = history.map((m) => m.text).join("\n");
   const reply = await chatCompletion(
     apiKey,
     model,
@@ -133,16 +133,15 @@ If you speak up:
 - Never give a hint. Don't say what's wrong, what's missing, what to add or how to fix it. Don't name any component, technology or technique they haven't mentioned themselves.
 - One or two short spoken sentences, no more than 30 words, plain English, no markdown.
 
-Reply with exactly QUIET, or with NUDGE: followed by what you'd say.`,
+Reply with exactly QUIET, or with NUDGE: followed by what you'd say.
+
+Interview question: ${question || "(not stated)"}`,
       },
+      // The talk so far, then what changes with every look, so the AI can reuse what it read last time.
+      ...history.map((m): ChatMessage => ({ role: m.role, content: m.text })),
       {
-        role: "user",
-        content: `Interview question: ${question || "(not stated)"}
-
-Conversation so far:
-${conversation || "(none yet)"}
-
-What's on the canvas now:
+        role: "system",
+        content: `What's on the canvas now:
 ${look.canvas}
 
 What changed since you last looked:

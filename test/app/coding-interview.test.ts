@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import "./setup";
 import { runForInterviewer, runForJudge, runSummary, type CodeRun, type CodingProblem } from "../../src/entities/coding";
 import type { RecordingSession } from "../../src/entities/recording";
-import { buildCodingSystemPrompt } from "../../src/features/chatbot/api/buildCodingPrompt";
+import { buildCodingSystemPrompt, codingNow } from "../../src/features/chatbot/api/buildCodingPrompt";
 import { askForCodeNudge } from "../../src/features/chatbot/lib/codeNudge";
 import { NUDGE_RULES, CanvasWatcher } from "../../src/features/chatbot/lib/canvasNudge";
 import { TYPING_PAUSE_MS, isTyping } from "../../src/features/chatbot/lib/turnTaking";
@@ -107,8 +107,8 @@ describe("a pasted question", () => {
 
 describe("Hobbs in a coding interview", () => {
   it("sees the code, keeps out of the way and never gives it away", () => {
-    const prompt = buildCodingSystemPrompt(problemText(gift), undefined, "Staff Engineer", "Hobbs", "int x = 1;", "staff");
-    expect(prompt).toContain("int x = 1;");
+    const prompt = buildCodingSystemPrompt(problemText(gift), "Staff Engineer", "Hobbs", "staff");
+    expect(codingNow(undefined, "int x = 1;")).toContain("int x = 1;");
     expect(prompt).toContain("prices = [12, 5, 30, 8], card = 20 gives [0, 3]");
     expect(prompt).toContain("Never name an algorithm, a data structure or a bug");
     // What he asks at the end stays out of his instructions, so he can't ask it early.

@@ -2,10 +2,11 @@ import { chatCompletion } from "../../../shared/lib/ai/chatCompletion";
 import type { ChatbotMessage } from "../../../entities/chatbot";
 import type { TargetLevel } from "../../../entities/settings/model/types";
 import { isAgentQuestion } from "../../../shared/lib/agentQuestion";
-import { buildCodingSystemPrompt } from "../api/buildCodingPrompt";
+import { buildCodingSystemPrompt, codingNow } from "../api/buildCodingPrompt";
 import {
   buildChatbotMessages,
   buildChatbotSystemPrompt,
+  designNow,
   type InterviewTiming,
 } from "../api/buildChatbotPrompt";
 
@@ -25,9 +26,10 @@ export async function askChatbot(
   codingLevel?: TargetLevel,
 ): Promise<string> {
   const systemPrompt = codingLevel
-    ? buildCodingSystemPrompt(interviewQuestion, timing, levelLabel, interviewerName, canvas, codingLevel)
-    : buildChatbotSystemPrompt(interviewQuestion, timing, levelLabel, interviewerName, canvas);
-  const messages = buildChatbotMessages(systemPrompt, history, question);
+    ? buildCodingSystemPrompt(interviewQuestion, levelLabel, interviewerName, codingLevel)
+    : buildChatbotSystemPrompt(interviewQuestion, levelLabel, interviewerName);
+  const now = codingLevel ? codingNow(timing, canvas) : designNow(timing, canvas);
+  const messages = buildChatbotMessages(systemPrompt, history, question, now);
   return chatCompletion(apiKey, model, messages, {
     temperature: 0.6,
     maxTokens: 250,

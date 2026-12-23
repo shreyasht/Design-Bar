@@ -82,25 +82,27 @@ export function resolveBackend(config = {}, env = {}) {
   return { name, label: spec.label, defaults, spec };
 }
 
-/** The system prompt and the conversation, as one prompt a CLI can take. */
+/**
+ * The instructions and the conversation, as one prompt a CLI can take.
+ *
+ * `parts` is the same prompt in pieces: the conversation, one piece a message, and `rest`,
+ * which changes every time (the clock, the canvas). Next turn's prompt starts with the same
+ * instructions and pieces, word for word, so the AI can reuse them instead of reading them again.
+ */
 export function buildPrompt(messages) {
-  const system = messages
-    .filter((m) => m.role === "system")
-    .map((m) => m.content)
-    .join("\n\n");
+  const [first, ...others] = messages;
+  const system = first?.role === "system" ? first.content : "";
+  const rest = (system ? others : messages).filter((m) => m.role === "system").map((m) => m.content);
   const turns = messages.filter((m) => m.role !== "system");
-  let prompt;
-  if (turns.length === 1 && turns[0].role === "user") {
-    prompt = turns[0].content;
-  } else {
-    const transcript = turns
-      .map((m) => `${m.role === "assistant" ? "Assistant" : "User"}: ${m.content}`)
-      .join("\n\n");
-    prompt =
-      `Here is the conversation so far:\n\n${transcript}\n\n` +
-      "Write only the assistant's next reply to the last user message, with no label in front.";
+  if (!rest.length && turns.length === 1 && turns[0].role === "user") {
+    return { system, prompt: turns[0].content };
   }
-  return { system, prompt };
+  const parts = [
+    "Here is the conversation so far:",
+    ...turns.map((m) => `${m.role === "assistant" ? "Assistant" : "User"}: ${m.content}`),
+  ];
+  if (!rest.length) rest.push("Write only the assistant's next reply to the last user message, with no label in front.");
+  return { system, prompt: [...parts, ...rest].join("\n\n"), parts, rest: rest.join("\n\n") };
 }
 
 /**

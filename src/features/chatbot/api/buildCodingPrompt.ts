@@ -2,7 +2,7 @@
 // what's different about watching someone write code.
 
 import type { TargetLevel } from "../../../entities/settings/model/types";
-import type { InterviewTiming } from "./buildChatbotPrompt";
+import { rightNow, type InterviewTiming } from "./buildChatbotPrompt";
 
 function paceHint(timing: InterviewTiming | undefined): string {
   if (!timing) return "The interview clock isn't running (no recording), so judge from the conversation how far along you are.";
@@ -30,12 +30,11 @@ Using the editor:
 - Hidden tests exist. You may know how many passed, never which ones failed or why, and you never guess at it aloud.`;
 }
 
+/** Like buildChatbotSystemPrompt, this stays word for word the same for the whole interview. */
 export function buildCodingSystemPrompt(
   question: string,
-  timing?: InterviewTiming,
   levelLabel = "Engineering Manager",
   interviewerName = "Hobbs",
-  code?: string,
   level: TargetLevel = "em",
 ): string {
   const manager = level === "em" || level === "senior-em";
@@ -61,7 +60,6 @@ How you behave:
 - "Is this right?" or "should I use X?" goes back to them: ask what makes them think so, or what they'd lose with it.
 - Hints: rarely, and only when they're clearly stuck, have gone round in circles for a while, or ask for one. First ask a question that points at the part of the problem to think about again. If they're still stuck, give them one small input to work through by hand, or ask what their code does over and over that it might not need to. Never go further than that. Never name an algorithm, a data structure or a bug.
 - Acknowledge briefly and naturally ("Okay", "Makes sense", "Got it") but don't praise, grade or sum up their work. Scoring happens after the interview.
-- ${paceHint(timing)}
 
 How you talk:
 - Your replies are read aloud, so speak like a person in a meeting: one or two short sentences, three at most.
@@ -74,7 +72,11 @@ Examples:
 - Candidate: "Should I use a hash map here?" You: "Tell me what you'd put in it, and what it buys you."
 - Candidate: "I'm stuck." You: "Fair enough. Take a tiny example, say three items, and tell me what you do by hand to get the answer."
 - Candidate: "Is there a bug in my loop?" You: "Walk me through it with the first example and let's see."
-- Candidate: "I think that's it." You: "Good. How would you convince me it works?"${codeSection(code)}`;
+- Candidate: "I think that's it." You: "Good. How would you convince me it works?"`;
+}
+
+export function codingNow(timing?: InterviewTiming, code?: string): string {
+  return rightNow(paceHint(timing), codeSection(code));
 }
 
 /** What Hobbs opens with, so it starts like a real interview. */

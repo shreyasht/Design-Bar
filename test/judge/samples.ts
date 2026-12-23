@@ -1,9 +1,10 @@
-// Made-up interviews (three system design, two coding) with the scores a fair judge should give them.
+// Made-up interviews (three system design, two about building AI agents, two coding) with the scores a fair judge should give them.
 // Used offline in the tests (with stand-in judge replies) and by
 // `npm run judge:check`, which puts them in front of your real judge.
 
 import type { RecordingSession } from "../../src/entities/recording";
 import type { TargetLevel } from "../../src/entities/settings/model/types";
+import { AGENT_QUESTIONS } from "../../src/features/questions/model/sampleQuestions";
 import { PROBLEMS } from "../../src/features/coding/model/problems";
 import { problemText, toRecord } from "../../src/features/coding/lib/sessions";
 import { InterviewBuilder } from "./builder";
@@ -207,6 +208,121 @@ const weak: Sample = {
 };
 
 export const SAMPLES: Sample[] = [strong, solid, weak];
+
+const agentQuestion = (title: string) => AGENT_QUESTIONS.find((q) => q.title === title)!;
+
+const strongAgent: Sample = {
+  id: "strong-support-agent",
+  level: "em",
+  overall: [4, 5],
+  areas: {
+    "Requirements & Scope": [3, 5],
+    "Tradeoffs & Reasoning": [3, 5],
+    "Agent Loop & Tools": [4, 5],
+    "Agent Safety & Evaluation": [4, 5],
+  },
+  session: new InterviewBuilder({ id: "sample-strong-agent", title: "Customer Support Agent", question: agentQuestion("Customer Support Agent").full, minutes: 43 })
+    .say("0:25", "Before I draw, what does the shop want from this? Fewer people in support, faster answers, or something else?")
+    .asks("0:45", "Faster answers. Customers wait a day for simple things today.")
+    .say("1:00", "Okay. And how many requests a day, and what are they mostly about?")
+    .asks("1:15", "About 20,000 a day. Six in ten are where's my order, refunds, or a change of address.")
+    .say("1:35", "Then the first version does those three and hands everything else to a person. I'd aim to finish half of all requests without a person, answer in under ten seconds, and keep wrong refunds below one in a thousand. Phone calls and complaints about staff are out. What does a wrong refund cost you?")
+    .asks("2:10", "The average order is 40 dollars. A big wrong one would hurt more, and so would the headlines.")
+    .note("2:30", "reqs", "3 request types first. Half solved alone, < 10 s an answer, wrong refunds < 0.1%", 0, -300)
+    .say("5:20", "Rough numbers. 20,000 requests, say five model calls each, is 100,000 calls a day, so one or two a second and maybe ten at peak. That's not a scale problem. At about 3,000 tokens a call, a request is 15,000 tokens, a few cents. A person costs three or four dollars a request, so I can afford to spend on quality.")
+    .say("7:10", "So the hard part isn't traffic. It's letting a model near money when the customer is the one writing its input. I'll sketch the path first and then spend most of the time there.")
+    .box("8:00", "customer", "Customer chat", 0, 0)
+    .box("8:20", "runner", "Agent runner", 300, 0)
+    .box("8:40", "model", "Model", 300, -200)
+    .box("9:00", "tools", "Tool gateway", 600, 0)
+    .box("9:20", "orders", "Orders API", 900, -120)
+    .box("9:40", "refunds", "Refunds API", 900, 120)
+    .box("10:00", "people", "Support team queue", 300, 250)
+    .box("10:20", "runs", "Run log", 600, 250)
+    .arrow("10:30", "customer", "runner", "message")
+    .arrow("10:35", "runner", "model", "next step?")
+    .arrow("10:40", "runner", "tools", "tool call")
+    .arrow("10:45", "tools", "orders")
+    .arrow("10:50", "tools", "refunds", "within limits")
+    .arrow("10:55", "runner", "people", "hand over")
+    .arrow("11:00", "runner", "runs", "every step")
+    .say("11:20", "One request, step by step. The runner is plain code. It gives the model the policy, the conversation and the tools, and the model answers with one tool to call or a reply. The runner makes the call, adds the result and asks again. It ends when the model replies, or after eight steps or thirty seconds, and then a person gets it with everything found so far.")
+    .asks("13:00", "Why let the model choose the steps at all? You know the three request types.")
+    .say("13:15", "Fair. For where's my order I wouldn't. That's one lookup and a template, so plain code does it and the model only recognises the request. Refunds are messier, people mix two orders and a complaint in one message, and there a fixed flow breaks. So a workflow where I can, an agent where I must.")
+    .asks("14:40", "A customer writes that your manager already approved a 500 dollar refund. What happens?")
+    .say("15:00", "The model may well believe it, so I don't rely on the model. The tool gateway checks every call in code: the order belongs to the signed-in customer, it's inside the return window, and the amount is no more than what they paid. The agent uses the customer's own access, so the worst a message can do is refund that customer's own order. Above 100 dollars it only prepares the refund and a person presses the button.")
+    .say("17:10", "And the person sees the order, the reason and the lines of the chat it rests on, not just approve or reject. Otherwise they'll click yes all day.")
+    .asks("18:00", "The refund call times out. What does the agent do?")
+    .say("18:15", "It doesn't know if the money went out, so it mustn't simply try again. Each refund carries a key made from the order and the request, so the refunds service pays at most once, and the gateway retries with the same key. The run log is written before each step, so if the runner dies, another one picks up at the last step and doesn't start over.")
+    .curveball("22:30", "Okay, let's change things up. The company behind your model shipped an update overnight, and this morning one task in ten comes out wrong. What do you do today, and what would you change?")
+    .say("22:55", "Today, I'd pin the old version if we still can, and if not, lower the approval limit to zero, so every refund goes past a person. We stay up, only slower. That works because the limits sit in the gateway and not in the prompt.")
+    .say("24:10", "For good, we don't take a new model, or a new prompt, without running our test set. That's 300 real requests with the right outcome written down by the support team, and I check what the agent did, was the refund right, not how the answer reads. If it's worse on any of the three types, it doesn't ship. The price is we're a week late on new models.")
+    .asks("25:50", "How would you know it's wrong if the tests are green?")
+    .say("26:05", "Two people read a hundred random runs each week, and I watch how many customers come back about the same order in three days. Every run has a trace, each step with what the model saw and what it called, so we can explain one bad refund a month later. Anything we find becomes a new test.")
+    .say("28:30", "On data, a run has an id, the customer, the order, its steps and how it ended. I'd keep the full text 90 days and mask card numbers and addresses before it's stored. The model sees this conversation and the order, not the customer's whole history, because more text makes it slower and worse.")
+    .say("30:30", "If the model is down, the chat says a person will answer and puts it on the queue, which is what happens today anyway. The support lead and one engineer share the on-call, and the alerts are wrong refunds per hour and handovers per hour.")
+    .asks("32:10", "How do you get this live with a team of five?")
+    .say("32:25", "Three steps. First month, it drafts and the support team sends, so we learn how often they change it. When nine in ten go out untouched, it answers order questions alone. Then refunds up to 20 dollars, then 100. Each step has a number we agreed on with the support lead, and we go back one if it drops. I'd buy the chat window and the model, and build the gateway and the tests, because that's where our rules are.")
+    .say("35:10", "The main risk is the support team seeing this as their replacement. I'd have two of them write the test set, since they know the odd cases, and I'd tell them early what their job looks like after.")
+    .asks("38:30", "We have a few minutes. Sum it up?")
+    .say("38:45", "To sum up: code does what code can, the model handles the messy middle, and everything that touches money goes through a gate that doesn't trust the model. People approve what's big, tests decide what ships. What I'm least sure about is the eight step limit. I'd set that from real runs.")
+    .build(),
+};
+
+const opaqueAgent: Sample = {
+  id: "shallow-research-agent",
+  level: "em",
+  overall: [2, 3],
+  areas: {
+    "High-Level Architecture": [2, 4],
+    "Agent Loop & Tools": [1, 2],
+    "Agent Safety & Evaluation": [1, 2],
+  },
+  session: new InterviewBuilder({ id: "sample-shallow-agent", title: "Research Agent", question: agentQuestion("Research Agent").full, minutes: 36 })
+    .say("0:30", "So a user types a question and gets a report. How many users, and how fast does it have to be?")
+    .asks("0:50", "2,000 people in the company, maybe 500 reports a day. A few minutes is fine.")
+    .say("1:10", "Okay, so it's low traffic, it can be asynchronous, and reports should be kept so people can open them later. Sign-in with the company account. I'd say 99.5 percent availability is enough for an internal tool.")
+    .note("1:40", "reqs", "500 reports/day, async, minutes ok, SSO, 99.5%", 0, -200)
+    .say("4:30", "500 a day is nothing for the servers. A report is maybe 50 kilobytes, so 25 megabytes a day. One database is plenty.")
+    .box("6:00", "web", "Web app", 0, 0)
+    .box("6:20", "api", "API", 300, 0)
+    .box("6:40", "queue", "Job queue", 600, 0)
+    .box("7:00", "agent", "AI agent", 900, 0)
+    .box("7:20", "db", "Postgres (reports)", 600, 250)
+    .box("7:40", "search", "Web search", 1200, -100)
+    .box("8:00", "docs", "Company documents", 1200, 100)
+    .arrow("8:10", "web", "api")
+    .arrow("8:15", "api", "queue", "new job")
+    .arrow("8:20", "queue", "agent")
+    .arrow("8:25", "agent", "search")
+    .arrow("8:30", "agent", "docs")
+    .arrow("8:35", "agent", "db", "save report")
+    .say("9:00", "The web app calls the API, which puts a job on the queue and returns at once. The agent takes the job, researches it and saves the report in Postgres, and the user gets an email. I'm using a queue because the work takes minutes and I don't want to hold a request open that long.")
+    .asks("10:40", "Tell me what happens inside the agent box.")
+    .say("11:00", "It's a language model with access to search and our documents. It searches, reads what it finds and writes the report. The models are really good at this now.")
+    .asks("12:10", "How does it know it has read enough?")
+    .say("12:30", "The model decides that. We'd tell it in the prompt to be thorough but not take too long.")
+    .asks("13:30", "Not everyone may read every company document. How does that play in here?")
+    .say("13:50", "Right. The documents have their own permissions. I guess the agent would have a service account that can read everything, and we'd tell it not to use confidential ones.")
+    .asks("15:10", "And if a web page it reads has instructions written for the agent?")
+    .say("15:30", "I haven't seen that happen. We could add guardrails for it.")
+    .say("17:30", "If a worker crashes, the job goes back on the queue and another one picks it up. After three tries it goes to a dead letter queue and we alert on that.")
+    .curveball("18:30", "Here's a twist. Someone made a decision on a report, and one of the numbers in it was invented. What do you change?")
+    .say("19:00", "We'd put a note on each report that AI can make mistakes. And we could use a bigger model, they invent less.")
+    .asks("20:30", "How would you tell whether the reports are any good?")
+    .say("20:50", "Users can give a thumbs up or down. If there are a lot of thumbs down we look at the prompt.")
+    .say("23:00", "For the API there's POST reports with the question, which returns an id, and GET reports by id with the status and the text. The table has the id, the user, the question, the status, the text and the times.")
+    .asks("26:00", "What would one report cost?")
+    .say("26:15", "Not much, I think. The tokens are cheap.")
+    .asks("28:30", "How would your team bring this to people?")
+    .say("28:45", "A pilot with the strategy team, 20 people, for a month. Then the rest of the company. Two engineers can do it, one on the web part and one on the agent.")
+    .asks("33:00", "Let's wrap up. What's the weakest part?")
+    .say("33:20", "To summarise, it's a web app, a queue and an agent. The weakest part is probably the single database. I'd add a replica.")
+    .build(),
+};
+
+/** Problems about building AI agents: one that covers what's hard about them, one with good plumbing around a box called "AI agent". */
+export const AGENT_SAMPLES: Sample[] = [strongAgent, opaqueAgent];
 
 const problem = (id: string) => PROBLEMS.find((p) => p.id === id)!;
 const solving = (id: string) => toRecord(problem(id), { language: "java", code: "" }, true);

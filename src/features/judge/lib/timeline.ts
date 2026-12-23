@@ -4,6 +4,7 @@
 
 import type { InteractionEvent, RecordingSession } from "../../../entities/recording";
 import { buildSceneGraph, describeSceneGraph, type SceneGraph } from "../../../shared/lib/canvas/sceneGraph";
+import { isAgentQuestion } from "../../../shared/lib/agentQuestion";
 import { codeLines, finalCodeLines } from "./codeLines";
 import { sharedInOrder, words } from "./textMatch";
 
@@ -229,6 +230,19 @@ const DESIGN_PHASES: PhaseGuide[] = [
   },
 ];
 
+/** On an agent problem, going deep sounds different. */
+const AGENT_PHASES = DESIGN_PHASES.map((phase): PhaseGuide =>
+  phase.title === "Deep dive"
+    ? {
+        ...phase,
+        words: new RegExp(
+          `${phase.words.source}|${/\b(prompt|approv\w*|inject\w*|instructions|permissions?|access|worst|evals?|evaluat\w*|test(?:s| set)|trac(?:es?|ing)|memory|context|loops?|stuck|twice|times? out|hallucinat\w*|invented|wrong|guardrails?|sandbox\w*|token)\b/.source}`,
+          "gi",
+        ),
+      }
+    : phase,
+);
+
 const CODING_PHASES: PhaseGuide[] = [
   {
     title: "Understanding the question",
@@ -281,7 +295,7 @@ function fit(line: Draft, guide: PhaseGuide, totalMs: number): number {
  */
 function splitPhases(lines: Line[], session: RecordingSession): Phase[] {
   if (lines.length === 0) return [];
-  const PHASES = session.coding ? CODING_PHASES : DESIGN_PHASES;
+  const PHASES = session.coding ? CODING_PHASES : isAgentQuestion(session.question) ? AGENT_PHASES : DESIGN_PHASES;
   // An interview stopped early is measured against its planned length: ten minutes in is still requirements.
   const totalMs = Math.max(session.durationMs, (session.interview?.baseMinutes ?? 0) * 60_000 * 0.8);
   // best[p] = best total so far with the current line in phase p; came[i][p] = the phase of line i - 1.

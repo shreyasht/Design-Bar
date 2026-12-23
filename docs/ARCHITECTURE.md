@@ -93,6 +93,20 @@ between nudges, and 4 nudges in all. A nudge that names a technology or part you
 thrown away, because that would be a hint. One that finds no quiet moment within 45 seconds, or that the
 conversation has overtaken, is dropped too; he never talks over you or into your thinking time.
 
+## Problems about building AI agents
+
+These are ordinary system design interviews. The only difference is the question, and its own words decide:
+`src/shared/lib/agentQuestion.ts` looks for "AI agent" and the like, so it works the same for a built-in
+question, a generated one and an old recording. When it matches:
+
+- **Jarvis** gets a list of what to probe (`AGENT_PROBING` in `buildChatbotPrompt.ts`), curveballs that fit
+  agents, and more words that count as a hint when he speaks up about the canvas.
+- **The judge** scores two more areas, "Agent Loop & Tools" and "Agent Safety & Evaluation", is told how the
+  other areas read for an agent, and can pick from `agent-reading-list.json` too. Every other area keeps its
+  name and scale, so the lines on the home page carry on.
+
+For any other question the instructions are exactly what they'd be without this.
+
 ## Coding interviews
 
 A coding interview uses the same voice, clock, recorder, storage, backup and judge as system design. It's
@@ -160,7 +174,7 @@ switch in the app only hides it.
    nothing left to back it doesn't count. The report shows the recording's own words, not the judge's copy.
 5. **Combine** (`combineRuns.ts`). The middle score wins, for each area and overall. The written feedback
    comes from the run closest to the combined scores, so it reads as one voice.
-6. **Add the reading.** The judge only names topics. The links come from the two reading lists in `model/`, so a
+6. **Add the reading.** The judge only names topics. The links come from the reading lists in `model/`, so a
    report can't hold a made-up address.
 
 The report is saved with the recording, and "Judge again" in the recording's window replaces it. If
@@ -168,8 +182,8 @@ scorecards are on, a Markdown file is committed and pushed to your notes repo wi
 
 ### Is the judge itself any good?
 
-`test/judge/samples.ts` holds five made-up interviews (a strong, a solid and a weak one for system design,
-a strong and a weak one for coding) with the scores a fair judge should give. They're used twice:
+`test/judge/samples.ts` holds seven made-up interviews (a strong, a solid and a weak one for system design,
+a strong one about an AI agent and one that never opens the agent box, and a strong and a weak one for coding) with the scores a fair judge should give. They're used twice:
 
 - **On every push**, offline, with saved judge replies. This proves the parts around the AI: that it's
   shown the whole interview, that made-up quotes are thrown out, that one wild run can't move a score, and

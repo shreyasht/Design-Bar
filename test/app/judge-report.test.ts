@@ -3,7 +3,7 @@ import "./setup";
 import { combineRuns, middle, readRun, type JudgeRun } from "../../src/features/judge/lib/combineRuns";
 import { readInterview } from "../../src/features/judge/lib/timeline";
 import { RUBRIC, barFor, rubricFor } from "../../src/features/judge/model/rubric";
-import { READING_LIST, linksFor } from "../../src/features/judge/model/readingList";
+import { AGENT_READING_LIST, READING_LIST, linksFor } from "../../src/features/judge/model/readingList";
 import { buildScorecard } from "../../src/features/judge/lib/scorecard";
 import { areaTrends } from "../../src/pages/HomePage/areaTrends";
 import { targetLevelLabels, type TargetLevel } from "../../src/entities/settings/model/types";
@@ -86,10 +86,11 @@ describe("combining runs", () => {
 });
 
 describe("the reading list", () => {
-  const topics = Object.entries(READING_LIST);
+  const topics = [...Object.entries(READING_LIST), ...Object.entries(AGENT_READING_LIST)];
   const links = topics.flatMap(([, t]) => t.links);
 
   it("has clean links for every topic", () => {
+    expect(new Set(topics.map(([topic]) => topic)).size).toBe(topics.length);
     for (const [topic, { about, links: own }] of topics) {
       expect(topic).toMatch(/^[a-z-]+$/);
       expect(about, topic).toBeTruthy();

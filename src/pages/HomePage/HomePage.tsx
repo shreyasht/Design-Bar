@@ -11,7 +11,7 @@ import { formatDuration } from "../../shared/utils/utils";
 import { LOCAL_AI } from "../../shared/lib/ai/localMode";
 import { restoreFromBackup } from "../../shared/lib/storage/restoreBackup";
 import { normalizeTargetLevel, targetLevelLabels } from "../../entities/settings/model/types";
-import { SAMPLE_QUESTIONS, type SampleQuestion } from "../../features/questions";
+import { AGENT_QUESTIONS, SAMPLE_QUESTIONS, type SampleQuestion } from "../../features/questions";
 import { PROBLEMS, PasteQuestionDialog, setUpPasted } from "../../features/coding";
 import { areaTrends, type AreaTrend, type JudgedInterview } from "./areaTrends";
 
@@ -37,6 +37,11 @@ type HomeData = { rows: SessionRow[]; points: ScorePoint[]; judged: JudgedInterv
 type AllData = Record<SessionKind, HomeData>;
 
 const KIND_KEY = "design-bar.home.kind";
+
+const QUESTION_GROUPS = [
+  { title: "Classics", questions: SAMPLE_QUESTIONS },
+  { title: "Building AI agents", questions: AGENT_QUESTIONS },
+];
 
 const STATUS_LABEL: Record<SessionStatus, string> = {
   "in-progress": "In progress",
@@ -351,16 +356,21 @@ export function HomePage({ onOpenSession, onNewSession, onStartSample, onStartCo
               <Plus size={16} /> New interview
             </Button>
           </div>
-          <p className="home-hint">Pick a classic below, or use New interview to get a fresh question.</p>
-          <div className="home-samples">
-            {onStartSample
-              ? SAMPLE_QUESTIONS.map((q) => (
-                  <button key={q.title} type="button" className="home-sample" title={q.full} onClick={() => onStartSample(q)}>
-                    {q.title}
-                  </button>
-                ))
-              : null}
-          </div>
+          <p className="home-hint">Pick a question below, or use New interview to get a fresh question.</p>
+          {onStartSample
+            ? QUESTION_GROUPS.map(({ title, questions }) => (
+                <div key={title} role="group" aria-label={title}>
+                  <h3 className="home-samples-title">{title}</h3>
+                  <div className="home-samples">
+                    {questions.map((q) => (
+                      <button key={q.title} type="button" className="home-sample" title={q.full} onClick={() => onStartSample(q)}>
+                        {q.title}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))
+            : null}
         </section>
       )}
 

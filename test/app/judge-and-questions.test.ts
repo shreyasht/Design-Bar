@@ -5,7 +5,7 @@ import { buildJudgePrompt } from "../../src/features/judge/api/buildJudgePrompt"
 import { readInterview } from "../../src/features/judge/lib/timeline";
 import { interviewLimitMs } from "../../src/entities/recording/model/types";
 import { normalizeTargetLevel } from "../../src/entities/settings/model/types";
-import { SAMPLE_QUESTIONS, setPendingQuestion, takePendingQuestion } from "../../src/features/questions/model/sampleQuestions";
+import { AGENT_QUESTIONS, SAMPLE_QUESTIONS, setPendingQuestion, takePendingQuestion } from "../../src/features/questions/model/sampleQuestions";
 import type { JudgeReport, RecordingSession } from "../../src/entities/recording";
 
 function session(overrides: Partial<RecordingSession> = {}): RecordingSession {
@@ -98,7 +98,8 @@ describe("interview helpers", () => {
 describe("sample questions", () => {
   it("has short titles and open-ended prompts", () => {
     expect(SAMPLE_QUESTIONS.length).toBeGreaterThanOrEqual(6);
-    for (const q of SAMPLE_QUESTIONS) {
+    expect(AGENT_QUESTIONS.length).toBeGreaterThanOrEqual(6);
+    for (const q of [...SAMPLE_QUESTIONS, ...AGENT_QUESTIONS]) {
       expect(q.title.split(" ").length).toBeLessThanOrEqual(4);
       expect(q.full).toMatch(/^Design /);
     }

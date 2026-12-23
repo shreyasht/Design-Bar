@@ -1,0 +1,61 @@
+{
+  "agent-basics": {
+    "about": "What an agent is, the loop of thinking and using tools, and when a fixed workflow is enough",
+    "links": [
+      { "title": "Building effective agents", "source": "Anthropic", "url": "https://www.anthropic.com/research/building-effective-agents" },
+      { "title": "LLM powered autonomous agents", "source": "Lilian Weng", "url": "https://lilianweng.github.io/posts/2023-06-23-agent/" }
+    ]
+  },
+  "agent-orchestration": {
+    "about": "One agent or several, and how they hand work to each other",
+    "links": [{ "title": "AI agent orchestration patterns", "source": "Azure Architecture Center", "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/ai-agent-design-patterns" }]
+  },
+  "agent-tools": {
+    "about": "Tools an agent can use well: which ones, what they take, and what they give back",
+    "links": [{ "title": "Writing effective tools for agents", "source": "Anthropic", "url": "https://www.anthropic.com/research/writing-tools-for-agents" }]
+  },
+  "agent-context": {
+    "about": "What the model sees at each step, long tasks, and memory between them",
+    "links": [{ "title": "Effective context engineering for AI agents", "source": "Anthropic", "url": "https://www.anthropic.com/research/effective-context-engineering-for-ai-agents" }]
+  },
+  "agent-evals": {
+    "about": "Knowing whether an agent does its job: test tasks, graders, and catching what a change breaks",
+    "links": [
+      { "title": "Your AI product needs evals", "source": "Hamel Husain", "url": "https://hamel.dev/blog/posts/evals/" },
+      { "title": "Demystifying evals for AI agents", "source": "Anthropic", "url": "https://www.anthropic.com/research/demystifying-evals-for-ai-agents" }
+    ]
+  },
+  "prompt-injection": {
+    "about": "Text an agent reads that tries to give it orders, and designs that limit the damage",
+    "links": [
+      { "title": "The lethal trifecta for AI agents", "source": "Simon Willison", "url": "https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/" },
+      { "title": "Prompt injection", "source": "OWASP", "url": "https://genai.owasp.org/llmrisk/llm01-prompt-injection/" },
+      { "title": "Design patterns for securing LLM agents", "source": "Beurer-Kellner and others, arXiv", "url": "https://arxiv.org/pdf/2506.08837" }
+    ]
+  },
+  "agent-permissions": {
+    "about": "What an agent may do and for whom, and which actions wait for a person",
+    "links": [
+      { "title": "Excessive agency", "source": "OWASP", "url": "https://genai.owasp.org/llmrisk/llm062025-excessive-agency/" },
+      { "title": "Tiered human oversight and approval", "source": "AWS Well-Architected", "url": "https://docs.aws.amazon.com/wellarchitected/latest/agentic-ai-lens/agentrel02-bp05.html" }
+    ]
+  },
+  "agent-recovery": {
+    "about": "Long runs that fail halfway: picking up where they stopped, steps that run twice, and undoing",
+    "links": [
+      { "title": "State management and recovery from checkpoints", "source": "AWS Well-Architected", "url": "https://docs.aws.amazon.com/wellarchitected/latest/agentic-ai-lens/agentrel03-bp03.html" },
+      { "title": "Compensating transactions", "source": "Azure Architecture Center", "url": "https://learn.microsoft.com/en-us/azure/architecture/patterns/compensating-transaction" }
+    ]
+  },
+  "agent-tracing": {
+    "about": "Seeing what an agent did and why, step by step",
+    "links": [{ "title": "AI agent observability", "source": "OpenTelemetry", "url": "https://opentelemetry.io/blog/2025/ai-agent-observability/" }]
+  },
+  "agent-cost": {
+    "about": "How long a task takes and what it costs: fewer steps, fewer tokens, and smaller models where they do",
+    "links": [
+      { "title": "Latency optimization", "source": "OpenAI", "url": "https://developers.openai.com/api/docs/guides/latency-optimization" },
+      { "title": "FrugalGPT: cheaper models first, better ones when needed", "source": "Chen, Zaharia and Zou, arXiv", "url": "https://arxiv.org/abs/2305.05176" }
+    ]
+  }
+}

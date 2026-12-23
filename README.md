@@ -62,10 +62,16 @@ plus **Whisper** for transcription and **Kokoro** for a natural voice, both runn
 - **Feedback you can use.** What went well, what went wrong, what to do instead and what you could have
   said, with the three most useful fixes first. Each comes with free articles on that topic from a
   hand-picked list ([system design](src/features/judge/model/reading-list.json),
+  [AI agents](src/features/judge/model/agent-reading-list.json),
   [coding](src/features/judge/model/coding-reading-list.json)), and you see how your answer compares
   with what a strong one covers.
 - **Classic questions or fresh ones.** Start in one click on a well-known question (URL shortener, rate
   limiter, chat app, news feed, ride hailing, payments and more), or have a new one written for you.
+- **Problems about building AI agents.** Eight of them, in a group of their own on the home page: a support
+  agent, a coding agent, a research agent, an inbox agent, an on-call agent, a data analyst, a phone booking
+  agent and a platform for running agents. Pick the "AI Agents" domain to have a new one written. Jarvis asks
+  what matters for agents, such as what the agent may do, what ends a run, how you'd know it works and what
+  happens when a page it reads tries to steer it. The judge adds two areas for that and scores the others as usual.
 - **Your choice of AI.** Claude Code by default, or Pi, or any command-line AI tool, with separate
   models for the interviewer and the judge.
 - **A home dashboard.** Every interview, named after its question, with status, score, verdict, your

@@ -1,6 +1,7 @@
 import { chatCompletion } from "../../../shared/lib/ai/chatCompletion";
 import type { ChatbotMessage } from "../../../entities/chatbot";
 import type { TargetLevel } from "../../../entities/settings/model/types";
+import { isAgentQuestion } from "../../../shared/lib/agentQuestion";
 import { buildCodingSystemPrompt } from "../api/buildCodingPrompt";
 import {
   buildChatbotMessages,
@@ -64,6 +65,17 @@ const FALLBACK_CURVEBALLS = [
   "New requirement from product: this now has to work for users in Europe with their data staying in Europe. How does that change your design?",
 ];
 
+const AGENT_FALLBACK_CURVEBALLS = [
+  "Okay, let's change things up. The company behind your model shipped an update overnight, and this morning one task in ten comes out wrong. What do you do today, and what would you change?",
+  "Here's a twist. Someone hid instructions in a document your agent reads, and it followed them. What could it have done in your design, and what would you change?",
+  "Let's add a constraint. Finance says each task costs three times what they planned. Where does the money go, and what would you change first?",
+  "New requirement from product: the agent should now finish the job by itself at night, when nobody is around to ask. How does that change your design?",
+];
+
+const CURVEBALLS = "a 10x traffic spike, a region or dependency outage, a new requirement (compliance, data residency, a new feature), or a cost cut";
+const AGENT_CURVEBALLS =
+  "a model update that makes results worse, instructions hidden in something the agent reads, a tool or the model being down for hours, ten times the tasks, a new action that can't be undone, an auditor asking why the agent did something, or a cost cut";
+
 /** One realistic mid-interview change, phrased by the interviewer. Falls back to a stock one. */
 export async function generateCurveball(
   apiKey: string,
@@ -71,6 +83,7 @@ export async function generateCurveball(
   interviewQuestion: string,
   history: ChatbotMessage[],
 ): Promise<string> {
+  const forAgents = isAgentQuestion(interviewQuestion);
   const conversation = history
     .slice(-12)
     .map((m) => `${m.role === "user" ? "Candidate" : "Interviewer"}: ${m.text}`)
@@ -83,7 +96,7 @@ export async function generateCurveball(
         {
           role: "system",
           content:
-            "You are a human system design interviewer. Partway through the interview you introduce exactly one realistic curveball that tests how the candidate adapts: for example a 10x traffic spike, a region or dependency outage, a new requirement (compliance, data residency, a new feature), or a cost cut. Pick one that fits this problem and puts pressure on the design discussed so far. Don't suggest how to solve it. Reply with only what you'd say aloud: two short sentences in plain spoken English, ending with a question. No markdown.",
+            `You are a human system design interviewer. Partway through the interview you introduce exactly one realistic curveball that tests how the candidate adapts: for example ${forAgents ? AGENT_CURVEBALLS : CURVEBALLS}. Pick one that fits this problem and puts pressure on the design discussed so far. Don't suggest how to solve it. Reply with only what you'd say aloud: two short sentences in plain spoken English, ending with a question. No markdown.`,
         },
         {
           role: "user",
@@ -97,5 +110,6 @@ export async function generateCurveball(
   } catch (err) {
     console.warn("Curveball generation failed, using a stock one:", err);
   }
-  return FALLBACK_CURVEBALLS[Math.floor(Math.random() * FALLBACK_CURVEBALLS.length)];
+  const stock = forAgents ? AGENT_FALLBACK_CURVEBALLS : FALLBACK_CURVEBALLS;
+  return stock[Math.floor(Math.random() * stock.length)];
 }

@@ -2,6 +2,7 @@
 // looks wrong or the design changes direction. He points at what he sees and
 // asks about it; he never says what's missing or how to fix it.
 
+import { isAgentQuestion } from "../../../shared/lib/agentQuestion";
 import { chatCompletion } from "../../../shared/lib/ai/chatCompletion";
 import type { ChatbotMessage } from "../../../entities/chatbot";
 
@@ -67,6 +68,12 @@ export class CanvasWatcher {
 // the canvas already mentioned.
 const SOLUTION_WORDS =
   /\b(?:cach\w*|redis|memcached?|cdns?|queues?|queu\w+|kafka|rabbitmq|sqs|pub ?sub|streams?|shard\w*|partition\w*|replica\w*|load balanc\w*|rate limit\w*|throttl\w*|index\w*|hash\w*|bloom filters?|idempoten\w*|circuit breakers?|retr(?:y|ies)|back ?off|dead letter\w*|websockets?|long poll\w*|webhooks?|sagas?|two phase commits?|leader election|quorum|consensus|event sourcing|cqrs|graphql|grpc|nosql|sql|dynamo\w*|cassandra|postgres\w*|mysql|mongo\w*|elastic\w*|s3|object stor\w*|blob stor\w*|zookeeper|etcd|auto ?scal\w*|failover|multi region|geohash\w*|quad ?trees?|batch\w*|ttl|dedup\w*|encrypt\w*|tokens?|lock\w*|transactions?|microservices?|api gateways?|snowflake|counters?)\b/g;
+
+// The same for agent problems, on top of the ones above.
+const AGENT_SOLUTION_WORDS = new RegExp(
+  `${SOLUTION_WORDS.source}|${/\b(?:guardrails?|sandbox\w*|human in the loop|approv\w*|allow ?lists?|permissions?|least privilege|embeddings?|vector \w+|retrieval|rag|mcp|sub ?agents?|orchestrat\w*|planners?|checkpoint\w*|evals?|evaluat\w*|test sets?|golden \w+|trac(?:es?|ing)|summar\w*|compact\w*|budgets?|step limits?|max(?:imum)? steps|prompt injections?|fine tun\w*|classifiers?|audit\w*|dry runs?)\b/.source}`,
+  "g",
+);
 
 const plain = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ");
 /** "caching" and "caches" both count as "cach", so naming a cache once is enough. */
@@ -146,5 +153,9 @@ QUIET or NUDGE?`,
     ],
     { temperature: 0.2, maxTokens: 120 },
   );
-  return parseNudge(reply, [question, conversation, look.canvas, look.before].join("\n"));
+  return parseNudge(
+    reply,
+    [question, conversation, look.canvas, look.before].join("\n"),
+    isAgentQuestion(question) ? AGENT_SOLUTION_WORDS : SOLUTION_WORDS,
+  );
 }

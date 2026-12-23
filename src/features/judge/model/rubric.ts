@@ -4,6 +4,7 @@
 
 import type { TargetLevel } from "../../../entities/settings/model/types";
 import type { RecordingSession } from "../../../entities/recording";
+import { isAgentQuestion } from "../../../shared/lib/agentQuestion";
 import { CODING_RUBRIC } from "./codingRubric";
 
 export type RubricArea = {
@@ -26,6 +27,8 @@ export const LEVEL_BARS: Record<TargetLevel, string> = {
 };
 
 const isManager = (level: TargetLevel) => level === "em" || level === "senior-em";
+/** The problem is to build an AI agent. */
+const isAgentProblem = (_level: TargetLevel, session: RecordingSession) => isAgentQuestion(session.question);
 const isStaffPlus = (level: TargetLevel) => level === "staff" || level === "principal";
 
 export const RUBRIC: RubricArea[] = [
@@ -214,6 +217,45 @@ export const RUBRIC: RubricArea[] = [
     },
     above: "4: compares two long-term paths. 5: shows which early choices keep the options open.",
     when: isStaffPlus,
+  },
+  {
+    name: "Agent Loop & Tools",
+    covers:
+      "How the agent gets from request to result: who or what picks the next step, the tools it calls, what the model sees, what's remembered, and when a run ends.",
+    below:
+      '1: the agent is one box that "calls the model", and how it works never comes up. 2: names tools or memory, but not how a step is chosen, what a tool does or what ends a run.',
+    bar: {
+      senior: "Walks through one task step by step: what goes to the model, which tool runs, what comes back, and what ends the run, also when it's getting nowhere.",
+      staff:
+        "Walks through a task, says what's plain code and what the model decides and why, keeps what the model sees from growing without limit, and estimates the steps and time a task takes.",
+      principal:
+        "Decides how much freedom the agent gets and defends it against a fixed workflow, treats tools as contracts other teams rely on, and covers what happens when the model behind it changes.",
+      em: "Walks through one task from request to result, says what the agent does and doesn't do in the first version, and what ends a run that's stuck.",
+      "senior-em": "Explains how a task runs and ends, where something simpler than an agent would do, and who owns the tools it depends on.",
+    },
+    above:
+      "4: follows a run that goes wrong, such as a failing tool or going in circles, to its end. 5: makes it simpler or safer by taking a decision away from the model, and says why.",
+    when: isAgentProblem,
+  },
+  {
+    name: "Agent Safety & Evaluation",
+    covers:
+      "What the agent may do and on whose behalf, text it reads that tries to steer it, what a person approves, and how they'd know it works: tests before a change, measures and traces after.",
+    below:
+      '1: trusts the model to behave, and quality never comes up. 2: says "add guardrails", "a human checks it" or "we\'d monitor it" without what, when or how.',
+    bar: {
+      senior:
+        "Limits what the agent can reach outside of its instructions, sees that text it reads can carry orders, has a person approve what can't be undone, and tests it on known tasks.",
+      staff:
+        "Covers without prompting what a misled agent could do at worst, access per user and per tool, which actions need approval and why those, tests that run on every change, and a trace that explains a bad run.",
+      principal:
+        "Ties the agent's freedom to risk, limits the worst case by design and not by wording, says what evidence would let it do more, and what has to be provable afterwards.",
+      em: "Says which actions need a person and why, limits what the agent can reach, sees that text it reads can mislead it, and names the measure of quality that decides whether to launch or widen it.",
+      "senior-em":
+        "Ties what the agent may do alone to risk, says who approves and who answers for its mistakes, covers access and misleading text, and names the measure that decides each next stage.",
+    },
+    above: "4: follows one attack or one wrong action through the design and shows where it stops. 5: also says what their tests would miss, and how they'd find out.",
+    when: isAgentProblem,
   },
 ];
 

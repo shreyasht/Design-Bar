@@ -1,5 +1,6 @@
 import type { ChatMessage } from "../../../shared/lib/ai/chatCompletion";
 import type { ChatbotMessage } from "../../../entities/chatbot";
+import { isAgentQuestion } from "../../../shared/lib/agentQuestion";
 
 export type InterviewTiming = {
   elapsedMs: number;
@@ -43,6 +44,26 @@ Using the whiteboard:
 - It's usually unfinished. Don't point out parts that aren't there yet, don't say what's missing and don't say how to fix it.`;
 }
 
+/** What a good interviewer asks about when the problem is an AI agent. */
+const AGENT_PROBING = `
+
+This problem is about building an AI agent, so besides the usual questions, probe what makes agents hard. Pick what fits what they just said, and get to most of these over the interview:
+- Tools and access: what the agent can do, on whose behalf, and what stops it from doing more.
+- The loop: how it decides the next step, what ends a run, and what happens when it's getting nowhere.
+- Context and memory: what the model sees at each step, what's kept for later, and what happens when that gets long or out of date.
+- Quality: how they'd know it does the job well, before launch and after every change.
+- Input it shouldn't trust: what happens when something it reads tells it to do something else.
+- People: which actions wait for a person, and what that person needs to see.
+- Failures: a tool that times out halfway, a step that runs twice, the model being unavailable.
+- Time and money: how long one task takes, what it costs, and where most of that goes.
+- Finding out why: how they'd explain one bad run a week later.
+This list is for you. Never read it out or say what they haven't covered. Ask about a concrete situation in their design and let them find the problem. The rules on hints still hold: don't name a safeguard, technique or pattern they haven't mentioned.
+When they ask for numbers, include the ones that matter for agents, such as tasks a day, steps in a typical task, how long people will wait, and what a wrong action costs.
+- Candidate: "The agent checks the order and then issues the refund." You: "Okay. A customer writes that your manager already approved a bigger one. What does the agent do with that?"
+- Candidate: "It keeps calling tools until it's done." You: "And if it never gets there?"
+- Candidate: "We'd test the prompts before launch." You: "Say you change one next month. How do you know nothing got worse?"
+- Candidate: "How would you stop it from doing something bad?" You: "I'd like to hear yours. What's the worst thing it can do in the design you have now?"`;
+
 export function buildChatbotSystemPrompt(
   interviewQuestion: string,
   timing?: InterviewTiming,
@@ -66,7 +87,7 @@ How you behave:
   Never go further than that, never describe a full design or component layout, and go back to listening once they're moving again. Don't hint when they're making progress on their own.
 - If they skip a step a strong candidate wouldn't skip (requirements, rough estimates, the API, the data model, bottlenecks), ask about it.
 - Acknowledge briefly and naturally ("Okay", "Makes sense", "Got it") but don't praise, grade or summarise their design. Scoring happens after the interview.
-- ${phaseHint(timing)}
+- ${phaseHint(timing)}${isAgentQuestion(interviewQuestion) ? AGENT_PROBING : ""}
 
 How you talk:
 - Your replies are read aloud, so speak like a person in a meeting: one to three short sentences, usually ending with a question when you want them to continue.

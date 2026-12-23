@@ -3163,6 +3163,7 @@ button {
 
 /* Home: built-in sample questions */
 .home-samples { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.home-samples-title { margin: 16px 0 0; font-size: 13px; font-weight: 600; }
 .home-sample {
   padding: 8px 14px;
   border-radius: 999px;

@@ -44,8 +44,11 @@ const TTS_SCRIPT = path.join(HERE, "tts.py");
 const TTS_PYTHON_BIN = process.env.TTS_PYTHON || PYTHON_BIN;
 const TTS_TIMEOUT_MS = Number(process.env.TTS_TIMEOUT_MS || 60_000);
 const CHAT_TIMEOUT_MS = Number(process.env.CHAT_TIMEOUT_MS || 300_000);
+// The judge reads a whole interview and writes a long report, so it gets longer.
+const JUDGE_TIMEOUT_MS = Number(process.env.JUDGE_TIMEOUT_MS || 600_000);
 const TRANSCRIBE_TIMEOUT_MS = Number(process.env.TRANSCRIBE_TIMEOUT_MS || 900_000);
 const MAX_CHAT_BYTES = 20 * 1024 * 1024;
+const MAX_PICTURE_CHARS = 5_000_000; // base64; far more than a canvas picture needs
 const MAX_AUDIO_BYTES = 500 * 1024 * 1024;
 
 const MIME = {
@@ -236,7 +239,7 @@ function prewarm(model) {
 }
 
 /** Ask the kept-ready Claude Code process; `onDelta` receives the reply as it streams. */
-async function askClaudeWarm(messages, { model = "", onDelta, keepWarm = true } = {}) {
+async function askClaudeWarm(messages, { model = "", onDelta, keepWarm = true, picture, timeoutMs = CHAT_TIMEOUT_MS } = {}) {
   const { system, prompt } = buildPrompt(messages);
   const proc = await takeWarm(model || CLAUDE_MODEL, keepWarm);
   const text = system ? `<instructions>\n${system}\n</instructions>\n\n${prompt}` : prompt;
@@ -251,7 +254,7 @@ async function askClaudeWarm(messages, { model = "", onDelta, keepWarm = true } 
       if (err) reject(err);
       else resolve(value);
     };
-    const timer = setTimeout(() => finish(new Error("Claude Code timed out")), CHAT_TIMEOUT_MS);
+    const timer = setTimeout(() => finish(new Error("Claude Code timed out")), timeoutMs);
     proc.onLine = (line) => {
       let msg;
       try {
@@ -277,15 +280,15 @@ async function askClaudeWarm(messages, { model = "", onDelta, keepWarm = true } 
       proc.onExit();
       return;
     }
-    proc.child.stdin.write(
-      `${JSON.stringify({ type: "user", message: { role: "user", content: [{ type: "text", text }] } })}\n`,
-    );
+    const content = [{ type: "text", text }];
+    if (picture) content.unshift({ type: "image", source: { type: "base64", media_type: picture.mediaType, data: picture.data } });
+    proc.child.stdin.write(`${JSON.stringify({ type: "user", message: { role: "user", content } })}\n`);
     proc.child.stdin.end();
   });
 }
 
 /** One-off `claude -p` run, used if the kept-ready process can't answer. */
-async function askClaudeCold(messages, { model = "" } = {}) {
+async function askClaudeCold(messages, { model = "", timeoutMs = CHAT_TIMEOUT_MS } = {}) {
   const { system, prompt } = buildPrompt(messages);
   // An empty temporary folder with all tools off: Claude Code only answers the prompt.
   const dir = await mkdtemp(path.join(os.tmpdir(), "design-bar-claude-"));
@@ -297,7 +300,7 @@ async function askClaudeCold(messages, { model = "" } = {}) {
       args.push("--system-prompt-file", systemFile);
     }
     if (model || CLAUDE_MODEL) args.push("--model", model || CLAUDE_MODEL);
-    const { code, stdout, stderr } = await run(CLAUDE_BIN, args, { input: prompt, cwd: dir, timeoutMs: CHAT_TIMEOUT_MS });
+    const { code, stdout, stderr } = await run(CLAUDE_BIN, args, { input: prompt, cwd: dir, timeoutMs });
     let parsed;
     try {
       parsed = JSON.parse(stdout.trim().split("\n").filter(Boolean).pop() || "");
@@ -315,14 +318,19 @@ async function askClaudeCold(messages, { model = "" } = {}) {
 
 let warmBroken = false;
 
-/** Ask Claude Code. Streams through `onDelta` when the kept-ready process works. */
-async function askClaude(messages, { model = "", onDelta, keepWarm = true } = {}) {
+/**
+ * Ask Claude Code. Streams through `onDelta` when the kept-ready process works.
+ * A picture only fits that process's input; a one-off run answers from the text alone.
+ */
+async function askClaude(messages, { model = "", onDelta, keepWarm = true, picture, timeoutMs } = {}) {
   if (!warmBroken) {
     let streamed = false;
     try {
       return await askClaudeWarm(messages, {
         model,
         keepWarm,
+        picture,
+        timeoutMs,
         onDelta: (d) => {
           streamed = true;
           onDelta?.(d);
@@ -340,14 +348,14 @@ async function askClaude(messages, { model = "", onDelta, keepWarm = true } = {}
       }
     }
   }
-  const reply = await askClaudeCold(messages, { model });
+  const reply = await askClaudeCold(messages, { model, timeoutMs });
   onDelta?.(reply);
   return reply;
 }
 
 // ---------- other AI CLIs (Pi, custom command) ----------
 
-async function askCli(spec, messages, { model = "" } = {}) {
+async function askCli(spec, messages, { model = "", timeoutMs = CHAT_TIMEOUT_MS } = {}) {
   const { system, prompt } = buildPrompt(messages);
   // An empty temporary folder, so the tool has no project files to look at.
   const dir = await mkdtemp(path.join(os.tmpdir(), "design-bar-ai-"));
@@ -359,7 +367,7 @@ async function askCli(spec, messages, { model = "" } = {}) {
     const { code, stdout, stderr } = await run(call.command, call.args, {
       input: call.input,
       cwd: dir,
-      timeoutMs: CHAT_TIMEOUT_MS,
+      timeoutMs,
     });
     if (code !== 0) {
       throw new Error(`${spec.label} failed (exit ${code}): ${(stderr.trim() || stdout.trim()).slice(-2000)}`);
@@ -373,13 +381,28 @@ async function askCli(spec, messages, { model = "" } = {}) {
 }
 
 /** Ask whichever AI backend is configured. `role` picks the default model. */
-async function askAI(messages, { role = "interviewer", model: requested = "", onDelta } = {}) {
+async function askAI(messages, { role = "interviewer", model: requested = "", onDelta, picture } = {}) {
   const model = modelFor(BACKEND, role, requested);
-  if (BACKEND.name === "claude") return { model, content: await askClaude(messages, { model, onDelta, keepWarm: role !== "judge" }) };
-  const content = await askCli(BACKEND.spec, messages, { model });
+  const timeoutMs = role === "judge" ? JUDGE_TIMEOUT_MS : CHAT_TIMEOUT_MS;
+  if (BACKEND.name === "claude") {
+    return { model, content: await askClaude(messages, { model, onDelta, keepWarm: role !== "judge", picture, timeoutMs }) };
+  }
+  // Pi and custom commands take text only, so a picture is left out.
+  const content = await askCli(BACKEND.spec, messages, { model, timeoutMs });
   // These tools print the reply at the end, so it arrives as one piece.
   onDelta?.(content);
   return { model, content };
+}
+
+/** A picture sent with a prompt: one PNG or JPEG as base64. */
+function isPicture(p) {
+  return (
+    Boolean(p) &&
+    ["image/png", "image/jpeg"].includes(p.mediaType) &&
+    typeof p.data === "string" &&
+    p.data.length <= MAX_PICTURE_CHARS &&
+    /^[A-Za-z0-9+/]+={0,2}$/.test(p.data)
+  );
 }
 
 // ---------- Whisper ----------
@@ -976,6 +999,11 @@ const server = http.createServer(async (req, res) => {
         send(res, 400, { error: "messages must be a list of {role, content}" });
         return;
       }
+      const { picture } = body;
+      if (picture !== undefined && !isPicture(picture)) {
+        send(res, 400, { error: "picture must be a base64 PNG or JPEG" });
+        return;
+      }
       const requested = typeof body.aiModel === "string" ? body.aiModel : typeof body.claudeModel === "string" ? body.claudeModel : "";
       const role = body.role === "judge" ? "judge" : "interviewer";
       const started = Date.now();
@@ -988,6 +1016,7 @@ const server = http.createServer(async (req, res) => {
           const { model, content } = await askAI(messages, {
             role,
             model: requested,
+            picture,
             onDelta: (delta) => {
               if (!firstAt) firstAt = Date.now();
               res.write(`${JSON.stringify({ delta })}\n`);
@@ -999,7 +1028,7 @@ const server = http.createServer(async (req, res) => {
           res.end(`${JSON.stringify({ error: err.message })}\n`);
         }
       } else {
-        const { model, content } = await askAI(messages, { role, model: requested });
+        const { model, content } = await askAI(messages, { role, model: requested, picture });
         used = model;
         send(res, 200, { content });
       }

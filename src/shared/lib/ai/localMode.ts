@@ -35,6 +35,9 @@ async function postJson<T>(path: string, body: unknown, timeoutMs: number): Prom
   }
 }
 
+/** A picture sent with a prompt, as base64 without the "data:" part. */
+export type ChatPicture = { mediaType: "image/png" | "image/jpeg"; data: string };
+
 export type LocalChatMessage = { role: "system" | "user" | "assistant"; content: string };
 
 // Which model answers: the app's "fast" model id is the interviewer role and its
@@ -66,7 +69,7 @@ export async function fetchLocalAiInfo(): Promise<LocalAiInfo | null> {
 export async function localChat(
   model: string,
   messages: LocalChatMessage[],
-  options?: { temperature?: number; maxTokens?: number; onDelta?: (text: string) => void },
+  options?: { temperature?: number; maxTokens?: number; onDelta?: (text: string) => void; picture?: ChatPicture },
 ): Promise<string> {
   const { onDelta, ...rest } = options ?? {};
   const route = routeFor(model);
@@ -74,7 +77,8 @@ export async function localChat(
     const data = await postJson<{ content: string }>(
       "/api/chat",
       { model, ...route, messages, ...rest },
-      300_000,
+      // A little longer than the server allows itself, so its own message comes through.
+      route.role === "judge" ? 620_000 : 300_000,
     );
     return data.content;
   }

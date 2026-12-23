@@ -35,6 +35,10 @@ plus **Whisper** for transcription and **Kokoro** for a natural voice, both runn
   voice. Say "let me think" and he gives you quiet time, checking in once after two minutes; stay silent
   after a question and he asks it once more in other words. All three timings are in Settings. A pill on the canvas shows listening, thinking, speaking
   or muted. Push-to-talk and typing still work.
+- **He watches your canvas.** Jarvis reads your diagram as you draw (which box connects to which), so
+  his questions fit it. If the drawing contradicts what you said, or you change direction without saying
+  why, he asks about it, without hinting at what's missing. At most four times an interview, never while
+  you're talking or thinking, and you can turn it off in Settings.
 - **An interview clock.** 45 minutes by default, with pacing nudges near the end and up to two
   45-minute extensions (which the judge notices).
 - **A curveball.** Halfway through, Jarvis changes something that matters: 10x traffic, a region outage,
@@ -83,8 +87,9 @@ instructions, options and troubleshooting are in **[LOCAL_SETUP.md](LOCAL_SETUP.
 - **Only prompts go out, through your own AI tool.** The interviewer, question generator and judge send
   text prompts to the tool you chose (Claude Code by default), which sends them to its provider under
   your account. Those prompts hold the interviewer's instructions, the question, what you said (as
-  text), the chat so far and, for the judge, a summary of your drawing and the session's timing. Audio
-  is never sent.
+  text), the chat so far, your drawing as text (its labels and what connects to what) and, for the
+  judge, the session's timing and a picture of the final canvas. The picture goes only through Claude
+  Code; Pi and custom commands get the text alone. Audio is never sent.
 - **You run it on your own plan, under that tool's terms.** Design Bar only starts the tool's normal
   command; it never reads, copies or stores your login or tokens, and usage counts against your plan's
   limits. It's meant for your own practice on your own computer: don't host it for others.

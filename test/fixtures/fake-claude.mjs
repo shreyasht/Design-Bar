@@ -18,8 +18,11 @@ if (!args.includes("--input-format")) {
   process.exit(0);
 }
 const msg = JSON.parse(input.trim().split("\n")[0]);
-const text = msg.message.content[0].text;
-const reply = `Reply from ${model}. ${text.includes("<instructions>") ? "Had instructions." : "No instructions."}`;
+const text = msg.message.content.find((c) => c.type === "text").text;
+const pictures = msg.message.content.filter((c) => c.type === "image").map((c) => c.source.media_type);
+const reply =
+  `Reply from ${model}. ${text.includes("<instructions>") ? "Had instructions." : "No instructions."}` +
+  (pictures.length ? ` Saw ${pictures.join(", ")}.` : "");
 for (const word of reply.split(" ")) {
   console.log(
     JSON.stringify({ type: "stream_event", event: { type: "content_block_delta", delta: { type: "text_delta", text: `${word} ` } } }),

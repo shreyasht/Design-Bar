@@ -218,6 +218,14 @@ export function SettingsDialog({
               <span className="settings-toggle-dot" />
               Curveball halfway through
             </button>
+            <button
+              type="button"
+              className={`settings-toggle ${form.enableCanvasNudges ? "settings-toggle--on" : ""}`}
+              onClick={() => patch("enableCanvasNudges", !form.enableCanvasNudges)}
+            >
+              <span className="settings-toggle-dot" />
+              Nudge me when my diagram goes off track
+            </button>
           </div>
         </section>
 

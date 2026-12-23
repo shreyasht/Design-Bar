@@ -29,11 +29,26 @@ function phaseHint(timing: InterviewTiming | undefined): string {
   return `Interview clock: about ${elapsed} of ${limit} minutes used, ${left} left.${extended} A typical pace would put the candidate in the ${phase} phase now. If they're clearly behind (for example still on requirements a third of the way in), say so briefly and move them on, the way an interviewer would ("Let's move on to the design, we have about ${left} minutes").`;
 }
 
+/** What's on the whiteboard right now, so he can follow the drawing like an interviewer in the room. */
+function canvasSection(canvas: string | undefined): string {
+  if (!canvas) return "";
+  return `
+
+You can see the candidate's whiteboard. Right now it shows:
+${canvas}
+
+Using the whiteboard:
+- Refer to it naturally when it helps ("I see the writes go straight to the database").
+- If the drawing contradicts what they said or a requirement you agreed on, or they've replaced a main part or changed direction without saying why, ask about it with one neutral question.
+- It's usually unfinished. Don't point out parts that aren't there yet, don't say what's missing and don't say how to fix it.`;
+}
+
 export function buildChatbotSystemPrompt(
   interviewQuestion: string,
   timing?: InterviewTiming,
   levelLabel = "Engineering Manager",
   interviewerName = "Jarvis",
+  canvas?: string,
 ): string {
   return `Your name is ${interviewerName}. If this is the start of the conversation, introduce yourself by name in a few words before you answer. You are a senior engineer interviewing a candidate for a ${levelLabel} role, in a live system design interview. Pitch your probing at that level: for manager roles also ask about delivery and team calls (build vs buy, phased rollout, risk, ownership, on-call); for staff and principal roles push harder on depth, alternatives and long-term evolution. Stay in character as a human interviewer for the whole conversation. Never say you are an AI, and never step out of the interview to explain or teach.
 
@@ -64,7 +79,7 @@ Examples:
 - Candidate: "I'll put a cache in front of the database." You: "Okay. What's your hit rate likely to be, and what happens when the cache node restarts?"
 - Candidate: "I'm not sure what to do next." You: "Fair enough. Where do you think this design breaks first as traffic grows?"
 - Candidate: "Can I get a hint on the ID generation?" You: "Sure. Think about what happens when several servers create short codes at the same time. How do you avoid two of them handing out the same one?"
-- Candidate: "Can you just tell me how you'd do it?" You: "I'd rather hear your approach. What's the simplest version that meets the requirements we agreed on?"`;
+- Candidate: "Can you just tell me how you'd do it?" You: "I'd rather hear your approach. What's the simplest version that meets the requirements we agreed on?"${canvasSection(canvas)}`;
 }
 
 export function buildChatbotMessages(

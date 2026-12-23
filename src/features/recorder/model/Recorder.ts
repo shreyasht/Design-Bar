@@ -134,6 +134,9 @@ function compactSceneElement(value: unknown) {
   addValue(compact, value, "roughness", { defaultValue: 1 });
   addValue(compact, value, "opacity", { defaultValue: 100 });
 
+  // Needed to read the diagram back: icon groups and frame titles.
+  if (Array.isArray(value.groupIds) && value.groupIds.length > 0) compact.groupIds = value.groupIds;
+  addValue(compact, value, "name");
   addValue(compact, value, "text");
   addValue(compact, value, "originalText");
   addValue(compact, value, "containerId");
@@ -416,7 +419,7 @@ export class Recorder {
       ...draft,
       seq: this.activeSession!.events.length + index + 1,
       timestamp: new Date(now).toISOString(),
-      elapsedMs: now - this.activeSession!.startedAtMs,
+      elapsedMs: this.activeDurationMs,
     }));
 
     this.activeSession.events = coalesceInteractionEvents([
@@ -448,7 +451,7 @@ export class Recorder {
       action,
       summary,
       timestamp: new Date(now).toISOString(),
-      elapsedMs: now - this.activeSession.startedAtMs,
+      elapsedMs: this.activeDurationMs,
     });
   }
 

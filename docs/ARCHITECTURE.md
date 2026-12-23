@@ -66,7 +66,8 @@ The same picture in plain text:
 1. The mic stays open. A small voice-activity detector in the browser notices when you stop talking
    (2 s of quiet by default; an answer that ends on "um", "and" or "so" waits a few seconds more) and sends that stretch of audio, as a WAV, to `/api/transcribe`.
 2. Whisper, already loaded in a long-running worker, transcribes it with a fast setting for short turns.
-3. Your words, the question, the chat so far and the interviewer's instructions go to `/api/chat`.
+3. Your words, the question, the chat so far, what's on the canvas (as text) and the interviewer's
+   instructions go to `/api/chat`.
 4. With Claude Code, the bridge hands them to a `claude -p` process it started ahead of time, and
    streams the reply back as it's written. Other tools answer once the reply is complete.
 5. As each sentence arrives, the browser asks `/api/tts` for audio, and Kokoro speaks it. Jarvis
@@ -74,8 +75,25 @@ The same picture in plain text:
 6. Everything is saved to IndexedDB as it happens and mirrored to `~/DesignBar`, so a refresh or crash
    loses nothing.
 
-When you stop, the judge prompt (the whole session: drawing events, what you said, the chat, the
-clock, the level you're aiming for) goes through `/api/chat` with the judge's model, and the result
+## How Jarvis follows the canvas
+
+`src/shared/lib/canvas/sceneGraph.ts` reads the Excalidraw scene as a graph: named boxes, which arrow
+goes from where to where, and the notes around them. Every reply Jarvis writes includes that text, which
+adds no extra calls.
+
+He can also speak up on his own (`src/features/chatbot/lib/canvasNudge.ts`). During a recording, once the
+diagram has changed and then stayed still for 15 seconds, the interviewer's model gets one short prompt:
+the conversation, the canvas, and what changed since his last look. It answers "quiet" or one neutral
+question. The limits: nothing in the first 4 or last 5 minutes, at least 3 minutes between looks and 6
+between nudges, and 4 nudges in all. A nudge that names a technology or part you haven't mentioned is
+thrown away, because that would be a hint. One that finds no quiet moment within 45 seconds, or that the
+conversation has overtaken, is dropped too; he never talks over you or into your thinking time.
+
+## When you stop
+
+The judge prompt (the whole session: drawing events, what you said, the chat, the
+clock, the level you're aiming for) goes through `/api/chat` with the judge's model, with a picture of the canvas as a backup to its text
+form, and the result
 is saved with the recording. If scorecards are on, a Markdown file is committed and pushed to your
 notes repo with your own git.
 

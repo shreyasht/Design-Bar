@@ -33,7 +33,8 @@ import { saveScorecardToRepo } from "../../features/judge/lib/scorecard";
 import type { ChatbotState } from "../../entities/chatbot";
 import { useRecordingProcess } from "../../processes/recording";
 import { useCanvasProcess } from "../../processes/canvas";
-import { useChatbotProcess } from "../../processes/chatbot";
+import { useCanvasNudge, useChatbotProcess } from "../../processes/chatbot";
+import { buildSceneGraph, sceneGraphText } from "../../shared/lib/canvas/sceneGraph";
 import type { ExcalidrawElementData } from "../../shared/types";
 
 type ExcalidrawApi = {
@@ -144,17 +145,38 @@ export function EditorPage({ onGoHome }: EditorPageProps = {}) {
     };
   }, [recording]);
 
+  /** The canvas as text, for Jarvis. The question itself isn't part of the design, so it's left out. */
+  const readCanvas = useCallback(
+    () =>
+      sceneGraphText(
+        buildSceneGraph(canvas.sceneRef.current.elements, { question: chatbotStateRef.current.interviewQuestionFull }),
+      ),
+    [canvas.sceneRef],
+  );
+
   const chatbot = useChatbotProcess({
     settings,
     chatbotStateRef,
     startedAtMs: recording.startedAtMs,
     getTiming,
+    readCanvas,
     canvasId: canvas.activeCanvasId,
     onRecordCustomEvent: (action, summary) => {
       if (recording.isRecording) {
         recording.recordCustomEvent(action, summary);
       }
     },
+  });
+
+  useCanvasNudge({
+    settings,
+    sessionKey: recording.startedAtMs,
+    running: settings.enableChatbot && recording.isRecording && !recording.isPaused,
+    getClock: getTiming,
+    readCanvas,
+    chatbotStateRef,
+    canSpeakUp: chatbot.canSpeakUp,
+    say: chatbot.nudge,
   });
 
   useEffect(() => {

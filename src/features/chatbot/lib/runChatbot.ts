@@ -16,8 +16,10 @@ export async function askChatbot(
   levelLabel?: string,
   interviewerName?: string,
   onDelta?: (text: string) => void,
+  /** The canvas as text (see sceneGraph.ts), so he can follow the drawing. */
+  canvas?: string,
 ): Promise<string> {
-  const systemPrompt = buildChatbotSystemPrompt(interviewQuestion, timing, levelLabel, interviewerName);
+  const systemPrompt = buildChatbotSystemPrompt(interviewQuestion, timing, levelLabel, interviewerName, canvas);
   const messages = buildChatbotMessages(systemPrompt, history, question);
   return chatCompletion(apiKey, model, messages, {
     temperature: 0.6,

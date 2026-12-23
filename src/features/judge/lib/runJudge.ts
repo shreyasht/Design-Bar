@@ -1,4 +1,5 @@
 import { chatCompletion } from "../../../shared/lib/ai/chatCompletion";
+import type { ChatPicture } from "../../../shared/lib/ai/localMode";
 import type { RecordingSession } from "../../../entities/recording";
 import type { JudgeStatus } from "../../../entities/recording";
 import { buildJudgePrompt } from "../api/buildJudgePrompt";
@@ -24,6 +25,8 @@ export async function runJudge(
   session: RecordingSession,
   onStatusChange: (status: JudgeStatus) => void,
   targetLevel?: TargetLevel,
+  /** The final canvas as a picture, a backup to the text form in the prompt. */
+  picture?: ChatPicture,
 ): Promise<JudgeReport> {
   const level = normalizeTargetLevel(targetLevel);
   const { sessionId } = session;
@@ -31,7 +34,7 @@ export async function runJudge(
 
   try {
     const messages = buildJudgePrompt(session, level);
-    const response = await chatCompletion(apiKey, model, messages, { temperature: 0.3 });
+    const response = await chatCompletion(apiKey, model, messages, { temperature: 0.3, picture });
 
     const jsonText = extractJson(response);
     const parsed = JSON.parse(jsonText) as Record<string, unknown>;

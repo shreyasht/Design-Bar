@@ -107,6 +107,16 @@ describe("chat", () => {
     expect((await bad.json()).content).toContain("Reply from opus.");
   });
 
+  it("passes a picture to Claude Code, and refuses anything that isn't one", async () => {
+    const picture = { mediaType: "image/png", data: "iVBORw0KGgo=" };
+    const ok = await fetch(`${base}/api/chat`, json({ role: "judge", messages, picture }));
+    expect((await ok.json()).content).toBe("Reply from opus. Had instructions. Saw image/png.");
+    for (const bad of [{ mediaType: "image/svg+xml", data: "aGk=" }, { mediaType: "image/png", data: "../etc/passwd" }, "x", null]) {
+      const res = await fetch(`${base}/api/chat`, json({ role: "judge", messages, picture: bad }));
+      expect(res.status).toBe(400);
+    }
+  });
+
   it("streams the reply as NDJSON", async () => {
     const res = await fetch(`${base}/api/chat`, json({ messages, stream: true }));
     const lines = (await res.text()).trim().split("\n").map((l) => JSON.parse(l));

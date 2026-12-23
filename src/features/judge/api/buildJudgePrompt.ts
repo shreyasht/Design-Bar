@@ -1,5 +1,6 @@
 import type { ChatMessage } from "../../../shared/lib/ai/chatCompletion";
 import type { RecordingSession } from "../../../entities/recording";
+import { buildSceneGraph, sceneGraphText } from "../../../shared/lib/canvas/sceneGraph";
 import { normalizeTargetLevel, targetLevelLabels, type TargetLevel } from "../../../entities/settings/model/types";
 
 const LEVEL_BARS: Record<TargetLevel, string> = {
@@ -101,36 +102,9 @@ function buildEventTimeline(session: RecordingSession): string {
   return lines.join("\n");
 }
 
-function buildFinalSceneSummary(session: RecordingSession): string {
-  const elements = session.finalScene.elements;
-  if (elements.length === 0) return "(no elements)";
-
-  const byType: Record<string, number> = {};
-  const textContents: string[] = [];
-
-  for (const el of elements) {
-    const type = el.type || "unknown";
-    byType[type] = (byType[type] || 0) + 1;
-
-    if (type === "text" && el.text) {
-      const text = String(el.text).slice(0, 80);
-      const x = Math.round(el.x);
-      const y = Math.round(el.y);
-      textContents.push(`  - "${text}" at (${x}, ${y})`);
-    }
-  }
-
-  const typeSummary = Object.entries(byType)
-    .map(([t, c]) => `${c} ${t}`)
-    .join(", ");
-
-  const lines = [`Elements (${elements.length} total): ${typeSummary}`];
-  if (textContents.length > 0) {
-    lines.push("Text elements:");
-    lines.push(...textContents);
-  }
-
-  return lines.join("\n");
+function buildFinalDiagram(session: RecordingSession): string {
+  const graph = buildSceneGraph(session.finalScene.elements, { question: session.question });
+  return sceneGraphText(graph) || "(nothing drawn)";
 }
 
 function buildChatSummary(session: RecordingSession): string {
@@ -232,9 +206,11 @@ ${clockLines}
 
 ${buildEventTimeline(session)}
 
-## Final Scene
+## Final Diagram
 
-${buildFinalSceneSummary(session)}
+Read from the canvas: every box, and which arrow goes from where to where. Go by this. A picture of the same canvas may come with this message; use it only for layout and freehand marks. If there's no picture, this text is complete enough to judge from.
+
+${buildFinalDiagram(session)}
 
 ## Interviewer Chat
 

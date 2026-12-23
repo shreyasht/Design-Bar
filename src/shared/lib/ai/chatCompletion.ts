@@ -1,4 +1,4 @@
-import { LOCAL_AI, localChat } from "./localMode";
+import { LOCAL_AI, localChat, type ChatPicture } from "./localMode";
 
 const BASE_URL = "https://openrouter.ai/api/v1";
 const MAX_RETRIES = 3;
@@ -39,7 +39,13 @@ export async function chatCompletion(
   apiKey: string,
   model: string,
   messages: ChatMessage[],
-  options?: { temperature?: number; maxTokens?: number; onDelta?: (text: string) => void },
+  options?: {
+    temperature?: number;
+    maxTokens?: number;
+    onDelta?: (text: string) => void;
+    /** A picture to send along (local mode with Claude Code only; left out elsewhere). */
+    picture?: ChatPicture;
+  },
 ): Promise<string> {
   if (LOCAL_AI) {
     // Local mode: Claude Code on this computer answers instead of OpenRouter.

@@ -47,6 +47,7 @@ export type RecordedAction =
   | "interviewer_response"
   | "interviewer_pacing"
   | "interviewer_curveball"
+  | "interviewer_nudge"
   | "recording_resumed";
 
 export type EventChanges = Record<string, { from: unknown; to: unknown }>;

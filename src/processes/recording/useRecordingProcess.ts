@@ -21,6 +21,8 @@ import { runTranscription } from "../../features/recorder";
 import { persistTranscription } from "../../features/recorder";
 import { loadAudioBlob } from "../../features/recorder";
 import type { ExcalidrawElementData } from "../../shared/types";
+import { LOCAL_AI } from "../../shared/lib/ai/localMode";
+import { scenePicture } from "../../shared/lib/canvas/scenePicture";
 import {
   clearRecordingDraft,
   loadAudioParts,
@@ -267,6 +269,7 @@ export function useRecordingProcess(options: RecordingProcessOptions) {
           session,
           setJudgeStatus,
           targetLevel,
+          LOCAL_AI ? await scenePicture(session.finalScene.elements) : undefined,
         );
         await window.recordingAPI.saveJudge(session.canvasId, session.sessionId, report);
         setJudgeReport(report);

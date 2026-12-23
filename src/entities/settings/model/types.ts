@@ -33,6 +33,8 @@ export type Settings = {
   interviewMinutes: number;
   /** Interviewer throws one realistic curveball partway through. */
   enableCurveballs: boolean;
+  /** Interviewer watches the canvas and asks when it goes off track or changes direction. */
+  enableCanvasNudges: boolean;
   /** Conversation mode: silence (ms) after you stop talking before your words are sent. */
   conversationSilenceMs: number;
   /** Conversation mode: seconds of silence after Jarvis asks something before he asks again once (0 = never). */
@@ -81,6 +83,7 @@ export const defaultSettings: Settings = {
   targetLevel: "em",
   interviewMinutes: 45,
   enableCurveballs: true,
+  enableCanvasNudges: true,
   conversationSilenceMs: 2000,
   conversationReaskSeconds: 20,
   conversationThinkingSeconds: 120,

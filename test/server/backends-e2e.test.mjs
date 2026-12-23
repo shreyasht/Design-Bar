@@ -58,6 +58,9 @@ describe("Pi backend", () => {
     await withServer({ ai: { backend: "pi", pi: { command: path.join(FIXTURES, "fake-pi.mjs") } } }, {}, async (chat) => {
       expect((await chat({ messages })).content).toBe("pi model=none system=Be brief p stdin=5 last=Follow");
       expect((await chat({ role: "judge", aiModel: "openai/gpt-x", messages })).content).toContain("model=openai/gpt-x");
+      // Pi takes text only: a picture is left out and the prompt still goes through unchanged.
+      const picture = { mediaType: "image/png", data: "iVBORw0KGgo=" };
+      expect((await chat({ role: "judge", messages, picture })).content).toBe("pi model=none system=Be brief p stdin=5 last=Follow");
     });
   });
 });
@@ -96,7 +99,9 @@ describe("custom command backend", () => {
 describe("Claude Code fallback", () => {
   it("falls back to a one-off run when the kept-ready mode fails", async () => {
     await withServer({}, { FAKE_CLAUDE_FAIL: "1" }, async (chat, log) => {
-      expect((await chat({ messages })).content).toMatch(/^one-off sonnet: \d+$/);
+      // The one-off run can't take a picture; it still answers from the text.
+      const picture = { mediaType: "image/png", data: "iVBORw0KGgo=" };
+      expect((await chat({ messages, picture })).content).toMatch(/^one-off sonnet: \d+$/);
       expect(log()).toContain("using a one-off run");
       // Once it's known not to work, later turns go straight to the one-off run.
       expect((await chat({ messages })).content).toMatch(/^one-off sonnet/);

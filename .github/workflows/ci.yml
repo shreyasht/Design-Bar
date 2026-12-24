@@ -78,8 +78,11 @@ jobs:
       - name: Put a stand-in for Claude Code on the PATH
         run: Add-Content $env:GITHUB_PATH "$PWD\test\fixtures"
       # The voice models are about 500 MB, so only a run started by hand downloads and uses them.
+      # With the script rules a new Windows PC has, where plain `npm` is refused and `npm.cmd` isn't.
       - name: Set up (npm run setup)
-        run: npm run setup -- ${{ github.event_name != 'workflow_dispatch' && '--skip-models' || '' }}
+        run: >-
+          powershell -NoProfile -ExecutionPolicy Restricted -Command
+          'npm.cmd run setup ${{ github.event_name != 'workflow_dispatch' && '-- --skip-models' || '' }}; exit $LASTEXITCODE'
       - name: Check the setup (npm run local:check)
         if: github.event_name == 'workflow_dispatch'
         run: npm run local:check

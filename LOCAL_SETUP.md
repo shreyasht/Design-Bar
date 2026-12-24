@@ -82,7 +82,7 @@ It returns the JSON's `result` text. A multi-turn chat is sent as one transcript
 | Need | Check | Install |
 |---|---|---|
 | Node.js 20 or newer | `node -v` | https://nodejs.org (LTS) |
-| Python 3.10 to 3.13 | `python3 --version` (Windows: `python --version`) | https://www.python.org/downloads/ |
+| Python 3.10 to 3.13 | `python3 --version` (Windows: `py -3.12 --version`) | https://www.python.org/downloads/ |
 | Git | `git --version` | https://git-scm.com |
 | Claude Code | `claude --version` | https://code.claude.com/docs/en/setup |
 | Java JDK 11 or newer (optional) | `javac -version` | Only to run your code in coding interviews. Mac: `brew install openjdk` (nothing to link, the app finds it). Others: https://adoptium.net |
@@ -121,6 +121,9 @@ npm run setup
 This installs the app's packages, Whisper and Kokoro, downloads both voice models (about 500 MB), checks
 your AI tool and Java, and tells you in plain words how to fix anything that's missing. You can run it
 again any time. When it says "All set", go to step 5.
+
+On Windows, if PowerShell says that running scripts is disabled, type `npm.cmd` instead of `npm`, here and in
+every command below.
 
 **By hand instead.** You only need this if `npm run setup` doesn't work for you. First the app's packages,
 without the ~100 MB Electron download, which local mode doesn't need:

@@ -40,7 +40,9 @@ curl -fsSL https://claude.ai/install.sh | bash
 irm https://claude.ai/install.ps1 | iex
 ```
 
-**2. Let it set up Design Bar.** Open a new terminal, type `claude`, sign in when it asks, then paste this:
+**2. Let it set up Design Bar.** Open a new terminal, type `claude`
+([not found?](https://code.claude.com/docs/en/troubleshoot-install#command-not-found-claude-after-installation)),
+sign in when it asks, then paste this:
 
 ```text
 Clone https://github.com/shreyasht/Design-Bar into a folder called design-bar in my home folder, then follow its LOCAL_SETUP.md to set it up on this computer. If something is missing, like Node.js or Python, ask me before you install it. Keep going until "npm run local:check" says everything is ready, but don't start the app: I'll do that myself.
@@ -54,6 +56,8 @@ Claude Code asks before it runs commands. The voice models are about 500 MB, so 
 cd ~/design-bar
 npm run local
 ```
+
+(On Windows, if PowerShell says that running scripts is disabled, type `npm.cmd` instead of `npm`.)
 
 Open **http://127.0.0.1:5180**, allow the microphone and pick a question. Next time, just run those two
 commands again.
@@ -101,7 +105,8 @@ The full list is in **[docs/FEATURES.md](docs/FEATURES.md)**.
 
 - An AI command-line tool you're signed in to with your own account. **Claude Code** is the default
   (a paid Claude plan, `claude` signed in); **Pi** and other tools work too (see below).
-- Node.js 20+, Python 3.10 to 3.13, and Git. macOS and Linux are tested most; Windows works.
+- Node.js 20+, Python 3.10 to 3.13, and Git. It runs on macOS, Linux and Windows,
+  and has been used most on a Mac so far.
 - A microphone (Chrome, Edge or Firefox).
 - To run your code in coding interviews: a Java JDK, version 11 or newer (`brew install openjdk` on a
   Mac, or [Adoptium](https://adoptium.net)). Without it everything else still works.
@@ -236,7 +241,7 @@ npm run build:web     # plain web build
 npm run build         # Electron build
 ```
 
-Open work is listed in **[TODO.md](TODO.md)**. Every push runs the tests with coverage, CodeQL, a dependency audit (npm and pip) and a secret scan on
+Open work is listed in **[TODO.md](TODO.md)**. Every push runs the tests with coverage, the setup and app on Windows, CodeQL, a dependency audit (npm and pip) and a secret scan on
 GitHub Actions. Contributions are welcome: see **[CONTRIBUTING.md](CONTRIBUTING.md)**, the
 [code of conduct](CODE_OF_CONDUCT.md) and [how to report a security issue](SECURITY.md).
 

@@ -47,7 +47,7 @@ describe.runIf(hasJava)("running Java", () => {
     const r = await runCode(method('System.out.println("a is " + a); return a * 2;', [[2], [5]]));
     expect(r.status).toBe("ok");
     expect(r.tests.map((t) => t.output)).toEqual([4, 10]);
-    expect(r.tests[1].printed).toBe("a is 5\n");
+    expect(r.tests[1].printed).toBe(`a is 5${os.EOL}`);
   });
 
   it("shows compiler messages with the line, without the temporary folder", async () => {

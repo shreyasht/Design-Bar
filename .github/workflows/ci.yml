@@ -58,6 +58,36 @@ jobs:
       - name: Code runner tests
         run: npx vitest run test/server/code-runner.test.mjs test/app/coding-problems.test.ts
 
+  windows:
+    name: Setup and app on Windows
+    runs-on: windows-latest
+    defaults:
+      run:
+        # A space in the folder's name, as in many Windows user names.
+        working-directory: Design Bar copy
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          path: Design Bar copy
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: Design Bar copy/package-lock.json
+      - name: Put a stand-in for Claude Code on the PATH
+        run: Add-Content $env:GITHUB_PATH "$PWD\test\fixtures"
+      # The voice models are about 500 MB, so only a run started by hand downloads and uses them.
+      - name: Set up (npm run setup)
+        run: npm run setup -- ${{ github.event_name != 'workflow_dispatch' && '--skip-models' || '' }}
+      - name: Check the setup (npm run local:check)
+        if: github.event_name == 'workflow_dispatch'
+        run: npm run local:check
+      - name: Start the app and use it (npm run local)
+        run: node test/smoke.mjs ${{ github.event_name == 'workflow_dispatch' && '--voices' || '' }}
+      - name: Code runner tests
+        run: npx vitest run test/server/code-runner.test.mjs test/app/coding-problems.test.ts
+
   python:
     name: Python helpers (tests, coverage)
     runs-on: ubuntu-latest

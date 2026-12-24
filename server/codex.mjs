@@ -181,7 +181,7 @@ async function newTalk(state, model, system) {
   return { threadId: thread.id, model, system, sent: [], reply: "", firstRead: 0, read: 0, turn: null, stopping: false };
 }
 
-/** The thread that already holds this conversation, all but at most its last message. */
+/** The thread that already holds this conversation. Only its last message may differ: you went on with your answer. */
 function findTalk(talks, model, system, parts) {
   return talks.find(
     (t) =>
@@ -190,16 +190,15 @@ function findTalk(talks, model, system, parts) {
       (!t.turn || t.stopping) &&
       t.read - t.firstRead < MAX_GROWTH_TOKENS &&
       parts.length >= t.sent.length &&
-      t.sent.slice(0, -1).every((part, i) => part === parts[i]),
+      t.sent.slice(0, parts.length > t.sent.length ? undefined : -1).every((part, i) => part === parts[i]),
   );
 }
 
 /** What a thread hasn't been told yet. */
-export function newPieces({ sent, reply }, parts) {
+function newPieces({ sent, reply }, parts) {
   if (!sent.length) return parts;
-  const last = sent.length - 1;
   // You kept talking (or asked again), so the last message comes again, now complete.
-  if (parts.length === sent.length || parts[last] !== sent[last]) return [REPLACED, ...parts.slice(last)];
+  if (parts.length === sent.length) return [REPLACED, parts.at(-1)];
   const added = parts.slice(sent.length);
   // It knows its own reply, unless you cut it short.
   return added[0] === `Assistant: ${reply}` ? added.slice(1) : added;

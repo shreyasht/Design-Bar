@@ -27,6 +27,7 @@ import { fileURLToPath } from "node:url";
 import { buildCliInvocation, buildPrompt, modelFor, resolveBackend } from "./ai-backends.mjs";
 import { runCode, runInfo, stopRuns } from "./code-runner.mjs";
 import { phoneReviewState, startPhoneReview, stopPhoneReview } from "./phone-review.mjs";
+import { forSpawn, stopProgram } from "./windows.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DIST = path.resolve(HERE, "..", "dist");
@@ -48,6 +49,8 @@ const PYTHON_BIN =
 const TRANSCRIBE_SCRIPT = path.join(HERE, "transcribe.py");
 const TTS_SCRIPT = path.join(HERE, "tts.py");
 const TTS_PYTHON_BIN = process.env.TTS_PYTHON || PYTHON_BIN;
+// Windows' Python would otherwise misread letters like é or curly quotes in what we send it.
+const PYTHON_ENV = { ...process.env, PYTHONUTF8: "1" };
 const TTS_TIMEOUT_MS = Number(process.env.TTS_TIMEOUT_MS || 60_000);
 const CHAT_TIMEOUT_MS = Number(process.env.CHAT_TIMEOUT_MS || 300_000);
 // The judge reads a whole interview and writes a long report, so it gets longer.
@@ -89,25 +92,19 @@ function onGone(signal, stop) {
 
 function run(cmd, args, { input, cwd, timeoutMs, signal }) {
   return new Promise((resolve, reject) => {
-    // On Windows, npm-installed CLIs are .cmd files that need a shell. Our
-    // arguments are fixed flags and temp-file paths (prompts go through stdin),
-    // so quoting paths with spaces is enough.
-    const finalArgs = IS_WIN
-      ? args.map((a) => (a === "" ? '""' : /[\s"]/.test(a) ? `"${a.replace(/"/g, '\\"')}"` : a))
-      : args;
-    const finalCmd = IS_WIN && /\s/.test(cmd) ? `"${cmd}"` : cmd;
-    const child = spawn(finalCmd, finalArgs, { cwd, shell: IS_WIN, windowsHide: true });
+    const start = forSpawn(cmd, args);
+    const child = spawn(start.cmd, start.args, { cwd, shell: start.shell, windowsHide: true });
     let stdout = "";
     let stderr = "";
     const timer = setTimeout(() => {
-      child.kill();
+      stopProgram(child);
       reject(new Error(`${cmd} timed out after ${Math.round(timeoutMs / 1000)}s`));
     }, timeoutMs);
     child.stdout.on("data", (d) => (stdout += d));
     child.stderr.on("data", (d) => (stderr += d));
     onGone(signal, () => {
       clearTimeout(timer);
-      child.kill();
+      stopProgram(child);
       reject(new Error("Cancelled"));
     });
     child.on("error", (err) => {
@@ -241,10 +238,6 @@ const WARM_SYSTEM_PROMPT =
 let warmDir = null;
 const warmPool = new Map(); // model alias ("" = default) -> { child, ready, lines: [], listeners }
 
-function quoteForWindows(a) {
-  return a === "" ? '""' : /[\s"]/.test(a) ? `"${a.replace(/"/g, '\\"')}"` : a;
-}
-
 async function ensureWarmDir() {
   if (warmDir && existsSync(warmDir)) return warmDir;
   warmDir = await mkdtemp(path.join(os.tmpdir(), "sdai-claude-"));
@@ -271,10 +264,11 @@ function spawnWarm(model, dir) {
     path.join(dir, "system-prompt.txt"),
   ];
   if (model) args.push("--model", model);
-  const child = spawn(IS_WIN && /\s/.test(CLAUDE_BIN) ? `"${CLAUDE_BIN}"` : CLAUDE_BIN, IS_WIN ? args.map(quoteForWindows) : args, {
+  const start = forSpawn(CLAUDE_BIN, args);
+  const child = spawn(start.cmd, start.args, {
     cwd: dir,
     env: CLAUDE_ENV,
-    shell: IS_WIN,
+    shell: start.shell,
     windowsHide: true,
   });
   const proc = { child, model, startedAt: Date.now(), exited: false, onLine: null, stderr: "", buffer: "" };
@@ -306,7 +300,7 @@ async function takeWarm(model, keepNext = true) {
   warmPool.delete(model);
   // A warm process older than 20 minutes is replaced, in case its sign-in went stale.
   if (!proc || proc.exited || Date.now() - proc.startedAt > 20 * 60_000) {
-    if (proc && !proc.exited) proc.child.kill();
+    if (proc && !proc.exited) stopProgram(proc.child);
     proc = spawnWarm(model, dir);
   }
   // Start the next one now, so it's ready by the next turn (the judge runs once, so it skips this).
@@ -334,7 +328,7 @@ async function askClaudeWarm(messages, { model = "", onDelta, judge = false, pic
       settled = true;
       clearTimeout(timer);
       wasRead();
-      if (!proc.exited) proc.child.kill();
+      if (!proc.exited) stopProgram(proc.child);
       if (err) reject(err);
       else resolve(value);
     };
@@ -401,7 +395,7 @@ async function askClaudeCold(messages, { model = "", timeoutMs = CHAT_TIMEOUT_MS
     }
     return parsed.result;
   } finally {
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 5 }); // Windows keeps it busy until the tool is gone
   }
 }
 
@@ -433,7 +427,7 @@ async function askClaude(messages, { model = "", onDelta, judge = false, picture
       if (/unknown option|unrecognized|invalid.*(input-format|output-format)/i.test(err.message)) {
         // This Claude Code can't be kept ready; stop trying and clear the pool.
         warmBroken = true;
-        for (const proc of warmPool.values()) proc.child.kill();
+        for (const proc of warmPool.values()) stopProgram(proc.child);
         warmPool.clear();
       }
     }
@@ -467,7 +461,7 @@ async function askCli(spec, messages, { model = "", timeoutMs = CHAT_TIMEOUT_MS,
     if (!reply.trim()) throw new Error(`${spec.label} returned an empty reply. ${stderr.trim().slice(-1000)}`);
     return reply.trim();
   } finally {
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 5 }); // Windows keeps it busy until the tool is gone
   }
 }
 
@@ -546,7 +540,7 @@ function dropJobs(state, err) {
 
 function startWorker() {
   // Python is a real program (not a .cmd), so no shell is needed, even on Windows.
-  const child = spawn(PYTHON_BIN, [TRANSCRIBE_SCRIPT, "--serve"], { windowsHide: true });
+  const child = spawn(PYTHON_BIN, [TRANSCRIBE_SCRIPT, "--serve"], { windowsHide: true, env: PYTHON_ENV });
   const state = { child, ready: false, queue: [], active: null, buffer: "", failed: false };
   child.stdout.on("data", (data) => {
     state.buffer += data;
@@ -632,7 +626,7 @@ async function transcribe(audio, mime, quick = false, signal = undefined) {
 let ttsWorker = null;
 
 function startTtsWorker() {
-  const child = spawn(TTS_PYTHON_BIN, [TTS_SCRIPT, "--serve"], { windowsHide: true });
+  const child = spawn(TTS_PYTHON_BIN, [TTS_SCRIPT, "--serve"], { windowsHide: true, env: PYTHON_ENV });
   const state = { child, ready: false, voices: [], queue: [], active: null, buffer: "", failed: false, error: "" };
   state.readyPromise = new Promise((resolve) => (state.resolveReady = resolve));
   child.stdout.on("data", (data) => {
@@ -1262,7 +1256,7 @@ export function stopWorkers() {
   stopPhoneReview();
   worker?.child.kill();
   ttsWorker?.child.kill();
-  for (const proc of warmPool.values()) proc.child.kill();
+  for (const proc of warmPool.values()) stopProgram(proc.child);
   warmPool.clear();
   worker = null;
   ttsWorker = null;

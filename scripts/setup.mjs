@@ -14,6 +14,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { resolveBackend } from "../server/ai-backends.mjs";
 import { findJava } from "../server/code-runner.mjs";
+import { forSpawn } from "../server/windows.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const IS_WIN = process.platform === "win32";
@@ -41,11 +42,12 @@ function fail(name, detail, fix) {
 
 /** Run a command; `show` streams its output (progress bars, downloads). */
 function run(cmd, args, { show = false, cwd = ROOT } = {}) {
-  const r = spawnSync(cmd, args, {
+  const start = forSpawn(cmd, args);
+  const r = spawnSync(start.cmd, start.args, {
     cwd,
     encoding: "utf8",
     stdio: show ? "inherit" : "pipe",
-    shell: IS_WIN && !path.isAbsolute(cmd),
+    shell: start.shell,
     windowsHide: true,
   });
   return { ok: r.status === 0, code: r.status, out: `${r.stdout || ""}${r.stderr || ""}`.trim(), error: r.error };
@@ -81,8 +83,10 @@ if (Object.keys({ ...dependencies, ...devDependencies }).every((name) => existsS
 
 // ---- 2. Python ----
 step("Python (for Whisper and Kokoro)");
+// No % here: Windows' shell reads it as a variable.
+const PRINT_VERSION = "import sys; print(*sys.version_info[:2], sep='.')";
 function pythonVersion(cmd) {
-  const r = run(cmd, ["-c", "import sys; print('%d.%d' % sys.version_info[:2])"]);
+  const r = run(cmd, ["-c", PRINT_VERSION]);
   if (!r.ok) return null;
   const [maj, min] = r.out.split("\n").pop().split(".").map(Number);
   return { cmd, maj, min, text: `${maj}.${min}` };
@@ -102,7 +106,7 @@ if (!python) {
   let seen = null;
   for (const c of candidates) {
     const [cmd, ...pre] = c.split(" ");
-    const r = run(cmd, [...pre, "-c", "import sys; print('%d.%d' % sys.version_info[:2])"]);
+    const r = run(cmd, [...pre, "-c", PRINT_VERSION]);
     if (!r.ok) continue;
     const [maj, min] = r.out.split("\n").pop().split(".").map(Number);
     const v = { cmd, pre, maj, min, text: `${maj}.${min}` };

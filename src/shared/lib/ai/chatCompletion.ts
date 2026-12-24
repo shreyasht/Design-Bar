@@ -44,14 +44,14 @@ export async function chatCompletion(
     temperature?: number;
     maxTokens?: number;
     onDelta?: (text: string) => void;
-    /** A picture to send along (local mode with Claude Code only; left out elsewhere). */
+    /** A picture to send along (local mode only; left out elsewhere). */
     picture?: ChatPicture;
     /** Stop writing the reply; it isn't needed any more. */
     signal?: AbortSignal;
   },
 ): Promise<string> {
   if (LOCAL_AI) {
-    // Local mode: Claude Code on this computer answers instead of OpenRouter.
+    // Local mode: Claude Code or Codex on this computer answers instead of OpenRouter.
     return localChat(model, messages, options);
   }
 

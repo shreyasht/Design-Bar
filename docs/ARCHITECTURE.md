@@ -26,8 +26,7 @@ flowchart LR
 
   subgraph AI["AI tool (your own sign-in)"]
     Claude["Claude Code<br/>claude -p (default, kept warm, streamed)"]
-    Pi["Pi<br/>pi --print"]
-    Custom["Custom command<br/>(set in design-bar.config.json)"]
+    Codex["Codex<br/>codex app-server (kept running, streamed)"]
   end
 
   Whisper["faster-whisper<br/>server/transcribe.py"]
@@ -39,11 +38,9 @@ flowchart LR
 
   Browser -- "prompts, audio, text (localhost)" --> Bridge
   Chat --> Claude
-  Chat --> Pi
-  Chat --> Custom
+  Chat -- or --> Codex
   Claude -. "prompts only" .-> Cloud
-  Pi -. "prompts only" .-> Cloud
-  Custom -. "prompts only" .-> Cloud
+  Codex -. "prompts only" .-> Cloud
   STT --> Whisper
   TTS --> Kokoro
   Run --> Java
@@ -56,7 +53,7 @@ The same picture in plain text:
 ```
  Browser (127.0.0.1:5180)                    Local bridge (127.0.0.1 only)            On your computer
  ┌──────────────────────────────┐            ┌──────────────────────────┐
- │ Canvas or editor + recorder  │            │ /api/chat ───────────────┼──► Claude Code / Pi / custom CLI ──► AI provider
+ │ Canvas or editor + recorder  │            │ /api/chat ───────────────┼──► Claude Code or Codex ──► AI provider
  │ Hobbs voice pill (mic, VAD)  │──localhost─│ /api/transcribe ─────────┼──► faster-whisper (transcribe.py)     (prompts only)
  │ Home dashboard               │            │ /api/tts ────────────────┼──► Kokoro (tts.py)
  │ IndexedDB (all your data)    │            │ /api/run ────────────────┼──► Java, with limits (code-runner.mjs)
@@ -76,14 +73,14 @@ each other (`src/features/chatbot/lib/voiceTurn.ts`).
    Its own speech filter (Silero) throws out coughs and clicks.
 3. If you look finished, Hobbs prepares his reply in silence: your words, the question, the chat so far, what's on the canvas (as text) and the interviewer's
    instructions go to `/api/chat`.
-4. With Claude Code, the bridge hands them to a `claude -p` process it started ahead of time, and
-   streams the reply back as it's written. Other tools answer once the reply is complete.
+4. The bridge hands them to a `claude -p` process it started ahead of time, or to the `codex app-server`
+   it keeps running, and streams the reply back as it's written.
 5. As each sentence arrives, the browser asks `/api/tts` for audio from Kokoro. A long first sentence
    is split at a comma, so its first words are ready sooner.
 6. Your turn ends after 2 s of quiet (a setting; an answer that ends on "um", "and" or "so" gets a few
    seconds more). Only then are your words shown and is Hobbs heard, right away if his reply is ready.
 
-If you go on before he's heard, the prepared reply is stopped, also in Claude Code, and your words are
+If you go on before he's heard, the prepared reply is stopped, also in Claude Code or Codex, and your words are
 joined into one answer. Each dropped reply is a model call on your plan, so after two in one answer he
 waits longer before preparing another, and after four he waits for the end of your turn.
 
@@ -119,9 +116,16 @@ long interview use up a plan. Two things keep it small without leaving anything 
 Your canvas or code goes along whole, not as "what changed", because Claude starts fresh every turn. There's
 no summary of older turns either: writing one costs more than it saves here, and Hobbs would lose details.
 
-After each reply the terminal shows a `[tokens]` line, with what Claude Code itself says was read, reused and
+**With Codex** it works differently, because OpenAI reuses only what was read in the same Codex thread. So the
+bridge (`server/codex.mjs`) keeps an interview in one thread and sends just what's new each turn, with the clock and
+your canvas or code. It finds the thread by comparing the conversation word for word, so the rule above matters here
+too. If you talk over a reply, the thread goes on, with a note that your full answer replaces the last message. Old
+clocks and drawings pile up in a thread, so now and then the interview moves to a fresh one. In a simulated
+45-minute interview that cut the cost of reading by about 70%. The judge's three runs can't share what they read.
+
+After each reply the terminal shows a `[tokens]` line, with what the AI tool itself says was read, reused and
 written since the app started. If "reused" stays near 0%, something at the start of the prompt is changing.
-Pi and other tools get the same prompt in the same order; whether they reuse it is up to them.
+Codex reports nothing for a reply you talked over, so those aren't in its count.
 
 ## How Hobbs follows the canvas
 
@@ -207,7 +211,7 @@ switch in the app only hides it.
    numbered lines on the interview clock, split into phases (requirements, estimates, high-level design,
    deep dive, wrap-up; or understanding, approach, coding, testing, follow-up). Nothing said is cut. Moved and restyled boxes, repeated turns and the
    interviewer's own voice picked up by your mic are left out. The final diagram follows as text, with a
-   picture as a backup (Claude Code only).
+   picture as a backup.
 2. **Ask what a strong answer covers.** One call that sees only the question and the level, so the list
    can't be bent to fit what you did.
 3. **Judge three times at once.** Each run scores every area against the written rubric for your level

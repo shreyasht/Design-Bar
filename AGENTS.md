@@ -2,7 +2,10 @@
 
 ## Project
 
-Design Bar (built on SystemDesign.ai) — a React + TypeScript app (local browser mode with Claude Code, or Electron desktop) for system design interview practice. Users draw on an Excalidraw canvas, record sessions with audio, chat with an AI interviewer, and get AI-scored evaluations.
+Design Bar (built on SystemDesign.ai) — a React + TypeScript app (local browser mode with Claude Code or Codex, or Electron desktop) for system design interview practice. Users draw on an Excalidraw canvas, record sessions with audio, chat with an AI interviewer, and get AI-scored evaluations.
+
+To set the app up on someone's computer, follow `LOCAL_SETUP.md`. The app only runs the unmodified `claude` or `codex`
+program: never read, copy or reuse either one's login or tokens.
 
 ## Stack
 

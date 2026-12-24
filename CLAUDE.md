@@ -4,7 +4,7 @@ Instructions for Claude when working on the Design Bar codebase (built on System
 
 ## Project Overview
 
-Design Bar (built on SystemDesign.ai) is a browser app, run locally with Claude Code (see LOCAL_SETUP.md) or as an Electron desktop app, for practicing system design and coding interviews. Users draw architecture diagrams on an Excalidraw canvas, record their sessions (drawing + audio), interact with an AI interviewer chatbot, and receive AI-powered evaluations.
+Design Bar (built on SystemDesign.ai) is a browser app, run locally with Claude Code or Codex (see LOCAL_SETUP.md) or as an Electron desktop app, for practicing system design and coding interviews. Users draw architecture diagrams on an Excalidraw canvas, record their sessions (drawing + audio), interact with an AI interviewer chatbot, and receive AI-powered evaluations.
 
 ## Tech Stack
 
@@ -69,12 +69,12 @@ The `Recorder` class (`src/recorder/Recorder.ts`) captures canvas changes by dif
 - **CSS** — all styles in `src/styles.css`, no CSS modules or CSS-in-JS
 - **No utility libraries** — no lodash, no axios. Uses native `fetch`, `crypto.randomUUID()`, etc.
 
-## Local mode (Claude Code + Whisper)
+## Local mode (Claude Code or Codex + Whisper)
 
-To set up and run the app locally with Claude Code as the AI and local Whisper for
+To set up and run the app locally with Claude Code or Codex as the AI and local Whisper for
 transcription (no API keys), follow `LOCAL_SETUP.md`. Key files: `server/local-ai-server.mjs`,
-`server/transcribe.py`, `src/shared/lib/ai/localMode.ts`. Never read or reuse Claude Code's
-login or tokens; only run the `claude` program.
+`server/transcribe.py`, `src/shared/lib/ai/localMode.ts`. `server/codex.mjs` talks to Codex. Never read or
+reuse Claude Code's or Codex's login or tokens; only run the `claude` or `codex` program.
 
 ## Commands
 

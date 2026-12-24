@@ -67,9 +67,9 @@ export type Settings = {
   interviewerRenamed?: boolean;
   /** Name shown in the header and browser tab. */
   appName: string;
-  /** Local mode: model for the interviewer and question writing; empty = the AI tool's default (Sonnet for Claude Code). */
+  /** Local mode: model for the interviewer and question writing; empty = the AI tool's default (Sonnet for Claude Code, Sol for Codex). */
   localInterviewerModel: string;
-  /** Local mode: model for the judge; empty = the AI tool's default (Opus for Claude Code). */
+  /** Local mode: model for the judge; empty = the AI tool's default (Opus for Claude Code, Astra for Codex). */
   localJudgeModel: string;
 };
 

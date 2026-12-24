@@ -1,7 +1,6 @@
 # Contributing to Design Bar
 
-Thanks for helping. Bug reports, fixes, new sample questions and coding problems, reading links and presets for more AI
-tools are all welcome. For ideas on where to start, see [TODO.md](TODO.md). Please be kind and constructive: see the [code of conduct](CODE_OF_CONDUCT.md).
+Thanks for helping. Bug reports, fixes, new sample questions and coding problems, and reading links are all welcome. For ideas on where to start, see [TODO.md](TODO.md). Please be kind and constructive: see the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Set up for development
 
@@ -29,19 +28,10 @@ The browser app never picks commands. It calls the local bridge (`server/local-a
 - compiles and runs the code from coding interviews (`server/code-runner.mjs`),
 - mirrors data to the backup folder and, if asked, commits scorecards to a git repo.
 
-Claude Code is special-cased: one `claude -p` process is started ahead of time and its reply is
-streamed. Every other tool goes through the generic command runner.
-
-### Adding a preset for another AI tool
-
-1. Check the tool's docs for a non-interactive mode that reads a prompt (stdin or an argument) and
-   prints only the reply, and for flags that turn off tools, sessions and project context files.
-2. Add a preset next to `PI_PRESET` in `server/ai-backends.mjs` (command, `args` with placeholders,
-   `modelArgs`), add its name to the list in `resolveBackend`, and give it role defaults in
-   `ROLE_DEFAULTS`.
-3. Add tests in `test/server/ai-backends.test.mjs`, and an end-to-end test with a stand-in script in
-   `test/fixtures` if the tool needs anything unusual (like reading the reply from a file).
-4. Document it in the README's "Choose your AI tool and models" section.
+Claude Code (`claude -p`) is in `local-ai-server.mjs`: one process is started ahead of time for each reply.
+Codex (`codex app-server`) is in `server/codex.mjs`: one process stays running for all of them. It uses a part of
+Codex that OpenAI calls experimental, to keep people's own settings and tools out of an interview, so after a Codex
+update try `node test/codex-check.mjs`. It runs the real Codex with a stand-in for OpenAI, and needs no sign-in.
 
 Rules for any backend: never read, copy or store the tool's credentials; build commands as argument
 lists, not shell strings; keep anything that chooses a command in `design-bar.config.json`, never in a

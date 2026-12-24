@@ -75,7 +75,7 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: Design Bar copy/package-lock.json
-      - name: Put a stand-in for Claude Code on the PATH
+      - name: Put stand-ins for Claude Code and Codex on the PATH
         run: Add-Content $env:GITHUB_PATH "$PWD\test\fixtures"
       # The voice models are about 500 MB, so only a run started by hand downloads and uses them.
       # With the script rules a new Windows PC has, where plain `npm` is refused and `npm.cmd` isn't.
@@ -86,10 +86,32 @@ jobs:
       - name: Check the setup (npm run local:check)
         if: github.event_name == 'workflow_dispatch'
         run: npm run local:check
+      - name: Switch to Codex and back (npm run setup:codex, with a stand-in for it)
+        run: |
+          npm run setup:codex -- --skip-models
+          node -e "require('assert').equal(require('./design-bar.config.json').ai.backend, 'codex')"
+          npm run setup:claude -- --skip-models
       - name: Start the app and use it (npm run local)
         run: node test/smoke.mjs ${{ github.event_name == 'workflow_dispatch' && '--voices' || '' }}
       - name: Code runner tests
         run: npx vitest run test/server/code-runner.test.mjs test/app/coding-problems.test.ts
+
+  codex:
+    name: Real Codex, with a stand-in for OpenAI (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: npm install --global --ignore-scripts @openai/codex@0.180.0
+      - run: node test/codex-check.mjs
 
   python:
     name: Python helpers (tests, coverage)

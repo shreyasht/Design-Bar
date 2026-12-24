@@ -1,6 +1,6 @@
 // Local mode: the app runs on your own computer and talks to a small server
 // (server/local-ai-server.mjs) instead of OpenRouter and Gemini. That server
-// passes prompts to your locally installed Claude Code (`claude -p`) and
+// passes prompts to your locally installed Claude Code or Codex and
 // transcribes audio with Whisper on your machine. No API keys are needed.
 //
 // Turned on by building with `--mode claude` (see .env.claude and LOCAL_SETUP.md).
@@ -42,7 +42,7 @@ export type LocalChatMessage = { role: "system" | "user" | "assistant"; content:
 
 // Which model answers: the app's "fast" model id is the interviewer role and its
 // "smart" id the judge role. An empty model lets the server use the AI tool's
-// default for that role (Sonnet and Opus for Claude Code).
+// default for that role (such as Sonnet and Opus for Claude Code).
 const models = { fastId: "", smartId: "", interviewer: "", judge: "" };
 
 export function configureLocalModels(next: Partial<typeof models>): void {

@@ -1,4 +1,4 @@
-// The bridge with Pi and a custom command (stand-ins), and Claude Code's fallback.
+// The bridge with Codex (a stand-in), and Claude Code's fallback.
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import os from "node:os";
@@ -23,6 +23,7 @@ async function withServer(config, env, fn) {
       PORT: String(port),
       DESIGN_BAR_CONFIG: configFile,
       CLAUDE_BIN: path.join(FIXTURES, "fake-claude.mjs"),
+      CODEX_BIN: path.join(FIXTURES, "fake-codex.mjs"),
       WHISPER_PYTHON: path.join(FIXTURES, "fake-python.mjs"),
       TTS_PYTHON: path.join(FIXTURES, "fake-python.mjs"),
       PATH: `${FIXTURES}${path.delimiter}${process.env.PATH}`,
@@ -53,35 +54,19 @@ const messages = [
   { role: "user", content: "Hello" },
 ];
 
-describe("Pi backend", () => {
-  it("runs pi --print with the system prompt file and the chosen model", async () => {
-    await withServer({ ai: { backend: "pi", pi: { command: path.join(FIXTURES, "fake-pi.mjs") } } }, {}, async (chat) => {
-      expect((await chat({ messages })).content).toBe("pi model=none system=Be brief p stdin=5 last=Follow");
-      expect((await chat({ role: "judge", aiModel: "openai/gpt-x", messages })).content).toContain("model=openai/gpt-x");
-      // Pi takes text only: a picture is left out and the prompt still goes through unchanged.
+describe("Codex backend", () => {
+  it("answers as Hobbs and as the judge, who gets the picture", async () => {
+    await withServer({ ai: { backend: "codex" } }, {}, async (chat, log) => {
+      expect(log()).toContain("AI: Codex (interviewer: sol, judge: astra)");
+      expect((await chat({ messages })).content).toBe("Reply 1 from gpt-6.2-sol (low).");
       const picture = { mediaType: "image/png", data: "iVBORw0KGgo=" };
-      expect((await chat({ role: "judge", messages, picture })).content).toBe("pi model=none system=Be brief p stdin=5 last=Follow");
+      expect((await chat({ role: "judge", messages, picture })).content).toBe("Reply 1 from gpt-6.3-astra (medium). Saw data:image/png.");
+      await vi.waitFor(() => expect(log()).toContain("[tokens] since the app started: 2 requests, 200 read (80% reused), 10 written"));
     });
   });
 });
 
-describe("custom command backend", () => {
-  it("reads the reply from {output_file}", async () => {
-    const config = {
-      ai: {
-        backend: "custom",
-        judgeModel: "big",
-        custom: { label: "Tool", command: path.join(FIXTURES, "fake-pi.mjs"), args: ["--out", "{output_file}"], modelArgs: ["--model", "{model}"] },
-      },
-    };
-    await withServer(config, {}, async (chat, log) => {
-      const reply = (await chat({ role: "judge", messages })).content;
-      expect(reply).toMatch(/^pi model=big system= stdin=\d+/);
-      expect(reply).not.toContain("noise");
-      expect(log()).toContain("AI: Tool");
-    });
-  });
-
+describe("a config that can't work", () => {
   it("refuses to start with a broken config", () => {
     const home = mkdtempSync(path.join(os.tmpdir(), "design-bar-bad-"));
     const configFile = path.join(home, "config.json");

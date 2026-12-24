@@ -6,14 +6,16 @@
 // models, and checks the AI tool and Java (only needed to run code in coding interviews). Everything goes into this folder or your user
 // cache, so no admin rights are needed. Each problem comes with a plain fix.
 //
-// Options: --skip-models (don't download models), --yes (no questions; same as now).
+// Options: --skip-models (don't download models), --yes (no questions; same as now),
+// --codex or --claude (use that AI tool from now on: `npm run setup:codex`, `npm run setup:claude`).
 
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { resolveBackend } from "../server/ai-backends.mjs";
 import { findJava } from "../server/code-runner.mjs";
+import { codexStatus } from "../server/codex.mjs";
 import { forSpawn } from "../server/windows.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -53,14 +55,14 @@ function run(cmd, args, { show = false, cwd = ROOT } = {}) {
   return { ok: r.status === 0, code: r.status, out: `${r.stdout || ""}${r.stderr || ""}`.trim(), error: r.error };
 }
 
+const CONFIG_FILE = path.join(ROOT, "design-bar.config.json");
 function readConfig() {
-  const file = path.join(ROOT, "design-bar.config.json");
-  if (!existsSync(file)) return {};
+  if (!existsSync(CONFIG_FILE)) return {};
   try {
-    return JSON.parse(readFileSync(file, "utf8"));
+    return JSON.parse(readFileSync(CONFIG_FILE, "utf8"));
   } catch (err) {
     fail("Config file", `design-bar.config.json isn't valid JSON (${err.message})`, "Fix the file or delete it; it's optional.");
-    return {};
+    return null;
   }
 }
 
@@ -191,30 +193,47 @@ if (venvOk) {
 
 // ---- 5. AI tool ----
 step("AI tool");
+const claude = process.env.CLAUDE_BIN || "claude";
+const found = (command) => run(command, ["--version"]).ok;
+const config = readConfig();
+if (config) {
+  // Asked for by name, or the only one here on a computer where nothing was chosen yet.
+  let choice = ["codex", "claude"].find((name) => process.argv.includes(`--${name}`));
+  const chosen = process.env.DESIGN_BAR_BACKEND || config.ai?.backend;
+  if (!choice && !chosen && !found(claude) && found(process.env.CODEX_BIN || "codex")) choice = "codex";
+  if (choice && choice !== config.ai?.backend) {
+    // Model names chosen for a tool that's no longer supported mean nothing to this one.
+    config.ai = ["pi", "custom"].includes(config.ai?.backend) ? { backend: choice } : { ...config.ai, backend: choice };
+    writeFileSync(CONFIG_FILE, `${JSON.stringify(config, null, 2)}\n`);
+    console.log(`Design Bar now uses ${choice === "codex" ? "Codex" : "Claude Code"} (saved in design-bar.config.json).`);
+  }
+}
 let backend;
 try {
-  backend = resolveBackend(readConfig(), process.env);
+  backend = resolveBackend(config ?? {}, process.env);
 } catch (err) {
-  fail("AI tool", err.message, "Fix the \"ai\" block in design-bar.config.json (see README).");
+  fail("AI tool", err.message, "Run `npm run setup:claude` or `npm run setup:codex`, or fix design-bar.config.json yourself (see README).");
 }
-if (backend) {
-  const command = backend.name === "claude" ? process.env.CLAUDE_BIN || "claude" : backend.spec.command;
-  const r = run(command, ["--version"]);
-  if (r.ok || (backend.name === "custom" && !r.error)) {
-    pass(backend.label, `${r.out.split("\n")[0] || "found"}`);
-    if (backend.name === "claude") {
-      console.log("  Make sure Claude Code is signed in with your plan: run `claude` once and follow the sign-in.");
-    }
-  } else if (backend.name === "claude") {
+if (backend?.name === "codex") {
+  const { ok, detail } = await codexStatus(backend.defaults);
+  if (ok) pass("Codex", detail);
+  else
+    fail(
+      "Codex",
+      detail,
+      "Install or update Codex (https://learn.chatgpt.com/docs/codex/cli), run `codex` once to sign in, then run `npm run setup` again. If it's installed somewhere unusual, set CODEX_BIN to its full path.",
+    );
+} else if (backend) {
+  const r = run(claude, ["--version"]);
+  if (r.ok) {
+    pass("Claude Code", `${r.out.split("\n")[0] || "found"}`);
+    console.log("  Make sure Claude Code is signed in with your plan: run `claude` once and follow the sign-in.");
+  } else {
     fail(
       "Claude Code",
       "the `claude` command wasn't found",
-      "Install Claude Code (https://code.claude.com), run `claude` once to sign in, then run `npm run setup` again. If it's installed somewhere unusual, set CLAUDE_BIN to its full path.",
+      "Install Claude Code (https://code.claude.com), run `claude` once to sign in, then run `npm run setup` again. If it's installed somewhere unusual, set CLAUDE_BIN to its full path. Using Codex instead? Run `npm run setup:codex`.",
     );
-  } else if (backend.name === "pi") {
-    fail("Pi", "the `pi` command wasn't found", "Install Pi and sign in, or set \"ai\".\"pi\".\"command\" to its full path in design-bar.config.json.");
-  } else {
-    fail(backend.label, `\`${command}\` wasn't found`, "Check \"ai\".\"custom\".\"command\" in design-bar.config.json (a full path works too).");
   }
 }
 

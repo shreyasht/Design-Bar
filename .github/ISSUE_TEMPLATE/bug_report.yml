@@ -32,7 +32,7 @@ body:
     id: backend
     attributes:
       label: AI tool
-      options: [Claude Code, Pi, Custom command, Web build (OpenRouter/Gemini)]
+      options: [Claude Code, Codex, Web build (OpenRouter/Gemini)]
     validations:
       required: true
   - type: input

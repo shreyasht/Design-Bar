@@ -2,16 +2,16 @@
 // Local AI server for Design Bar (local mode).
 //
 // - Serves the built web app from ../dist.
-// - POST /api/chat        -> runs your installed Claude Code CLI (`claude -p`)
+// - POST /api/chat        -> asks your installed Claude Code (`claude -p`) or Codex (codex.mjs)
 // - POST /api/transcribe  -> runs local Whisper (server/transcribe.py, faster-whisper)
 // - POST /api/run         -> compiles and runs your code in a coding interview (code-runner.mjs)
 // - POST /api/phone       -> switches scorecards on your phone on or off (phone-review.mjs)
-// - GET  /api/health      -> reports whether Claude Code and Whisper are ready
+// - GET  /api/health      -> reports whether the AI tool and Whisper are ready
 //
 // It listens on 127.0.0.1 only, so nothing outside this computer can reach it.
 // (Scorecards on your phone use a separate read-only server, off until you switch it on.)
-// It never reads Claude Code's login or tokens: it only starts the unmodified
-// `claude` program, which signs in with your own Claude plan by itself.
+// It never reads the AI tool's login or tokens: it only starts the unmodified
+// `claude` or `codex` program, which signs in with your own plan by itself.
 //
 // Uses Node built-ins only. Run: `npm run local` (build + start) or
 // `node server/local-ai-server.mjs` (start, after a build). `--check` tests setup.
@@ -24,8 +24,9 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { buildCliInvocation, buildPrompt, modelFor, resolveBackend } from "./ai-backends.mjs";
+import { buildPrompt, modelFor, resolveBackend } from "./ai-backends.mjs";
 import { runCode, runInfo, stopRuns } from "./code-runner.mjs";
+import { askCodex, codexStatus, prewarmCodex, stopCodex } from "./codex.mjs";
 import { phoneReviewState, startPhoneReview, stopPhoneReview } from "./phone-review.mjs";
 import { forSpawn, stopProgram } from "./windows.mjs";
 
@@ -223,12 +224,18 @@ async function waitForFirstRead(key) {
 
 const spent = { calls: 0, input: 0, reused: 0, output: 0 };
 
-/** Adds up what Claude Code says a request read; shown in the terminal after each reply. */
+/** Adds up what the AI tool says a request read and wrote; shown in the terminal after each reply. */
+function countTokens({ input, reused, output = 0 }) {
+  spent.calls += 1;
+  spent.input += input;
+  spent.reused += reused;
+  spent.output += output;
+}
+
+/** The same from Claude Code's own numbers, which come before the reply is written. */
 function countRead(usage) {
   const reused = usage.cache_read_input_tokens || 0;
-  spent.calls += 1;
-  spent.input += (usage.input_tokens || 0) + (usage.cache_creation_input_tokens || 0) + reused;
-  spent.reused += reused;
+  countTokens({ input: (usage.input_tokens || 0) + (usage.cache_creation_input_tokens || 0) + reused, reused });
 }
 
 const WARM_SYSTEM_PROMPT =
@@ -437,45 +444,13 @@ async function askClaude(messages, { model = "", onDelta, judge = false, picture
   return reply;
 }
 
-// ---------- other AI CLIs (Pi, custom command) ----------
-
-async function askCli(spec, messages, { model = "", timeoutMs = CHAT_TIMEOUT_MS, signal } = {}) {
-  const { system, prompt } = buildPrompt(messages);
-  // An empty temporary folder, so the tool has no project files to look at.
-  const dir = await mkdtemp(path.join(os.tmpdir(), "design-bar-ai-"));
-  try {
-    const systemFile = path.join(dir, "system-prompt.txt");
-    const outputFile = path.join(dir, "reply.txt");
-    const call = buildCliInvocation(spec, { model, system, prompt, systemFile, outputFile });
-    if (call.usesSystemFile) await writeFile(systemFile, system, "utf8");
-    const { code, stdout, stderr } = await run(call.command, call.args, {
-      input: call.input,
-      cwd: dir,
-      timeoutMs,
-      signal,
-    });
-    if (code !== 0) {
-      throw new Error(`${spec.label} failed (exit ${code}): ${(stderr.trim() || stdout.trim()).slice(-2000)}`);
-    }
-    const reply = call.usesOutputFile && existsSync(outputFile) ? await readFile(outputFile, "utf8") : stdout;
-    if (!reply.trim()) throw new Error(`${spec.label} returned an empty reply. ${stderr.trim().slice(-1000)}`);
-    return reply.trim();
-  } finally {
-    await rm(dir, { recursive: true, force: true, maxRetries: 5 }); // Windows keeps it busy until the tool is gone
-  }
-}
-
 /** Ask whichever AI backend is configured. `role` picks the default model. */
 async function askAI(messages, { role = "interviewer", model: requested = "", onDelta, picture, signal } = {}) {
   const model = modelFor(BACKEND, role, requested);
-  const timeoutMs = role === "judge" ? JUDGE_TIMEOUT_MS : CHAT_TIMEOUT_MS;
-  if (BACKEND.name === "claude") {
-    return { model, content: await askClaude(messages, { model, onDelta, judge: role === "judge", picture, timeoutMs, signal }) };
-  }
-  // Pi and custom commands take text only, so a picture is left out.
-  const content = await askCli(BACKEND.spec, messages, { model, timeoutMs, signal });
-  // These tools print the reply at the end, so it arrives as one piece.
-  onDelta?.(content);
+  const judge = role === "judge";
+  const options = { model, onDelta, judge, picture, timeoutMs: judge ? JUDGE_TIMEOUT_MS : CHAT_TIMEOUT_MS, signal };
+  const content =
+    BACKEND.name === "codex" ? await askCodex(messages, { ...options, onUsage: countTokens }) : await askClaude(messages, options);
   return { model, content };
 }
 
@@ -718,7 +693,7 @@ async function readLocalConfig() {
 }
 const DEFAULT_BACKUP_DIR = path.join(HOME, "DesignBar");
 
-// The AI backend (Claude Code, Pi or a custom command), from the config file.
+// The AI backend (Claude Code or Codex), from the config file.
 let BACKEND;
 try {
   BACKEND = resolveBackend(await readLocalConfig(), process.env);
@@ -911,6 +886,15 @@ async function saveScorecard(body) {
 
 // ---------- health ----------
 
+async function claudeStatus() {
+  try {
+    const { code, stdout, stderr } = await run(CLAUDE_BIN, ["--version"], { timeoutMs: 30_000 });
+    return { ok: code === 0, detail: `Claude Code: ${(stdout || stderr).trim().split("\n")[0] || `exit ${code}`}` };
+  } catch (err) {
+    return { ok: false, detail: `Claude Code (${CLAUDE_BIN}) wasn't found: ${err.message}` };
+  }
+}
+
 async function health() {
   const result = {
     ai: { ok: false },
@@ -943,21 +927,12 @@ async function health() {
   result.codeRunning = codeRunningOff(config)
     ? { ok: true, detail: "Running code is turned off in design-bar.config.json." }
     : runInfo(true).languages.java;
-  const aiCommand = BACKEND.name === "claude" ? CLAUDE_BIN : BACKEND.spec.command;
-  try {
-    const { code, stdout, stderr } = await run(aiCommand, ["--version"], { timeoutMs: 30_000 });
-    // Some custom tools don't know --version; finding the command is enough for them.
-    const ok = code === 0 || BACKEND.name === "custom";
-    result.ai = {
-      ok,
-      backend: BACKEND.name,
-      label: BACKEND.label,
-      models: BACKEND.defaults,
-      detail: `${BACKEND.label}: ${(stdout || stderr).trim().split("\n")[0] || `exit ${code}`}`,
-    };
-  } catch (err) {
-    result.ai = { ok: false, backend: BACKEND.name, label: BACKEND.label, detail: `${BACKEND.label} (${aiCommand}) wasn't found: ${err.message}` };
-  }
+  result.ai = {
+    backend: BACKEND.name,
+    label: BACKEND.label,
+    models: BACKEND.defaults,
+    ...(BACKEND.name === "codex" ? await codexStatus(BACKEND.defaults) : await claudeStatus()),
+  };
   try {
     const { code, stdout, stderr } = await run(PYTHON_BIN, [TRANSCRIBE_SCRIPT, "--check"], {
       timeoutMs: 60_000,
@@ -1258,6 +1233,7 @@ export function stopWorkers() {
   ttsWorker?.child.kill();
   for (const proc of warmPool.values()) stopProgram(proc.child);
   warmPool.clear();
+  stopCodex();
   worker = null;
   ttsWorker = null;
 }
@@ -1270,8 +1246,9 @@ export function startServer({ port = PORT, warm = true } = {}) {
         // Load the Whisper model in the background so the first voice turn is quick.
         worker = startWorker();
         ttsWorker = startTtsWorker();
-        // Have Claude Code started and waiting for the interviewer's first turn.
-        if (BACKEND.name === "claude") prewarm(BACKEND.defaults.interviewer);
+        // Have the AI tool started and waiting for the interviewer's first turn.
+        if (BACKEND.name === "codex") prewarmCodex();
+        else prewarm(BACKEND.defaults.interviewer);
       }
       resolve(server.address().port);
     });
@@ -1302,7 +1279,7 @@ if (isMain) {
   await startServer();
   console.log(`Design Bar is running at http://${HOST}:${PORT}`);
   console.log(
-    `AI: ${BACKEND.label} (interviewer: ${BACKEND.defaults.interviewer || "its default model"}, judge: ${BACKEND.defaults.judge || "its default model"}). ` +
+    `AI: ${BACKEND.label} (interviewer: ${BACKEND.defaults.interviewer}, judge: ${BACKEND.defaults.judge}). ` +
       "Transcription: local Whisper. Press Ctrl+C to stop.",
   );
 }

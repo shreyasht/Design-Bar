@@ -5,7 +5,7 @@
 <h1 align="center">Design Bar</h1>
 
 <p align="center">
-  <strong>Practice system design and coding interviews out loud with an AI interviewer, graded at EM, Senior EM and Principal level.<br/>Runs on your own Claude Code, no API key needed.</strong>
+  <strong>Practice system design and coding interviews out loud with an AI interviewer, graded at EM, Senior EM and Principal level.<br/>Runs on your own Claude Code or Codex, no API key needed.</strong>
 </p>
 
 <p align="center">
@@ -26,7 +26,7 @@ pushes back. At the end you get a score, a hire verdict and what to fix first.
 ## Quick start with Claude Code
 
 You need a paid Claude plan (Pro, Max or Team, for example; the free plan doesn't include Claude Code) and
-Chrome, Edge or Firefox.
+Chrome, Edge or Firefox. On ChatGPT instead? See [Quick start with Codex](#quick-start-with-codex).
 
 **1. Install [Claude Code](https://code.claude.com/docs/en/quickstart).** Open a terminal and paste:
 
@@ -62,15 +62,41 @@ npm run local
 Open **http://127.0.0.1:5180**, allow the microphone and pick a question. Next time, just run those two
 commands again.
 
+## Quick start with Codex
+
+You need a ChatGPT plan that includes Codex in the terminal (Plus, Pro or Business, for example) and Chrome, Edge or Firefox.
+
+**1. Install [Codex](https://learn.chatgpt.com/docs/codex/cli).** Open a terminal and paste:
+
+```bash
+# Mac or Linux
+curl -fsSL https://chatgpt.com/codex/install.sh | sh
+```
+
+```powershell
+# Windows (PowerShell)
+powershell -ExecutionPolicy ByPass -c "irm https://chatgpt.com/codex/install.ps1 | iex"
+```
+
+**2. Let it set up Design Bar.** Open a new terminal, type `codex`, choose **Sign in with ChatGPT**, then paste this:
+
+```text
+Clone https://github.com/shreyasht/Design-Bar into a folder called design-bar in my home folder, then follow its LOCAL_SETUP.md to set it up on this computer with Codex. If something is missing, like Node.js or Python, ask me before you install it. Keep going until "npm run local:check" says everything is ready, but don't start the app: I'll do that myself.
+```
+
+Codex asks before it downloads anything or works outside its folder.
+
+**3. Start it** as in step 3 above.
+
 <details>
 <summary><strong>Prefer to set it up yourself?</strong></summary>
 
-With everything under [Requirements](#requirements) installed and Claude Code signed in:
+With everything under [Requirements](#requirements) installed and Claude Code or Codex signed in:
 
 ```bash
 git clone https://github.com/shreyasht/Design-Bar.git design-bar
 cd design-bar
-npm run setup   # installs everything, downloads the voice models, checks your AI tool
+npm run setup   # installs everything, downloads the voice models, checks your AI tool (Codex: npm run setup:codex)
 npm run local   # builds the app and starts it at http://127.0.0.1:5180
 ```
 
@@ -103,8 +129,8 @@ The full list is in **[docs/FEATURES.md](docs/FEATURES.md)**.
 
 ## Requirements
 
-- An AI command-line tool you're signed in to with your own account. **Claude Code** is the default
-  (a paid Claude plan, `claude` signed in); **Pi** and other tools work too (see below).
+- **Claude Code** (the default, with a paid Claude plan) or **Codex** 0.179 or newer (with a ChatGPT plan
+  that includes it), signed in with your own account.
 - Node.js 20+, Python 3.10 to 3.13, and Git. It runs on macOS, Linux and Windows,
   and has been used most on a Mac so far.
 - A microphone (Chrome, Edge or Firefox).
@@ -121,8 +147,8 @@ The full list is in **[docs/FEATURES.md](docs/FEATURES.md)**.
   text prompts to the tool you chose (Claude Code by default), which sends them to its provider under
   your account. Those prompts hold the interviewer's instructions, the question, what you said (as
   text), the chat so far, your drawing as text (its labels and what connects to what) or your code and
-  its test results and, for the judge, the session's timing and a picture of the final canvas. The picture goes only through Claude
-  Code; Pi and custom commands get the text alone. Audio is never sent.
+  its test results and, for the judge, the session's timing and a picture of the final canvas. Audio is
+  never sent.
 - **Your code runs on your computer.** Tests run with your own Java, through the local server, only when
   you press Run. Each run has limits on time, memory and output and can't see your environment variables.
   On a Mac it's also cut off from the network and your home folder. On Linux and Windows it isn't, so
@@ -133,7 +159,8 @@ The full list is in **[docs/FEATURES.md](docs/FEATURES.md)**.
   command; it never reads, copies or stores your login or tokens, and usage counts against your plan's
   limits. Judging one interview takes four calls to the judge's model: one to list what a strong answer
   covers, then three to score. It's meant for your own practice on your own computer: don't host it for
-  others.
+  others. Both [Anthropic](https://code.claude.com/docs/en/legal-and-compliance) and
+  [OpenAI](https://learn.chatgpt.com/docs/app-server) rule that out for sign-ins with a plan.
 - **Optional scorecards go only where you point them.** If you turn them on, a Markdown scorecard is
   committed and pushed, with your own git, to the repo you chose. It holds the feedback, including short
   quotes of what you said, so pick a private repo if that matters. Nothing else is pushed anywhere.
@@ -148,7 +175,7 @@ The full list is in **[docs/FEATURES.md](docs/FEATURES.md)**.
 ```mermaid
 flowchart LR
   B["Browser: canvas, Hobbs voice pill,<br/>dashboard, IndexedDB"] -- localhost --> S["Local bridge<br/>127.0.0.1 only"]
-  S --> A["AI tool: Claude Code,<br/>Pi or custom command"]
+  S --> A["AI tool:<br/>Claude Code or Codex"]
   S --> W["Whisper (speech to text)"]
   S --> K["Kokoro (Hobbs's voice)"]
   S --> D[("~/DesignBar backup")]
@@ -166,61 +193,31 @@ The app can still be built as a plain website that calls OpenRouter and Gemini w
 
 ## Choose your AI tool and models
 
-Claude Code is the default. You can switch to **[Pi](https://github.com/badlogic/pi-mono)** or any other
-command-line AI tool, and pick the models for the interviewer and the judge. The tool and its command
-are set only in `design-bar.config.json` on your computer, never from the browser. The one thing the
-page can have run is the Java code in a coding interview, and the server takes that only from the app
-itself, not from other websites.
+Claude Code is the default. To switch, stop the app and run one of these, then start it again:
+
+```bash
+npm run setup:codex
+npm run setup:claude
+```
+
+That checks the tool and saves the choice as `"ai": { "backend": "codex" }` in `design-bar.config.json` on your
+computer. It can't be changed from the browser. The one thing the page can have run is the Java code in a
+coding interview, and the server takes that only from the app itself, not from other websites.
 
 **Models.** In Settings → AI models, set the **Interviewer model** (talks with you and writes questions;
 a fast model keeps replies quick) and the **Judge model** (scores the session). Leave them empty for the
-tool's default: Sonnet and Opus for Claude Code. If your plan doesn't include a model, put one it does,
-like `haiku`. You can also set defaults in the config file:
+defaults. You can also set them in the config file, as `"interviewerModel"` and `"judgeModel"` in `"ai"`.
 
-```json
-{ "ai": { "interviewerModel": "sonnet", "judgeModel": "opus" } }
-```
+| | Interviewer | Judge | Other names you can use |
+|---|---|---|---|
+| Claude Code | `sonnet` | `opus` | `haiku`, or a full model name |
+| Codex | `sol` | `astra` | `terra`, `luna`, or a full model name |
 
-**Pi.** Install and sign in to Pi, then:
+Each short name means the newest model of that kind. If your ChatGPT plan has no model of that kind, Codex's own default is used.
 
-```json
-{ "ai": { "backend": "pi", "interviewerModel": "anthropic/claude-sonnet-4-5", "judgeModel": "openai/gpt-5" } }
-```
-
-Design Bar runs `pi --print` with tools, sessions, context files, skills and extensions turned off. If
-your Pi version doesn't know one of those flags, override them with `"pi": { "args": [...] }` (see
-`server/ai-backends.mjs` for the defaults).
-
-**Any other tool (custom command).** Describe how to run it once, without a shell:
-
-```json
-{
-  "ai": {
-    "backend": "custom",
-    "custom": {
-      "label": "Codex",
-      "command": "codex",
-      "args": ["exec", "--skip-git-repo-check", "--output-last-message", "{output_file}", "-"],
-      "modelArgs": ["--model", "{model}"]
-    }
-  }
-}
-```
-
-Placeholders you can use in `args`:
-
-| Placeholder | Becomes |
-|---|---|
-| `{prompt}` | The prompt as an argument. Without it, the prompt goes to the tool on stdin (required on Windows). |
-| `{system_file}` | A file holding the system prompt. Without it, the system prompt goes at the top of the prompt. |
-| `{output_file}` | A file the tool writes its reply to. Without it, the tool's printed output is the reply. |
-| `{model_args}` | Where `modelArgs` go (default: at the end). `modelArgs` are left out when no model is set. |
-
-Another example, for a tool that takes the prompt as an argument (macOS and Linux):
-`"command": "opencode", "args": ["run", "{prompt}"], "modelArgs": ["--model", "{model}"]`.
-Check your tool's own docs for its non-interactive flags. The command runs in an empty temporary
-folder with your normal login for that tool; Design Bar doesn't read or store any tool's credentials.
-Only Claude Code is kept warm and streamed; other tools answer once the whole reply is ready.
+**What's the same.** With both, Hobbs's reply is streamed, talking over him stops it, the judge sees a picture
+of your drawing, and what was read once is reused to save your plan. Your own settings, instructions, tools and
+MCP servers for Claude Code or Codex stay out of the interview.
 
 `npm run local:check` tells you which tool and models are in use, and the server prints them on start.
 

@@ -109,9 +109,8 @@ export function SettingsDialog({
               <span>AI provider</span>
             </div>
             <p className="settings-field-hint">
-              Local mode: Claude Code on this computer answers the interviewer, questions and
-              judge, and Whisper on this computer transcribes your voice. No API keys are needed,
-              and the model settings below are not used.
+              Local mode: {aiInfo?.label ?? "your AI tool"} on this computer answers the interviewer,
+              questions and judge, and Whisper on this computer transcribes your voice. No API keys are needed.
             </p>
           </section>
         ) : (
@@ -302,14 +301,15 @@ export function SettingsDialog({
               <span>AI models</span>
             </div>
             <p className="settings-field-hint">
-              AI tool: <strong>{aiInfo?.label ?? "Claude Code"}</strong>. To switch to Pi or your own command, set
-              &quot;ai&quot; in design-bar.config.json (see the README). Leave a model empty to use the tool&apos;s default.
+              AI tool: <strong>{aiInfo?.label ?? "Claude Code"}</strong>. To switch between Claude Code and Codex, stop
+              the app and run <code>npm run setup:codex</code> or <code>npm run setup:claude</code>. Leave a model empty
+              to use the tool&apos;s default.
             </p>
             <label className="settings-field">
               Interviewer model
               <Input
                 value={form.localInterviewerModel}
-                placeholder={aiInfo?.models.interviewer || (aiInfo ? "the tool's default" : "sonnet")}
+                placeholder={aiInfo?.models.interviewer ?? "sonnet"}
                 onChange={(e) => patch("localInterviewerModel", e.target.value)}
               />
               <span className="settings-field-hint">Talks with you and writes questions. A fast model keeps replies quick.</span>
@@ -318,12 +318,12 @@ export function SettingsDialog({
               Judge model
               <Input
                 value={form.localJudgeModel}
-                placeholder={aiInfo?.models.judge || (aiInfo ? "the tool's default" : "opus")}
+                placeholder={aiInfo?.models.judge ?? "opus"}
                 onChange={(e) => patch("localJudgeModel", e.target.value)}
               />
               <span className="settings-field-hint">
-                Scores the session at the end. For Claude Code: sonnet, opus, haiku or a full model name. For Pi, any model
-                Pi knows, like provider/model.
+                Scores the session at the end. For Claude Code: sonnet, opus, haiku or a full model name. For Codex: sol,
+                astra, terra, luna or a full model name.
               </span>
             </label>
           </section>

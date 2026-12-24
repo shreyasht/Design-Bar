@@ -1,7 +1,7 @@
 {
   "name": "design-bar",
   "version": "1.0.0",
-  "description": "System design interview practice: Excalidraw canvas, a voice interviewer and a level-calibrated judge, running locally with Claude Code.",
+  "description": "System design interview practice: Excalidraw canvas, a voice interviewer and a level-calibrated judge, running locally with Claude Code or Codex.",
   "private": true,
   "type": "module",
   "main": "dist-electron/main.js",
@@ -24,6 +24,8 @@
     "dev:local": "vite --mode claude",
     "local:check": "node server/local-ai-server.mjs --check",
     "setup": "node scripts/setup.mjs",
+    "setup:codex": "node scripts/setup.mjs --codex",
+    "setup:claude": "node scripts/setup.mjs --claude",
     "test": "vitest run",
     "coverage": "vitest run --coverage",
     "judge:check": "vitest run --config vitest.judge.config.mjs",

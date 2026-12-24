@@ -1,21 +1,24 @@
-# Local setup: Design Bar with Claude Code, Whisper and Kokoro (no API keys)
+# Local setup: Design Bar with Claude Code or Codex, Whisper and Kokoro (no API keys)
 
-This file is written for Claude Code (and for you) to follow on your own computer.
+This file is written for Claude Code or Codex (and for you) to follow on your own computer.
 It sets up Design Bar to run **locally in your browser**, with:
 
-- **Claude Code** (signed in with your own Claude plan) as the AI for the interviewer chat,
-  question generator and judge, and
+- **Claude Code** (signed in with your own Claude plan) or **Codex** (signed in with your own ChatGPT
+  plan) as the AI for the interviewer chat, question generator and judge, and
 - **Whisper** (open source, runs on your computer) for voice transcription, and
 - **Kokoro** (open source, runs on your computer) for a natural interviewer voice.
 
 No OpenRouter or Gemini keys are needed. Everything runs on `127.0.0.1`.
 
-> **Claude Code: how to use this file.** Work through "Setup" in order, run each check, and fix
+> **Claude Code or Codex: how to use this file.** Work through "Setup" in order, run each check, and fix
 > problems before moving on. Don't change the rules in "Terms rule" below. When everything
 > passes, tell the user to start the app with `npm run local` in their own terminal, and the address
 > (or start it yourself if they asked you to). Ask before installing anything from step 1.
 > `npm run setup` downloads for longer than a normal command may run, so run it in the background and
 > wait for it to finish.
+>
+> **Codex:** set it up for Codex, so run `npm run setup:codex` where this file says `npm run setup`. The setup
+> and `npm run local:check` need the internet and Codex's own sign-in, so ask to run them outside your sandbox.
 
 ---
 
@@ -31,16 +34,20 @@ Then open **http://127.0.0.1:5180** in Chrome, Edge or Firefox and allow the mic
 
 ## Terms rule (read first)
 
-- The app must only **start the unmodified `claude` program** (`claude -p ...`) and read its answer.
-- Never read, copy, export or reuse Claude Code's login, OAuth token, session token or keychain
-  entries, and never put them in this app, a config file or an environment variable.
-- This setup is for **your own personal use** on your own computer, with **your own Claude plan**.
+- The app must only **start the unmodified `claude` or `codex` program** (`claude -p`, `codex app-server`)
+  and read its answer.
+- Never read, copy, export or reuse the login, OAuth token, session token or keychain entries of Claude Code
+  or Codex, and never put them in this app, a config file or an environment variable.
+- This setup is for **your own personal use** on your own computer, with **your own Claude or ChatGPT plan**.
   Don't host it for other people or expose the server to a network.
 
 Why: Anthropic allows signing in to the unmodified Claude Code program with your own Claude plan,
 and that usage counts against your plan's normal limits. It does not allow taking the plan's
 login tokens and using them in another app. See
 https://code.claude.com/docs/en/legal-and-compliance (section "Authentication and credential use").
+For Codex, OpenAI's docs say that local and open-source apps built on `codex app-server` can keep using its
+sign-in, though it recommends its newer "Sign in with ChatGPT" for apps, and that commercial or hosted
+services never may: https://learn.chatgpt.com/docs/app-server (section "Auth endpoints").
 
 ---
 
@@ -48,7 +55,8 @@ https://code.claude.com/docs/en/legal-and-compliance (section "Authentication an
 
 | Path | What it does |
 |---|---|
-| `server/local-ai-server.mjs` | Local server (Node built-ins only). Serves the built app from `dist/`, and handles `/api/chat` (runs `claude -p`), `/api/transcribe` (runs Whisper) and `/api/health`. Listens on `127.0.0.1:5180` only. |
+| `server/local-ai-server.mjs` | Local server (Node built-ins only). Serves the built app from `dist/`, and handles `/api/chat` (asks Claude Code or Codex), `/api/transcribe` (runs Whisper) and `/api/health`. Listens on `127.0.0.1:5180` only. |
+| `server/codex.mjs` | Talks to Codex (`codex app-server`), if that's your AI tool. |
 | `server/transcribe.py` | Transcribes one audio file with [faster-whisper](https://github.com/SYSTRAN/faster-whisper) and prints JSON segments. |
 | `src/shared/lib/ai/localMode.ts` | `LOCAL_AI` flag and the browser-side calls to `/api/chat` and `/api/transcribe`. |
 | `.env.claude` | Sets `VITE_LOCAL_AI=1` when building with `--mode claude`. |
@@ -62,7 +70,7 @@ When `LOCAL_AI` is on:
   `{ segments: [{ startMs, endMs, text }] }`. Used for session transcripts and chatbot voice input.
 - Chatbot voice input records first and transcribes when you stop (no live streaming).
 - The Settings dialog hides the API key fields. Settings → AI models picks the
-  models; left empty, the interviewer uses Sonnet and the judge uses Opus.
+  models; left empty, the interviewer uses Sonnet and the judge uses Opus (with Codex: Sol and Astra).
 
 How the server calls Claude Code (in an empty temp folder, all tools off, prompt on stdin):
 
@@ -72,6 +80,9 @@ claude -p --output-format json --tools "" --max-turns 1 --no-session-persistence
 ```
 
 It returns the JSON's `result` text. A multi-turn chat is sent as one transcript.
+
+With Codex, the server starts `codex app-server` once and keeps it running, in an empty temp folder. Each
+interview is a thread that isn't saved in your Codex history and has no tools, files or personal settings.
 
 ---
 
@@ -84,7 +95,8 @@ It returns the JSON's `result` text. A multi-turn chat is sent as one transcript
 | Node.js 20 or newer | `node -v` | https://nodejs.org (LTS) |
 | Python 3.10 to 3.13 | `python3 --version` (Windows: `py -3.12 --version`) | https://www.python.org/downloads/ |
 | Git | `git --version` | https://git-scm.com |
-| Claude Code | `claude --version` | https://code.claude.com/docs/en/setup |
+| Claude Code, or | `claude --version` | https://code.claude.com/docs/en/setup |
+| Codex 0.179 or newer | `codex --version` | https://learn.chatgpt.com/docs/codex/cli (update with `codex update`) |
 | Java JDK 11 or newer (optional) | `javac -version` | Only to run your code in coding interviews. Mac: `brew install openjdk` (nothing to link, the app finds it). Others: https://adoptium.net |
 
 ### 2. Get the code
@@ -94,9 +106,11 @@ git clone https://github.com/shreyasht/Design-Bar.git design-bar
 cd design-bar
 ```
 
-### 3. Sign in to Claude Code with your own plan
+### 3. Sign in to Claude Code or Codex with your own plan
 
-If Claude Code is doing this setup for you, you're already signed in: skip to the check below.
+If Claude Code or Codex is doing this setup for you, you're already signed in: go to step 4.
+
+For Codex, run `codex`, choose **Sign in with ChatGPT**, then type `/exit`. For Claude Code:
 
 ```bash
 claude
@@ -115,7 +129,8 @@ that key (and bill it) instead of your plan: unset it if you want plan usage.
 ### 4. Install everything
 
 ```bash
-npm run setup
+npm run setup          # with Claude Code
+npm run setup:codex    # with Codex
 ```
 
 This installs the app's packages, Whisper and Kokoro, downloads both voice models (about 500 MB), checks
@@ -172,9 +187,10 @@ Optional settings:
 | `WHISPER_MODEL` | `base` | `tiny`, `base`, `small`, `medium`, `large-v3` (bigger = more accurate, slower). `base.en`/`small.en` for English only. |
 | `WHISPER_LANGUAGE` | detect | e.g. `en` |
 | `WHISPER_DEVICE` | `auto` | `cpu` or `cuda` (NVIDIA GPU) |
-| `DESIGN_BAR_BACKEND` | `claude` | `claude`, `pi` or `custom` (overrides `"ai"."backend"` in `design-bar.config.json`; see README "Choose your AI tool and models") |
+| `DESIGN_BAR_BACKEND` | `claude` | `claude` or `codex` (overrides `"ai"."backend"` in `design-bar.config.json`; see README "Choose your AI tool and models") |
 | `CLAUDE_MODEL` | `sonnet` interviewer, `opus` judge | One Claude model for both; Settings → AI models is the easier place to choose |
 | `CLAUDE_BIN` | `claude` | Full path to the `claude` program if it isn't on your PATH |
+| `CODEX_BIN` | `codex` | Full path to the `codex` program if it isn't on your PATH |
 | `PORT` | `5180` | Port for the local server |
 | `PHONE_PORT` | `PORT` + 1 | Port for scorecards on your phone, when that's switched on |
 | `DESIGN_BAR_JAVA_HOME` | found by itself | Folder of the JDK that runs your code in coding interviews |
@@ -214,7 +230,7 @@ npm run local:check
 ```
 
 Expected: `"ai"`, `"whisper"`, `"voice"`, `"backup"` and `"feedbackRepo"` all `"ok": true`, and
-`Claude Code and Whisper are ready. Kokoro voice is ready.` `"codeRunning"` says which Java was found; if
+`Claude Code and Whisper are ready. Kokoro voice is ready.` (or `Codex and Whisper ...`). `"codeRunning"` says which Java was found; if
 none was, coding interviews still work without running tests. The first run downloads the Kokoro model
 (about 355 MB), so it can take a few minutes.
 
@@ -252,10 +268,12 @@ open http://127.0.0.1:5173 (Vite forwards `/api` to the server).
 
 ## Troubleshooting
 
-- **`Could not start "claude"`**: Claude Code isn't on PATH. Set `CLAUDE_BIN` to its full path
-  (`which claude` / `where claude`).
+- **`Could not start "claude"`** or **`"codex"`**: it isn't on PATH. Set `CLAUDE_BIN` or `CODEX_BIN` to its
+  full path (`which claude` / `where claude`).
 - **Claude Code reported an error / not logged in**: run `claude` and sign in again.
   If it mentions usage limits, you've reached your plan's limit; wait for it to reset.
+- **Codex isn't signed in, or is too old**: run `codex` and sign in, or `codex update`, then start the app again.
+- **`no longer supports Pi` (or custom commands)**: run `npm run setup:claude` or `npm run setup:codex`.
 - **`faster-whisper is not installed`** or no Kokoro voice: make sure the packages are installed in `.venv-whisper` in the repo folder (step 4), or set `WHISPER_PYTHON` to the Python that has them.
 - **Transcription is slow**: use `WHISPER_MODEL=tiny` or `base.en`, or a GPU with `WHISPER_DEVICE=cuda`.
 - **Microphone blocked**: use `http://127.0.0.1:5180` or `http://localhost:5180` exactly (browsers

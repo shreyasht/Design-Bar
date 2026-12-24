@@ -1,0 +1,65 @@
+# What Design Bar does
+
+The short version is in the [README](../README.md). This is the full list.
+
+There are two kinds of interview: **system design**, on an [Excalidraw](https://excalidraw.com) canvas, and
+**coding**, where you solve a problem in Java in a real editor and run it against tests while Hobbs, the
+interviewer, follows along. When you stop, a judge scores the session against the level you're interviewing
+for (Senior, Staff, Principal, Engineering Manager or Senior EM), gives a hire verdict, and tells you what
+went well, what went wrong and how to improve.
+
+The AI is **[Claude Code](https://code.claude.com)** by default, signed in with your own Claude plan.
+**Whisper** turns your speech into text and **Kokoro** gives Hobbs a natural voice, both on your computer.
+
+- **A realistic interviewer.** Hobbs stays in character, never hands you the design, asks follow-ups,
+  pushes back on trade-offs, and gives small, graduated hints only when you're stuck.
+- **Hands-free voice.** Turn on hands-free mode and just talk: your mic stays open, a two-second pause
+  ends your turn (trailing off on "um" or "and" keeps him listening), and Hobbs answers in a natural
+  voice. He prepares his reply while you pause, and starts over if you go on. Talk over him and he stops. Say "let me think" and he gives you quiet time, checking in once after two minutes; stay silent
+  after a question and he asks it once more in other words. All three timings are in Settings. A pill on the canvas shows listening, thinking, speaking
+  or muted. Push-to-talk and typing still work.
+- **He watches your canvas.** Hobbs reads your diagram as you draw (which box connects to which), so
+  his questions fit it. If the drawing contradicts what you said, or you change direction without saying
+  why, he asks about it, without hinting at what's missing. At most four times an interview, never while
+  you're talking or thinking, and you can turn it off in Settings.
+- **Coding interviews.** Pick one of 14 problems written for Design Bar, or paste your own question and
+  the AI sets up starter code and tests for it. Talk it through with Hobbs as you would with a person:
+  clarify the question, explain your approach, write it, test it, say what it costs. He sees your code
+  and your test runs, asks about what you're doing, and never points at a bug or names the trick.
+  Running tests can be switched off, for companies that don't allow it. Your code is judged with
+  [its own rubric](../src/features/judge/model/codingRubric.ts), from the finished code, how it came about,
+  every test run and what you said. Scores for the two kinds are kept apart.
+- **An interview clock.** 45 minutes by default, with pacing nudges near the end and up to two
+  45-minute extensions (which the judge notices).
+- **A curveball.** Halfway through, Hobbs changes something that matters: 10x traffic, a region outage,
+  a new compliance rule, a cost cut. In a coding interview it's a follow-up, once your solution works.
+- **Judging you can check.** The judge reads everything you said and drew, and scores 12 or more areas
+  against a [written rubric](../src/features/judge/model/rubric.ts) for your target level, where 3 means
+  "meets the bar". Every score comes with quotes and the time you said them, and the app checks that each
+  quote is really in the recording. It judges three times and takes the middle score, so one odd run
+  can't swing it.
+- **Feedback you can use.** What went well, what went wrong, what to do instead and what you could have
+  said, with the three most useful fixes first. Each comes with free articles on that topic from a
+  hand-picked list ([system design](../src/features/judge/model/reading-list.json),
+  [AI agents](../src/features/judge/model/agent-reading-list.json),
+  [coding](../src/features/judge/model/coding-reading-list.json)), and you see how your answer compares
+  with what a strong one covers.
+- **Classic questions or fresh ones.** Start in one click on a well-known question (URL shortener, rate
+  limiter, chat app, news feed, ride hailing, payments and more), or have a new one written for you.
+- **Problems about building AI agents.** Eight of them, in a group of their own on the home page: a support
+  agent, a coding agent, a research agent, an inbox agent, an on-call agent, a data analyst, a phone booking
+  agent and a platform for running agents. Pick the "AI Agents" domain to have a new one written. Hobbs asks
+  what matters for agents, such as what the agent may do, what ends a run, how you'd know it works and what
+  happens when a page it reads tries to steer it. The judge adds two areas for that and scores the others as usual.
+- **Your choice of AI.** Claude Code by default, or Pi, or any command-line AI tool, with separate
+  models for the interviewer and the judge.
+- **A home dashboard.** Every interview, named after its question, with status, score, verdict, your
+  overall score over time, and each area's scores with the weakest first. Click a finished interview for its
+  full scorecard, with the question and your answer one click further.
+- **Scorecards on your phone.** Switch it on from the home page and read them on a phone on the same Wi-Fi.
+  It's off by default, read-only, and needs a code shown on your computer.
+- **Nothing gets lost.** Sessions save continuously: after a refresh or crash you can resume where you
+  stopped, and the browser's Back button asks before it leaves a running interview. Everything is also mirrored
+  as plain files to `~/DesignBar`, and can be restored from there.
+- **Optional scorecards in git.** After each session, a Markdown scorecard can be committed and pushed
+  to a notes repo of yours, using your own git.

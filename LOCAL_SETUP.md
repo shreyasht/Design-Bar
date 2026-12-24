@@ -1,7 +1,7 @@
 # Local setup: Design Bar with Claude Code, Whisper and Kokoro (no API keys)
 
 This file is written for Claude Code (and for you) to follow on your own computer.
-It sets up SystemDesign.ai to run **locally in your browser**, with:
+It sets up Design Bar to run **locally in your browser**, with:
 
 - **Claude Code** (signed in with your own Claude plan) as the AI for the interviewer chat,
   question generator and judge, and
@@ -12,7 +12,10 @@ No OpenRouter or Gemini keys are needed. Everything runs on `127.0.0.1`.
 
 > **Claude Code: how to use this file.** Work through "Setup" in order, run each check, and fix
 > problems before moving on. Don't change the rules in "Terms rule" below. When everything
-> passes, start the app with `npm run local` and tell the user the address.
+> passes, tell the user to start the app with `npm run local` in their own terminal, and the address
+> (or start it yourself if they asked you to). Ask before installing anything from step 1.
+> `npm run setup` downloads for longer than a normal command may run, so run it in the background and
+> wait for it to finish.
 
 ---
 
@@ -58,8 +61,8 @@ When `LOCAL_AI` is on:
   `POST /api/transcribe` (body = raw audio, `Content-Type` = the blob's type) and gets back
   `{ segments: [{ startMs, endMs, text }] }`. Used for session transcripts and chatbot voice input.
 - Chatbot voice input records first and transcribes when you stop (no live streaming).
-- The Settings dialog hides the API key fields. The model names in Settings are ignored;
-  Claude Code's own default model is used (override with `CLAUDE_MODEL`, see below).
+- The Settings dialog hides the API key fields. Settings → AI models picks the
+  models; left empty, the interviewer uses Sonnet and the judge uses Opus.
 
 How the server calls Claude Code (in an empty temp folder, all tools off, prompt on stdin):
 
@@ -79,30 +82,21 @@ It returns the JSON's `result` text. A multi-turn chat is sent as one transcript
 | Need | Check | Install |
 |---|---|---|
 | Node.js 20 or newer | `node -v` | https://nodejs.org (LTS) |
-| Python 3.9 or newer | `python3 --version` (Windows: `python --version`) | https://www.python.org/downloads/ |
+| Python 3.10 to 3.13 | `python3 --version` (Windows: `python --version`) | https://www.python.org/downloads/ |
 | Git | `git --version` | https://git-scm.com |
 | Claude Code | `claude --version` | https://code.claude.com/docs/en/setup |
 | Java JDK 11 or newer (optional) | `javac -version` | Only to run your code in coding interviews. Mac: `brew install openjdk` (nothing to link, the app finds it). Others: https://adoptium.net |
 
-### 2. Get the code (web version branch)
+### 2. Get the code
 
 ```bash
-git clone <this repository's URL> design-bar
+git clone https://github.com/shreyasht/Design-Bar.git design-bar
 cd design-bar
-npm ci
-```
-
-`npm ci` runs a few standard install steps (Electron downloads itself, plus esbuild). To skip the
-~100 MB Electron download, which local mode doesn't need:
-
-```bash
-# macOS / Linux
-ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci
-# Windows PowerShell
-$env:ELECTRON_SKIP_BINARY_DOWNLOAD=1; npm ci
 ```
 
 ### 3. Sign in to Claude Code with your own plan
+
+If Claude Code is doing this setup for you, you're already signed in: skip to the check below.
 
 ```bash
 claude
@@ -118,11 +112,27 @@ claude -p "Reply with the word ready"
 Expected: `ready`. If you have `ANTHROPIC_API_KEY` set in your environment, Claude Code may use
 that key (and bill it) instead of your plan: unset it if you want plan usage.
 
-### 4. Install Whisper (faster-whisper) and Kokoro (kokoro-onnx)
+### 4. Install everything
 
-**The easy way:** run `npm run setup`. It does this whole step (and checks steps 1 and 3), downloads
-both models with progress, and tells you in plain words how to fix anything that's missing. The manual
-steps below do the same thing.
+```bash
+npm run setup
+```
+
+This installs the app's packages, Whisper and Kokoro, downloads both voice models (about 500 MB), checks
+your AI tool and Java, and tells you in plain words how to fix anything that's missing. You can run it
+again any time. When it says "All set", go to step 5.
+
+**By hand instead.** You only need this if `npm run setup` doesn't work for you. First the app's packages,
+without the ~100 MB Electron download, which local mode doesn't need:
+
+```bash
+# macOS / Linux
+ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci
+# Windows PowerShell
+$env:ELECTRON_SKIP_BINARY_DOWNLOAD=1; npm ci
+```
+
+Then Whisper (faster-whisper) and Kokoro (kokoro-onnx).
 
 Use a virtual environment named `.venv-whisper` in the repo folder; the server finds it
 automatically, so nothing else needs setting. Kokoro needs Python 3.10 to 3.13.

@@ -19,100 +19,92 @@
 <!-- Demo: replace docs/media/demo.gif with a short screen recording (see docs/RECORDING_A_DEMO.md). -->
 <p align="center"><em>A short demo GIF goes here: see <a href="docs/RECORDING_A_DEMO.md">how to record one</a>.</em></p>
 
-Design Bar runs on your own computer, in your browser. You draw on an
-[Excalidraw](https://excalidraw.com) canvas and talk through your design; **Hobbs**, the interviewer,
-listens, answers clarifying questions, pushes back on your choices, drops a curveball halfway through
-and keeps an eye on the clock. When you stop, a judge scores the session against the level you're
-interviewing for (Senior, Staff, Principal, Engineering Manager or Senior EM), gives a hire verdict, and
-tells you what went well, what went wrong and how to improve.
+Design Bar is a mock interviewer that runs in your browser, on your own computer. You draw a design or
+write code while talking it through with **Hobbs**, an AI interviewer who listens, asks follow-ups and
+pushes back. At the end you get a score, a hire verdict and what to fix first.
 
-There are two kinds of interview: **system design**, on the canvas, and **coding**, where you solve a
-problem in Java in a real editor and run it against tests while Hobbs follows along.
+## Quick start with Claude Code
 
-It uses **[Claude Code](https://code.claude.com)** as its AI, signed in with **your own Claude plan**,
-plus **Whisper** for transcription and **Kokoro** for a natural voice, both running locally. No API keys.
+You need a paid Claude plan (Pro, Max or Team, for example; the free plan doesn't include Claude Code) and
+Chrome, Edge or Firefox.
+
+**1. Install [Claude Code](https://code.claude.com/docs/en/quickstart).** Open a terminal and paste:
+
+```bash
+# Mac or Linux
+curl -fsSL https://claude.ai/install.sh | bash
+```
+
+```powershell
+# Windows (PowerShell)
+irm https://claude.ai/install.ps1 | iex
+```
+
+**2. Let it set up Design Bar.** Open a new terminal, type `claude`, sign in when it asks, then paste this:
+
+```text
+Clone https://github.com/shreyasht/Design-Bar into a folder called design-bar in my home folder, then follow its LOCAL_SETUP.md to set it up on this computer. If something is missing, like Node.js or Python, ask me before you install it. Keep going until "npm run local:check" says everything is ready, but don't start the app: I'll do that myself.
+```
+
+Claude Code asks before it runs commands. The voice models are about 500 MB, so the download can take a while.
+
+**3. Start it.** When Claude Code says it's ready, type `/exit`, then run:
+
+```bash
+cd ~/design-bar
+npm run local
+```
+
+Open **http://127.0.0.1:5180**, allow the microphone and pick a question. Next time, just run those two
+commands again.
+
+<details>
+<summary><strong>Prefer to set it up yourself?</strong></summary>
+
+With everything under [Requirements](#requirements) installed and Claude Code signed in:
+
+```bash
+git clone https://github.com/shreyasht/Design-Bar.git design-bar
+cd design-bar
+npm run setup   # installs everything, downloads the voice models, checks your AI tool
+npm run local   # builds the app and starts it at http://127.0.0.1:5180
+```
+
+`npm run setup` needs no admin rights: everything goes into this folder and your user cache. If something's
+missing, it tells you what and how to fix it.
+
+</details>
+
+After pulling an update, run `npm run setup` again. Options and troubleshooting are in
+**[LOCAL_SETUP.md](LOCAL_SETUP.md)**.
+
+## What it does
+
+- **Two kinds of interview:** system design on an [Excalidraw](https://excalidraw.com) canvas, and coding
+  in Java with tests you can run.
+- **A realistic interviewer:** Hobbs talks with you hands-free, follows your drawing or code, throws in a
+  curveball and gives small hints, never the answer.
+- **Scores you can check:** graded for the level you're interviewing for, with quotes from what you said
+  and free articles on what to improve.
+- **Plenty to practice:** classic system design questions, AI agent problems and 14 coding problems, or
+  bring your own.
+- **Progress over time:** a dashboard of every interview, with your weakest areas first.
+- **Private by default:** your voice stays on your computer, and no API keys are needed.
+
+The full list is in **[docs/FEATURES.md](docs/FEATURES.md)**.
 
 > Design Bar is built on **[SystemDesign.ai](https://github.com/ccd97/SystemDesign.ai)** (MIT), which
 > created the Excalidraw recorder, the question generator, the chat interviewer and the original judge.
 > Thank you to its author. See [LICENSE](LICENSE).
 
-## What it does
-
-- **A realistic interviewer.** Hobbs stays in character, never hands you the design, asks follow-ups,
-  pushes back on trade-offs, and gives small, graduated hints only when you're stuck.
-- **Hands-free voice.** Turn on hands-free mode and just talk: your mic stays open, a two-second pause
-  ends your turn (trailing off on "um" or "and" keeps him listening), and Hobbs answers in a natural
-  voice. He prepares his reply while you pause, and starts over if you go on. Talk over him and he stops. Say "let me think" and he gives you quiet time, checking in once after two minutes; stay silent
-  after a question and he asks it once more in other words. All three timings are in Settings. A pill on the canvas shows listening, thinking, speaking
-  or muted. Push-to-talk and typing still work.
-- **He watches your canvas.** Hobbs reads your diagram as you draw (which box connects to which), so
-  his questions fit it. If the drawing contradicts what you said, or you change direction without saying
-  why, he asks about it, without hinting at what's missing. At most four times an interview, never while
-  you're talking or thinking, and you can turn it off in Settings.
-- **Coding interviews.** Pick one of 14 problems written for Design Bar, or paste your own question and
-  the AI sets up starter code and tests for it. Talk it through with Hobbs as you would with a person:
-  clarify the question, explain your approach, write it, test it, say what it costs. He sees your code
-  and your test runs, asks about what you're doing, and never points at a bug or names the trick.
-  Running tests can be switched off, for companies that don't allow it. Your code is judged with
-  [its own rubric](src/features/judge/model/codingRubric.ts), from the finished code, how it came about,
-  every test run and what you said. Scores for the two kinds are kept apart.
-- **An interview clock.** 45 minutes by default, with pacing nudges near the end and up to two
-  45-minute extensions (which the judge notices).
-- **A curveball.** Halfway through, Hobbs changes something that matters: 10x traffic, a region outage,
-  a new compliance rule, a cost cut. In a coding interview it's a follow-up, once your solution works.
-- **Judging you can check.** The judge reads everything you said and drew, and scores 12 or more areas
-  against a [written rubric](src/features/judge/model/rubric.ts) for your target level, where 3 means
-  "meets the bar". Every score comes with quotes and the time you said them, and the app checks that each
-  quote is really in the recording. It judges three times and takes the middle score, so one odd run
-  can't swing it.
-- **Feedback you can use.** What went well, what went wrong, what to do instead and what you could have
-  said, with the three most useful fixes first. Each comes with free articles on that topic from a
-  hand-picked list ([system design](src/features/judge/model/reading-list.json),
-  [AI agents](src/features/judge/model/agent-reading-list.json),
-  [coding](src/features/judge/model/coding-reading-list.json)), and you see how your answer compares
-  with what a strong one covers.
-- **Classic questions or fresh ones.** Start in one click on a well-known question (URL shortener, rate
-  limiter, chat app, news feed, ride hailing, payments and more), or have a new one written for you.
-- **Problems about building AI agents.** Eight of them, in a group of their own on the home page: a support
-  agent, a coding agent, a research agent, an inbox agent, an on-call agent, a data analyst, a phone booking
-  agent and a platform for running agents. Pick the "AI Agents" domain to have a new one written. Hobbs asks
-  what matters for agents, such as what the agent may do, what ends a run, how you'd know it works and what
-  happens when a page it reads tries to steer it. The judge adds two areas for that and scores the others as usual.
-- **Your choice of AI.** Claude Code by default, or Pi, or any command-line AI tool, with separate
-  models for the interviewer and the judge.
-- **A home dashboard.** Every interview, named after its question, with status, score, verdict, your
-  overall score over time, and each area's scores with the weakest first. Click a finished interview for its
-  full scorecard, with the question and your answer one click further.
-- **Scorecards on your phone.** Switch it on from the home page and read them on a phone on the same Wi-Fi.
-  It's off by default, read-only, and needs a code shown on your computer.
-- **Nothing gets lost.** Sessions save continuously: after a refresh or crash you can resume where you
-  stopped, and the browser's Back button asks before it leaves a running interview. Everything is also mirrored
-  as plain files to `~/DesignBar`, and can be restored from there.
-- **Optional scorecards in git.** After each session, a Markdown scorecard can be committed and pushed
-  to a notes repo of yours, using your own git.
-
 ## Requirements
 
 - An AI command-line tool you're signed in to with your own account. **Claude Code** is the default
-  (a Claude subscription, `claude` signed in); **Pi** and other tools work too (see below).
+  (a paid Claude plan, `claude` signed in); **Pi** and other tools work too (see below).
 - Node.js 20+, Python 3.10 to 3.13, and Git. macOS and Linux are tested most; Windows works.
 - A microphone (Chrome, Edge or Firefox).
 - To run your code in coding interviews: a Java JDK, version 11 or newer (`brew install openjdk` on a
   Mac, or [Adoptium](https://adoptium.net)). Without it everything else still works.
-
-## Get started
-
-```bash
-git clone <this repository's URL> design-bar
-cd design-bar
-npm run setup   # installs everything, downloads the Whisper and Kokoro models, checks your AI tool
-npm run local   # builds the app and starts it at http://127.0.0.1:5180
-```
-
-`npm run setup` needs no admin rights: everything goes into this folder and your user cache. If
-something's missing it tells you what and how to fix it, and you can run it again any time, such as
-after pulling an update. Full
-instructions, options and troubleshooting are in **[LOCAL_SETUP.md](LOCAL_SETUP.md)**.
 
 ## Privacy and usage
 

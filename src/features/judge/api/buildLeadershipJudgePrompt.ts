@@ -59,7 +59,7 @@ ${scoringRules({ levelLabel, areas, strongAnswer, readingList: LEADERSHIP_READIN
 Three more things for this round:
 - What's absent is often an ending, a number or their own part, which no list of missing terms can show. Then quote the line where it should have come instead, such as "it went really well in the end".
 - The candidate may never have been in a round like this. In "how", say in plain words what a strong answer has there and why interviewers listen for it. Don't use the names of methods without saying what they mean.
-- Never make anything up for them. "how" and "say" may use only facts they gave. Where a fact is needed that they didn't give, leave a blank for them to fill in square brackets, like "It took us [how long], and [what changed]". Never suggest that they change what happened.
+- Never make anything up for them. "short", "how" and "say" may use only facts they gave. Where a fact is needed that they didn't give, leave a blank for them to fill in square brackets, like "It took us [how long], and [what changed]". Never suggest that they change what happened.
 
 Add one more key to that JSON, "stories": the stories they told, in order, each one:
 { "title": string, "themes": [string], "strength": number, "situation": { "line": string, "quote": string }, "did": { "line": string, "quote": string }, "result": { "line": string, "quote": string }, "fix": string }

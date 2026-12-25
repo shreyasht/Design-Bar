@@ -31,12 +31,14 @@ export type StrongAnswerPoint = { point: string; status: "covered" | "partly" | 
 
 export type ReadingLink = { title: string; source: string; url: string };
 
-/** Something that went well, with the moment that shows it. */
-export type WentWell = JudgeObservation & { title: string };
+/** Something that went well, with the moment that shows it. `short` is why it worked, in a few words. */
+export type WentWell = JudgeObservation & { title: string; short?: string };
 
 /** Something that went wrong (`note`), what to do instead, and where to read more. */
 export type ToImprove = JudgeObservation & {
   title: string;
+  /** `how` in a few words, for the scorecard's one line. Older reports have none. */
+  short?: string;
   how: string;
   /** A line the candidate could have said in this interview. */
   say?: string;

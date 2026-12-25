@@ -1737,6 +1737,14 @@ select.ui-input {
   line-height: 1.55;
 }
 
+.judge-reason {
+  margin: 8px 0 0;
+  text-wrap: pretty;
+  color: hsl(var(--muted-foreground));
+  font-size: 14px;
+  line-height: 1.5;
+}
+
 .judge-report-header-right {
   display: flex;
   align-items: center;
@@ -1802,8 +1810,12 @@ select.ui-input {
   gap: 0;
 }
 
-.judge-dimension {
-  padding: 14px 0;
+.judge-dimension .judge-fold > summary {
+  padding: 10px 0;
+}
+
+.judge-dimension .judge-fold-more {
+  padding-bottom: 14px;
 }
 
 .judge-dimension + .judge-dimension {
@@ -1815,6 +1827,7 @@ select.ui-input {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  flex: 1;
 }
 
 .judge-dimension-name {
@@ -1849,7 +1862,7 @@ select.ui-input {
 }
 
 .judge-dimension-observations {
-  margin: 8px 0 0;
+  margin: 0;
   padding-left: 16px;
   color: hsl(var(--muted-foreground));
   font-size: 13px;
@@ -1868,16 +1881,11 @@ select.ui-input {
   color: hsl(var(--muted-foreground));
 }
 
-.judge-quote-source,
-.judge-runs {
+.judge-quote-source {
   margin-left: 6px;
   color: hsl(var(--muted-foreground));
   font-size: 12px;
   white-space: nowrap;
-}
-
-.judge-runs {
-  margin-left: auto;
 }
 
 .judge-hint {
@@ -1886,8 +1894,68 @@ select.ui-input {
   font-size: 13px;
 }
 
-.judge-dimension .judge-hint {
-  margin: 8px 0 0;
+/* A line that opens to show the rest. */
+.judge-fold > summary {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 0;
+  border-radius: 6px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.judge-fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+.judge-fold > summary h3 {
+  margin: 0;
+}
+
+.judge-fold-chevron {
+  flex: 0 0 auto;
+  align-self: center;
+  color: hsl(var(--muted-foreground));
+  transition: transform 150ms ease;
+}
+
+.judge-fold > summary:hover .judge-fold-chevron {
+  color: hsl(var(--foreground));
+}
+
+.judge-fold[open] > summary > .judge-fold-chevron {
+  transform: rotate(90deg);
+}
+
+.judge-fold-more {
+  padding: 2px 26px 10px 0;
+}
+
+.judge-fold-more p {
+  margin: 0;
+}
+
+.judge-fold-more .judge-how {
+  margin-top: 6px;
+}
+
+.judge-fold-more .judge-hint {
+  margin-bottom: 8px;
+}
+
+.judge-fold--more {
+  margin-top: 2px;
+}
+
+.judge-fold--more > summary {
+  color: hsl(var(--muted-foreground));
+  font-size: 13px;
+}
+
+.judge-fold--more > .judge-fold-more {
+  padding-right: 0;
 }
 
 .judge-points {
@@ -1916,11 +1984,29 @@ select.ui-input {
 .judge-point-icon--missed { color: hsl(var(--bad)); }
 
 .judge-column ol {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  margin: 0 0 12px;
-  padding-left: 18px;
+  counter-reset: fix;
+}
+
+.judge-column ol .judge-fold > summary {
+  justify-content: flex-start;
+  counter-increment: fix;
+}
+
+.judge-column ol .judge-fold > summary::before {
+  flex: 0 0 auto;
+  width: 8px;
+  color: hsl(var(--warn));
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  content: counter(fix);
+}
+
+.judge-column ol .judge-fold-chevron {
+  margin-left: auto;
+}
+
+.judge-column ol .judge-fold-more {
+  padding-left: 20px;
 }
 
 .judge-how {
@@ -1947,10 +2033,11 @@ select.ui-input {
   margin-right: 7px;
 }
 
+.judge-column ol,
 .judge-column ul {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 2px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -2020,8 +2107,8 @@ select.ui-input {
     font-size: 14px;
   }
 
-  .judge-dimension-header {
-    flex-wrap: wrap;
+  .judge-fold > summary {
+    padding-block: 11px;
   }
 
   .judge-columns {
@@ -2119,6 +2206,7 @@ select.ui-input {
   .judge-dimension,
   .judge-overall-score,
   .judge-score-block,
+  .judge-fold-chevron,
   .settings-toggle-dot,
   .settings-toggle-dot::after,
   .header-snapshot-thumbnail,

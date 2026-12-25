@@ -46,7 +46,7 @@ describe("your judge on interviews with known scores", () => {
         `  Overall ${report.overallScore} from runs ${report.runScores?.join(", ")}. ${report.levelVerdict ?? ""}`,
         `  ${report.dimensions.map((d) => `${d.name} ${d.score} (${d.runScores?.join(", ")})`).join("\n  ")}`,
         `  Claims thrown out because they weren't in the recording: ${report.removedClaims}`,
-        ...(report.toImprove ?? []).slice(0, 3).map((i, n) => `  Fix ${n + 1}: ${i.title}. ${i.how}`),
+        ...(report.toImprove ?? []).slice(0, 3).map((i, n) => `  Fix ${n + 1}: ${i.title}. ${i.short ?? `(no short line) ${i.how}`}`),
       ].join("\n"),
     );
     expect(wrong).toEqual([]);

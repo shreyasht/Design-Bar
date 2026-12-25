@@ -62,13 +62,14 @@ export function readRun(raw: Record<string, unknown>, interview: Interview, area
     return [{ point, status, ...(atMs !== undefined && { atMs }) }];
   });
   const wentWell = checked(list(raw.wentWell), (proof, c): WentWell | undefined =>
-    text(c.title) ? { ...proof, title: text(c.title) } : undefined,
+    text(c.title) ? { ...proof, title: text(c.title), ...(text(c.short) && { short: text(c.short) }) } : undefined,
   );
   const toImprove = checked(list(raw.toImprove), (proof, c): ToImprove | undefined =>
     text(c.title) && text(c.how)
       ? {
           ...proof,
           title: text(c.title),
+          ...(text(c.short) && { short: text(c.short) }),
           how: text(c.how),
           ...(text(c.say) && { say: text(c.say) }),
           read: linksFor((Array.isArray(c.read) ? c.read : []).map(text)),

@@ -291,6 +291,10 @@ editor. It's saved with `kind: "leadership"` and a `leadership` part that holds 
 6. **Add the reading.** The judge only names topics. The links come from the reading lists in `model/`, so a
    report can't hold a made-up address.
 
+On screen the verdict is the headline, and each point is one line: what happened, then what to do instead, with the top three fixes first.
+The judge writes that line along with the full advice; for scorecards saved before it did, `shortLine.ts`
+takes the first sentence. Quotes, advice, reading and the reasons for each area's score open with a tap.
+
 The report is saved with the recording, and "Judge again" in the recording's window replaces it. If
 scorecards are on, a Markdown file is committed and pushed to your notes repo with your own git.
 

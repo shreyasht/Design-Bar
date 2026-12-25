@@ -27,7 +27,7 @@ describe("the report window", () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response(JSON.stringify({ content: replies[call++] })));
     const html = render(await runJudge("local", "smart", SAMPLES[2].session, () => undefined, "em"));
     vi.restoreAllMocks();
-    for (const text of ["What went well", "Fix these first next time", "Next time:", "You could say:", "Compared with a strong answer (0 of 4 covered)", "Middle of 3 judging runs"]) {
+    for (const text of ["What went well", "Fix these first", "Next time:", "You could say:", "Compared with a strong answer (0 of 4 covered)", "Middle of 3 judging runs"]) {
       expect(html).toContain(text);
     }
     expect(html).toMatch(/“I'll just start drawing the main components[^”]*”|“I&#x27;ll just start drawing the main components[^”]*”/);

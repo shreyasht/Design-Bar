@@ -77,9 +77,10 @@ ${
 }
 Then give:
 - "overallScore": 1 to 5, whole, against the ${levelLabel} bar. Weigh the areas that matter most for this level; don't just average.
-- "levelVerdict": one sentence that starts with "Strong hire", "Hire", "Leans hire", "Leans no hire" or "No hire", then "at ${levelLabel}", then the main reason. It must fit the overall score: 1 is "No hire", 2 "Leans no hire", 3 "Leans hire" or "Hire", 4 "Hire" or "Strong hire", 5 "Strong hire".
-- "wentWell": two to five things worth repeating next time. "title" is a few words; "note" says what they did and why it works at this level; prove it with "line" and "quote".
-- "toImprove": three to seven things that went wrong or were missing, the ones that would raise the score most first. "title" is a few words. "note" says what went wrong here and why it matters at this level; prove it with "line" and "quote", or with "missing". "how" says exactly what to do instead next time, in two or three sentences. "say" is one or two sentences they could have said out loud at that point in this interview. "read" names one or two topics from this list that would help, or none if nothing fits:
+- "levelVerdict": one sentence that starts with "Strong hire", "Hire", "Leans hire", "Leans no hire" or "No hire", then "at ${levelLabel}", then a colon and the main reason, in at most 25 words. It must fit the overall score: 1 is "No hire", 2 "Leans no hire", 3 "Leans hire" or "Hire", 4 "Hire" or "Strong hire", 5 "Strong hire".
+The scorecard shows only the "title" and "short" of each point until it's opened, so the two together must make sense on one line.
+- "wentWell": two to five things worth repeating next time. "title" is what they did, in at most six words; "short" is why it worked, in at most ten words; "note" says what they did and why it works at this level; prove it with "line" and "quote".
+- "toImprove": three to seven things that went wrong or were missing, the ones that would raise the score most first. "title" is what went wrong, in at most six words. "short" is what to do instead, in at most ten words. "note" says what went wrong here and why it matters at this level; prove it with "line" and "quote", or with "missing". "how" says exactly what to do instead next time, in two or three sentences. "say" is one or two sentences they could have said out loud at that point in this interview. "read" names one or two topics from this list that would help, or none if nothing fits:
 ${Object.entries(readingList)
   .map(([topic, { about }]) => `  ${topic}: ${about}`)
   .join("\n")}
@@ -91,8 +92,8 @@ Reply with only this JSON:
   "strongAnswer": [{ "point": number, "status": "covered" | "partly" | "missed", "line": string }],
   "overallScore": number,
   "levelVerdict": string,
-  "wentWell": [{ "title": string, "note": string, "line": string, "quote": string }],
-  "toImprove": [{ "title": string, "note": string, "line": string, "quote": string or "missing": [string], "how": string, "say": string, "read": [topic] }]
+  "wentWell": [{ "title": string, "short": string, "note": string, "line": string, "quote": string }],
+  "toImprove": [{ "title": string, "short": string, "note": string, "line": string, "quote": string or "missing": [string], "how": string, "say": string, "read": [topic] }]
 }
 Use these area names exactly: ${areas.map((a) => a.name).join("; ")}.`;
 }

@@ -1,6 +1,9 @@
 // Turn-taking rules for hands-free mode: when your answer counts as finished,
 // and when Hobbs asks his question again after a long silence.
 
+import type { Personality } from "../../../entities/personality";
+import { CHECK_INS, mannerOf } from "../api/personalities";
+
 /** Words people trail off on mid-thought; ending on one means you're probably not done. */
 const TRAILING_FILLER =
   /(?:^|[\s,])(?:um+|uh+|uhm+|erm*|er+|hmm+|mm+|ah+|and|so|but|or|like|because|cause|then|which|that|the|a|you know|i mean)[\s,.…-]*$/i;
@@ -107,22 +110,17 @@ export function asksForThinkingTime(text: string): boolean {
   return words <= 12 || tail <= 6;
 }
 
-const TAKE_YOUR_TIME = ["Sure, take your time.", "Of course, take your time.", "No rush, take your time."];
-const CHECK_INS = [
-  "No rush. Want to talk me through where your head's at?",
-  "Take your time. Would it help to think out loud?",
-  "Whenever you're ready. Want to share what you're weighing up?",
-];
+const oneOf = (lines: string[], seed: number) => lines[Math.floor(seed * lines.length) % lines.length];
 
-export function takeYourTimeLine(seed = Math.random()): string {
-  return TAKE_YOUR_TIME[Math.floor(seed * TAKE_YOUR_TIME.length) % TAKE_YOUR_TIME.length];
+export function takeYourTimeLine(personality?: Personality, seed = Math.random()): string {
+  return oneOf(mannerOf(personality).takeYourTime, seed);
 }
 
-export function checkInLine(seed = Math.random()): string {
-  return CHECK_INS[Math.floor(seed * CHECK_INS.length) % CHECK_INS.length];
+export function checkInLine(personality?: Personality, seed = Math.random()): string {
+  return oneOf(mannerOf(personality).checkIn, seed);
 }
 
-/** One of the lines above, which leaves the question you're thinking about open. */
+/** One of those lines, which leaves the question you're thinking about open. */
 export function isCheckIn(text: string): boolean {
   return CHECK_INS.includes(text);
 }

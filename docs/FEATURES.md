@@ -81,6 +81,10 @@ The AI is **[Claude Code](https://code.claude.com)**, signed in with your own Cl
 - **Your level, asked first.** Before each interview you pick the level it's for. Hobbs asks what matters
   there, from how the parts work for a Senior Engineer to cost, risk and what not to build for a Director,
   and the judge scores you against that level.
+- **A different interviewer each time.** After the level you pick who interviews you: a warm Hobbs, a rushed
+  one who watches the clock, a skeptical one who doubts every choice, a quiet one who gives little back, or a
+  surprise, which is what you get if you just press Enter. He plays that part through the whole interview, in
+  all four kinds, and asks and hints by the same rules. The judge isn't told who you got, and your scorecard says.
 - **Problems about building AI agents.** Eight of them, found by searching for "agents": a support
   agent, a coding agent, a research agent, an inbox agent, an on-call agent, a data analyst, a phone booking
   agent and a platform for running agents. Pick the "AI Agents" domain to have a new one written. Hobbs asks

@@ -3357,6 +3357,7 @@ select.ui-input {
 .level-choices button:hover { background: hsl(var(--accent)); }
 .level-choices strong { font-size: 14px; font-weight: 500; }
 .level-choices span { color: hsl(var(--muted-foreground)); font-size: 12px; }
+.level-back { justify-self: start; margin-top: 10px; }
 
 /* Home: which kind of interview */
 .home-kinds {

@@ -6,6 +6,7 @@ import { createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { vi } from "vitest";
 import type { ChatbotState } from "../../src/entities/chatbot";
+import type { Personality } from "../../src/entities/personality";
 import { defaultSettings, type Settings } from "../../src/entities/settings/model/types";
 import { useChatbotProcess } from "../../src/processes/chatbot/useChatbotProcess";
 
@@ -94,7 +95,7 @@ const later = <T,>(ms: number, value: () => T | Promise<T>, signal?: AbortSignal
   });
 
 /** With a `welcome`, the interview starts the way the Start button does it; otherwise only the mic opens. */
-export async function openRoom(settings: Partial<Settings> = {}, start: { welcome?: string; micBlocked?: boolean } = {}) {
+export async function openRoom(settings: Partial<Settings> = {}, start: { welcome?: string; micBlocked?: boolean; personality?: Personality } = {}) {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "Date"] });
   const startedAt = Date.now();
   const now = () => Date.now() - startedAt;
@@ -187,7 +188,7 @@ export async function openRoom(settings: Partial<Settings> = {}, start: { welcom
   const all: Settings = { ...defaultSettings, openRouterApiKey: "local", geminiApiKey: "local", ...settings };
   const record = (action: string, text: string) => log.push({ at: now(), action, text });
   const App = ({ paused }: { paused?: boolean }) => {
-    chat = useChatbotProcess({ settings: all, paused, chatbotStateRef: stateRef, onRecordCustomEvent: record as never });
+    chat = useChatbotProcess({ settings: all, paused, personality: start.personality, chatbotStateRef: stateRef, onRecordCustomEvent: record as never });
     return null;
   };
   // Just enough of a page for React to run a component that draws nothing.

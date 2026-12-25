@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { formatDuration } from "../../../shared/utils/utils";
 import { CheckCircle2, ChevronRight, CircleDashed, CircleDot, TrendingUp, X } from "lucide-react";
 import { themeOf, type StoryPart, type ToldStory } from "../../../entities/leadership";
+import { personalityLabels } from "../../../entities/personality";
 import type { JudgeObservation, JudgeReport as JudgeReportType, StrongAnswerPoint, ToImprove, WentWell } from "../model/types";
 import { shortLine, splitVerdict } from "../lib/shortLine";
 import { Button } from "../../../shared/components/ui/button";
@@ -174,7 +175,7 @@ export function JudgeReportDialog({ report, canvasName, durationMs, question, on
       <DialogContent className="judge-report" overlayClassName="judge-report-overlay" showClose={false}>
         <DialogHeader className="judge-report-header">
           <div className="judge-report-header-text">
-            <p className="eyebrow">{verdict ? `${canvasName} · ` : "Judge report · "}{formatDuration(durationMs)}</p>
+            <p className="eyebrow">{verdict ? `${canvasName} · ` : "Judge report · "}{formatDuration(durationMs)}{report.personality ? ` · ${personalityLabels[report.personality]} interviewer` : ""}</p>
             <DialogTitle>{verdict?.headline ?? canvasName}</DialogTitle>
             {verdict?.reason ? <p className="judge-reason">{verdict.reason}</p> : null}
             <DialogDescription className="sr-only">
@@ -312,6 +313,11 @@ export function JudgeReportDialog({ report, canvasName, durationMs, question, on
             <Fold line={<h3>How this was scored</h3>}>
               <ul className="judge-points">
                 <li>Judged by {report.model}{report.targetLevel ? `, graded as ${report.targetLevel}` : ""}.</li>
+                {report.personality ? (
+                  <li>
+                    You got the {personalityLabels[report.personality].toLowerCase()} interviewer. The judge isn&apos;t told, and scores the same way whoever you get.
+                  </li>
+                ) : null}
                 {report.runScores ? (
                   <li>
                     Middle of {report.runScores.length} judging run{report.runScores.length === 1 ? "" : "s"}

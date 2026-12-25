@@ -16,6 +16,7 @@ import { createLeadershipRound } from "./features/leadership";
 import { setPendingQuestion, type SampleQuestion } from "./features/questions";
 import type { CodingProblem, SessionKind } from "./entities/coding";
 import type { ThemeId } from "./entities/leadership";
+import type { PersonalityPick } from "./entities/personality";
 import type { TargetLevel } from "./entities/settings";
 
 export function App() {
@@ -28,19 +29,19 @@ export function App() {
     openInterview(!kind || kind === "system-design" ? "editor" : kind);
   }
 
-  async function newCodingSession(problem: CodingProblem, level: TargetLevel) {
-    openInterview(await createCodingSession(problem, level));
+  async function newCodingSession(problem: CodingProblem, level: TargetLevel, personality?: PersonalityPick) {
+    openInterview(await createCodingSession(problem, level, personality));
   }
 
-  async function newLeadershipRound(theme: ThemeId | undefined, level: TargetLevel) {
-    await createLeadershipRound(theme, level);
+  async function newLeadershipRound(theme: ThemeId | undefined, level: TargetLevel, personality?: PersonalityPick) {
+    await createLeadershipRound(theme, level, personality);
     openInterview("leadership");
   }
 
-  async function newSession(level: TargetLevel, sample?: SampleQuestion) {
+  async function newSession(level: TargetLevel, personality?: PersonalityPick, sample?: SampleQuestion) {
     const stamp = new Date().toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
     // A sample question names the session after itself; the editor puts it on the canvas.
-    await window.canvasAPI.create(sample ? sample.title : `${NEW_INTERVIEW_PREFIX} · ${stamp}`, undefined, level);
+    await window.canvasAPI.create(sample ? sample.title : `${NEW_INTERVIEW_PREFIX} · ${stamp}`, undefined, level, personality);
     setPendingQuestion(sample ?? null);
     openInterview("editor");
   }
@@ -60,7 +61,7 @@ export function App() {
               onOpenInterviews={() => openPage("interviews")}
               onOpenSettings={openSettings}
               onStartCoding={newCodingSession}
-              onSurpriseRound={(level) => newLeadershipRound(undefined, level)}
+              onSurpriseRound={(level, personality) => newLeadershipRound(undefined, level, personality)}
               onNewSession={newSession}
               onBrowseProblems={openProblems}
             />
@@ -69,7 +70,7 @@ export function App() {
           ) : shown === "interviews" ? (
             <InterviewsPage onGoHome={goHome} onOpenSession={(id, kind) => void openSession(id, kind)} />
           ) : shown === "system-design-problems" ? (
-            <DesignProblemsPage onGoHome={goHome} onStart={(q, level) => newSession(level, q)} />
+            <DesignProblemsPage onGoHome={goHome} onStart={(q, level, personality) => newSession(level, personality, q)} />
           ) : shown === "coding-problems" || shown === "low-level-design-problems" ? (
             <CodeProblemsPage kind={shown === "coding-problems" ? "coding" : "low-level-design"} onGoHome={goHome} onStart={newCodingSession} />
           ) : shown === "leadership-problems" ? (

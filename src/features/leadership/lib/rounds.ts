@@ -1,4 +1,5 @@
 import { THEMES, THEME_GROUPS, roleAt, themeOf, type LeadershipQuestion, type ThemeId } from "../../../entities/leadership";
+import type { PersonalityPick } from "../../../entities/personality";
 import type { TargetLevel } from "../../../entities/settings/model/types";
 import { saveChatDraft } from "../../../shared/lib/storage/sessionDrafts";
 
@@ -39,11 +40,11 @@ function askedBefore(): string[] {
 }
 
 /** Creates a round and makes it the active session. */
-export async function createLeadershipRound(theme: ThemeId | undefined, level: TargetLevel): Promise<void> {
+export async function createLeadershipRound(theme: ThemeId | undefined, level: TargetLevel, personality?: PersonalityPick): Promise<void> {
   const questions = planRound(theme, level, askedBefore());
   localStorage.setItem(ASKED_KEY, JSON.stringify([...askedBefore(), ...questions.map((q) => q.question)].slice(-60)));
   const title = theme ? themeOf(theme).title : "Surprise round";
-  const created = await window.canvasAPI.create(title, "leadership", level);
+  const created = await window.canvasAPI.create(title, "leadership", level, personality);
   await window.canvasAPI.save(created.id, { type: "excalidraw", version: 2, elements: [], files: {}, leadership: { questions, notes: [] } });
   const question = questions.map((q) => (theme ? q.question : `${themeOf(q.theme).title}: ${q.question}`)).join("\n");
   await saveChatDraft({ canvasId: created.id, interviewQuestion: title, interviewQuestionFull: question, messages: [] });

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { whoYouGet, type PersonalityPick } from "../../entities/personality";
 import type { TargetLevel } from "../../entities/settings/model/types";
 import {
   EXTENSION_MINUTES,
@@ -46,6 +47,8 @@ type RecordingProcessOptions = {
   targetLevel?: TargetLevel;
   /** The level picked for the open interview. */
   levelRef: React.MutableRefObject<TargetLevel | undefined>;
+  /** The interviewer picked for it. */
+  personalityRef: React.MutableRefObject<PersonalityPick | undefined>;
   geminiApiKey: string;
   audioModel: string;
   enableAudioRecording: boolean;
@@ -65,6 +68,7 @@ export function useRecordingProcess(options: RecordingProcessOptions) {
     smartModel,
     targetLevel,
     levelRef,
+    personalityRef,
     geminiApiKey,
     audioModel,
     enableAudioRecording,
@@ -211,6 +215,8 @@ export function useRecordingProcess(options: RecordingProcessOptions) {
         return;
       }
       if (levelRef.current) recorderRef.current.updateInterview({ level: levelRef.current });
+      const personality = whoYouGet(personalityRef.current);
+      if (personality) recorderRef.current.updateInterview({ personality });
       setInterview(recorderRef.current.getInterview());
       setIsRecording(true);
       setIsPaused(false);
@@ -218,7 +224,7 @@ export function useRecordingProcess(options: RecordingProcessOptions) {
       setStartedAtMs(recorderRef.current.startedAtMs);
       setLastSession(undefined);
     },
-    [enableAudioRecording, chatbotStateRef, interviewMinutes, levelRef],
+    [enableAudioRecording, chatbotStateRef, interviewMinutes, levelRef, personalityRef],
   );
 
   /** Leave the interview unfinished, to resume when it's opened again. The page goes away right after. */

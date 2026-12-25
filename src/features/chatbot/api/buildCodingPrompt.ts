@@ -1,8 +1,10 @@
 // Hobbs in a coding interview. Same person as in buildChatbotPrompt.ts, with
 // what's different about watching someone write code.
 
+import type { Personality } from "../../../entities/personality";
 import type { TargetLevel } from "../../../entities/settings/model/types";
 import { CUT_SHORT, rightNow, type InterviewTiming } from "./buildChatbotPrompt";
+import { mannerOf } from "./personalities";
 
 function paceHint(timing: InterviewTiming | undefined): string {
   if (!timing) return "The interview clock isn't running (no recording), so judge from the conversation how far along you are.";
@@ -91,6 +93,6 @@ export function codingNow(timing?: InterviewTiming, code?: string): string {
 }
 
 /** What Hobbs opens with, so it starts like a real interview. */
-export function openingLine(interviewerName: string, title: string): string {
-  return `Hi, I'm ${interviewerName}. Welcome to your interview. Today's problem is called ${title}. Take a moment to read it, then tell me in your own words what it's asking.`;
+export function openingLine(interviewerName: string, title: string, personality?: Personality): string {
+  return `${mannerOf(personality).greeting(interviewerName)} Today's problem is called ${title}. Take a moment to read it, then tell me in your own words what it's asking.`;
 }

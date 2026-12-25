@@ -2,8 +2,10 @@
 // Same person as in buildChatbotPrompt.ts, but there's nothing to look at, only the talk.
 
 import { leadershipLevel, themeOf, type LeadershipLevel, type LeadershipQuestion } from "../../../entities/leadership";
+import type { Personality } from "../../../entities/personality";
 import { targetLevelLabels, type TargetLevel } from "../../../entities/settings/model/types";
 import { CUT_SHORT, rightNow, type InterviewTiming } from "./buildChatbotPrompt";
+import { mannerOf } from "./personalities";
 
 /** What he presses on at each level. The judge's bars (leadershipRubric.ts) ask for the same things. */
 const LEVEL_PROBING: Record<LeadershipLevel, string> = {
@@ -90,6 +92,6 @@ export function leadershipNow(questions: LeadershipQuestion[], timing?: Intervie
 }
 
 /** What Hobbs opens with, ending in the first question. */
-export function leadershipOpening(interviewerName: string, questions: LeadershipQuestion[]): string {
-  return `Hi, I'm ${interviewerName}. Welcome to your interview. I'd like to hear about things that really happened to you at work. You can leave out names. ${questions[0].question}`;
+export function leadershipOpening(interviewerName: string, questions: LeadershipQuestion[], personality?: Personality): string {
+  return `${mannerOf(personality).greeting(interviewerName)} I'd like to hear about things that really happened to you at work. You can leave out names. ${questions[0].question}`;
 }

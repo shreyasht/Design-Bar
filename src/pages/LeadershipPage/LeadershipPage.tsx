@@ -6,6 +6,7 @@ import type { ChatbotState } from "../../entities/chatbot";
 import { themeOf } from "../../entities/leadership";
 import type { JudgeReport } from "../../entities/recording";
 import { EXTENSION_MINUTES, MAX_EXTENSIONS, interviewLimitMs } from "../../entities/recording/model/types";
+import type { PersonalityPick } from "../../entities/personality";
 import type { TargetLevel } from "../../entities/settings/model/types";
 import { leadershipOpening, type InterviewTiming } from "../../features/chatbot";
 import { JudgeReportDialog } from "../../features/judge";
@@ -68,12 +69,14 @@ export function LeadershipPage({ onGoHome, onOpenSettings, backRef }: Leadership
 
   const sessionNameRef = useRef<string>();
   const levelRef = useRef<TargetLevel>();
+  const personalityRef = useRef<PersonalityPick>();
   const saveScorecard = useScorecards(chatbotStateRef, sessionNameRef);
   const recording = useRecordingProcess({
     openRouterApiKey: settings.openRouterApiKey,
     smartModel: settings.smartModel,
     targetLevel: settings.targetLevel,
     levelRef,
+    personalityRef,
     geminiApiKey: settings.geminiApiKey,
     audioModel: settings.audioModel,
     enableAudioRecording: settings.enableAudioRecording,
@@ -98,6 +101,9 @@ export function LeadershipPage({ onGoHome, onOpenSettings, backRef }: Leadership
   sessionNameRef.current = session.activeCanvas?.name;
   const level = session.activeCanvas?.level;
   levelRef.current = level;
+  personalityRef.current = session.activeCanvas?.personality;
+  /** Who Hobbs is in the interview that's running. */
+  const personality = recording.interview?.personality;
   const interviewSettings = useMemo(() => (level ? { ...settings, targetLevel: level } : settings), [settings, level]);
   const round = session.initialData?.leadership;
   const questions = round?.questions;
@@ -120,6 +126,7 @@ export function LeadershipPage({ onGoHome, onOpenSettings, backRef }: Leadership
     startedAtMs: recording.startedAtMs,
     getTiming,
     questions,
+    personality,
     paused: recording.isPaused,
     canvasId: sessionId,
     onRecordCustomEvent: (action, summary) => {
@@ -135,7 +142,7 @@ export function LeadershipPage({ onGoHome, onOpenSettings, backRef }: Leadership
     recording,
     chatbot,
     enabled: settings.enableChatbot,
-    welcome: () => leadershipOpening(interviewerName, questions ?? []),
+    welcome: () => leadershipOpening(interviewerName, questions ?? [], personality),
   });
 
   useEffect(() => {

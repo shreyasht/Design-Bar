@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ChatbotMessage, ChatbotState } from "../../entities/chatbot";
 import type { CodeKind } from "../../entities/coding";
 import type { LeadershipQuestion } from "../../entities/leadership";
+import type { Personality } from "../../entities/personality";
 import type { RecordedAction } from "../../features/recorder";
 import {
   NUDGE_RULES,
@@ -65,6 +66,8 @@ type ChatbotProcessOptions = {
   partner?: boolean;
   /** Set in a leadership round: what he asks about. */
   questions?: LeadershipQuestion[];
+  /** Who Hobbs is in this interview. */
+  personality?: Personality;
   /** When you last typed in the editor (Date.now()). Typing counts as being busy, so he waits. */
   lastTypedAt?: () => number | undefined;
   /** The interview is paused: Hobbs neither talks nor listens until it goes on. */
@@ -75,7 +78,7 @@ type ChatbotProcessOptions = {
 };
 
 export function useChatbotProcess(options: ChatbotProcessOptions) {
-  const { settings, chatbotStateRef, startedAtMs, getTiming, readCanvas, kind, partner, questions, lastTypedAt, paused, canvasId, onRecordCustomEvent } = options;
+  const { settings, chatbotStateRef, startedAtMs, getTiming, readCanvas, kind, partner, questions, personality, lastTypedAt, paused, canvasId, onRecordCustomEvent } = options;
   const level = normalizeTargetLevel(settings.targetLevel);
   const round = useMemo<Round | undefined>(
     () => (questions ? { kind: "leadership", questions } : kind ? { kind, partner } : undefined),
@@ -232,6 +235,7 @@ export function useChatbotProcess(options: ChatbotProcessOptions) {
         readCanvas?.(),
         round,
         controller.signal,
+        personality,
       )
         .then((text) => {
           response = text;
@@ -305,7 +309,7 @@ export function useChatbotProcess(options: ChatbotProcessOptions) {
         },
       };
     },
-    [settings, chatbotStateRef, startedAtMs, getTiming, readCanvas, round, onRecordCustomEvent, updateChatbotState],
+    [settings, chatbotStateRef, startedAtMs, getTiming, readCanvas, round, personality, onRecordCustomEvent, updateChatbotState],
   );
 
   /** The interview has ended: Hobbs says nothing more, whatever was still on its way. */
@@ -447,9 +451,9 @@ export function useChatbotProcess(options: ChatbotProcessOptions) {
       updateChatbotState((prev) => ({ ...prev, messages: [...prev.messages, msg] }));
       onRecordCustomEvent?.("candidate_question", `[voice] ${text}`);
       thinkingRef.current = { since: Date.now(), checkedIn: false };
-      addInterviewerMessageRef.current(takeYourTimeLine(), "interviewer_response");
+      addInterviewerMessageRef.current(takeYourTimeLine(personality), "interviewer_response");
     },
-    [startedAtMs, onRecordCustomEvent, updateChatbotState],
+    [startedAtMs, onRecordCustomEvent, updateChatbotState, personality],
   );
   const giveTimeRef = useRef(giveTime);
   giveTimeRef.current = giveTime;
@@ -599,7 +603,7 @@ export function useChatbotProcess(options: ChatbotProcessOptions) {
       const checkInMs = (s.conversationThinkingSeconds ?? 120) * 1000;
       if (!thinking.checkedIn && checkInMs > 0 && now - thinking.since >= checkInMs && quietMs >= 5000) {
         thinking.checkedIn = true;
-        addInterviewerMessageRef.current(checkInLine(), "interviewer_response");
+        addInterviewerMessageRef.current(checkInLine(personality), "interviewer_response");
       }
       return;
     }
@@ -628,6 +632,8 @@ export function useChatbotProcess(options: ChatbotProcessOptions) {
       undefined,
       round && readCanvas?.(),
       round,
+      undefined,
+      personality,
     )
       .then((text) => {
         // Don't talk over an answer that started meanwhile.

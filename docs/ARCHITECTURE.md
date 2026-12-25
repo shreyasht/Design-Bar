@@ -161,6 +161,20 @@ between nudges, and 4 nudges in all. A nudge that names a technology or part you
 thrown away, because that would be a hint. One that finds no quiet moment within 45 seconds, or that the
 conversation has overtaken, is dropped too; he never talks over you or into your thinking time.
 
+## Who interviews you
+
+After the level you pick who interviews you (`LevelDialog`): Hobbs in a warm, rushed, skeptical or quiet mood,
+or a surprise. Your pick is kept with the interview (`CanvasMeta.personality`). A surprise is drawn when you
+press Start interview, so starting the same problem again can bring someone else, and who it was is kept with
+the recording (`InterviewMeta.personality`), which is also how he's the same person after a break.
+
+`src/features/chatbot/api/personalities.ts` has a few lines of his own for each mood (his greeting, and what he
+says when you ask for time to think) and a paragraph that goes after the instructions of all four kinds of
+interview. Those instructions stay word for word the same: a mood changes how he sounds, never what he asks for,
+gives away or hints at. The judge is never told who you got. It's told that interviewers differ in manner
+and to score only what you did. The app itself puts the name on your scorecard. Interviews from before this have no
+personality, and Hobbs is his usual self in them.
+
 ## Problems about building AI agents
 
 These are ordinary system design interviews. The only difference is the question, and its own words decide:

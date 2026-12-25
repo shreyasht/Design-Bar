@@ -78,7 +78,7 @@ describe("the question that's still open", () => {
   it("stays while you think, and when he only mentions the time", () => {
     for (const seed of [0, 0.4, 0.9]) {
       expect(
-        said(["assistant", question], ["user", "Let me think."], ["assistant", takeYourTimeLine(seed)], ["assistant", checkInLine(seed)]),
+        said(["assistant", question], ["user", "Let me think."], ["assistant", takeYourTimeLine(undefined, seed)], ["assistant", checkInLine(undefined, seed)]),
       ).toBe(question);
     }
     expect(said(["assistant", question], ["assistant", "We have ten minutes left."])).toBe(question);

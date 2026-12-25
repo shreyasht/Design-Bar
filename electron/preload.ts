@@ -2,11 +2,12 @@ import { contextBridge, ipcRenderer } from "electron";
 import type { ExcalidrawFile } from "../src/entities/canvas/model/types";
 import type { RecordingSession, JudgeReport } from "../src/entities/recording/model/types";
 import type { SessionKind } from "../src/entities/coding/model/types";
+import type { PersonalityPick } from "../src/entities/personality/model/types";
 import type { Settings, TargetLevel } from "../src/entities/settings/model/types";
 
 contextBridge.exposeInMainWorld("canvasAPI", {
   list: () => ipcRenderer.invoke("canvas:list"),
-  create: (name: string, kind?: SessionKind, level?: TargetLevel) => ipcRenderer.invoke("canvas:create", name, kind, level),
+  create: (name: string, kind?: SessionKind, level?: TargetLevel, personality?: PersonalityPick) => ipcRenderer.invoke("canvas:create", name, kind, level, personality),
   load: (canvasId: string) => ipcRenderer.invoke("canvas:load", canvasId),
   save: (canvasId: string, data: ExcalidrawFile) =>
     ipcRenderer.invoke("canvas:save", canvasId, data),

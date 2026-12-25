@@ -23,6 +23,7 @@ import {
 } from "../../features/recorder";
 import type { RecordingSession, RecordingSummary } from "../../features/recorder";
 import { useSettings } from "../../app/providers/SettingsProvider";
+import type { PersonalityPick } from "../../entities/personality";
 import { targetLevelLabels, type TargetLevel } from "../../entities/settings/model/types";
 import { isSpeechSupported } from "../../shared/lib/audio/speech";
 import { UnfinishedRecordingDialog } from "../../widgets/UnfinishedRecordingDialog";
@@ -91,6 +92,7 @@ export function EditorPage({ onGoHome, onOpenSettings, backRef }: EditorPageProp
 
   const canvasNameRef = useRef<string>();
   const levelRef = useRef<TargetLevel>();
+  const personalityRef = useRef<PersonalityPick>();
   const saveScorecard = useScorecards(chatbotStateRef, canvasNameRef);
 
   const recording = useRecordingProcess({
@@ -98,6 +100,7 @@ export function EditorPage({ onGoHome, onOpenSettings, backRef }: EditorPageProp
     smartModel: settings.smartModel,
     targetLevel: settings.targetLevel,
     levelRef,
+    personalityRef,
     geminiApiKey: settings.geminiApiKey,
     audioModel: settings.audioModel,
     enableAudioRecording: settings.enableAudioRecording,
@@ -117,6 +120,9 @@ export function EditorPage({ onGoHome, onOpenSettings, backRef }: EditorPageProp
   canvasNameRef.current = canvas.activeCanvas?.name;
   const level = canvas.activeCanvas?.level;
   levelRef.current = level;
+  personalityRef.current = canvas.activeCanvas?.personality;
+  /** Who Hobbs is in the interview that's running. */
+  const personality = recording.interview?.personality;
   const interviewSettings = useMemo(() => (level ? { ...settings, targetLevel: level } : settings), [settings, level]);
 
   const getTiming = useCallback((): InterviewTiming | undefined => {
@@ -144,6 +150,7 @@ export function EditorPage({ onGoHome, onOpenSettings, backRef }: EditorPageProp
     startedAtMs: recording.startedAtMs,
     getTiming,
     readCanvas,
+    personality,
     paused: recording.isPaused,
     canvasId: canvas.activeCanvasId,
     onRecordCustomEvent: (action, summary) => {
@@ -194,7 +201,7 @@ export function EditorPage({ onGoHome, onOpenSettings, backRef }: EditorPageProp
     enabled: settings.enableChatbot,
     welcome: () => {
       const { interviewQuestion, interviewQuestionFull } = chatbotStateRef.current;
-      return designOpening(settings.interviewerName || "Hobbs", interviewQuestion, interviewQuestionFull);
+      return designOpening(settings.interviewerName || "Hobbs", interviewQuestion, interviewQuestionFull, personality);
     },
   });
 

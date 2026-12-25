@@ -115,7 +115,7 @@ After pulling an update, run `npm run setup` again. Options and troubleshooting 
   an AI partner you guide, and take a change to the requirements. And a leadership round, where Hobbs
   digs into real stories about people and hard calls, and a story bank shows which themes still need one.
 - **A realistic interviewer:** Hobbs talks with you hands-free, follows your drawing or code, throws in a
-  curveball and gives small hints, never the answer.
+  curveball and gives small hints, never the answer. He can be warm, rushed, skeptical or quiet, or surprise you.
 - **Scores you can check:** graded for the level you're interviewing for, with quotes from what you said
   and free articles on what to improve.
 - **Plenty to practice:** 32 system design problems, eight of them about AI agents, 30 coding problems

@@ -1,4 +1,5 @@
 import type { CodeKind, CodingFile, CodingProblem, CodingRecord, DesignChange } from "../../../entities/coding";
+import type { PersonalityPick } from "../../../entities/personality";
 import type { TargetLevel } from "../../../entities/settings/model/types";
 import { saveChatDraft } from "../../../shared/lib/storage/sessionDrafts";
 import { starterCode } from "../model/java";
@@ -26,9 +27,9 @@ export function problemOf(file: CodingFile | undefined): CodingProblem | undefin
 }
 
 /** Creates a session for this problem and makes it the active one. Resolves to the kind of interview it is. */
-export async function createCodingSession(problem: CodingProblem, level?: TargetLevel): Promise<CodeKind> {
+export async function createCodingSession(problem: CodingProblem, level?: TargetLevel, personality?: PersonalityPick): Promise<CodeKind> {
   const kind = problem.change ? "low-level-design" : "coding";
-  const created = await window.canvasAPI.create(problem.title, kind, level);
+  const created = await window.canvasAPI.create(problem.title, kind, level, personality);
   const coding: CodingFile = {
     language: "java",
     code: starterCode(problem),

@@ -2,9 +2,8 @@ import { useEffect, useState } from "react";
 import { ChevronLeft, Shuffle } from "lucide-react";
 import { useSettings } from "../../app/providers/SettingsProvider";
 import { THEMES, THEME_GROUPS, themeOf, type Theme, type ThemeId } from "../../entities/leadership";
-import { normalizeTargetLevel, type TargetLevel } from "../../entities/settings/model/types";
 import { StoryBank, StrongStory, loadStories, readiness, type BankStory, type Readiness } from "../../features/leadership";
-import { LevelDialog } from "../../features/settings";
+import { LevelDialog, type PickSetup } from "../../features/settings";
 import { Button } from "../../shared/components/ui/button";
 import { LOCAL_AI } from "../../shared/lib/ai/localMode";
 import { useBackClosesDialog } from "../../shared/lib/backButton";
@@ -20,7 +19,7 @@ const STATE: Record<Readiness, string> = {
 type ThemesPageProps = {
   onGoHome: () => void;
   /** Starts a round on this theme, or a surprise round. */
-  onStart: (theme: ThemeId | undefined, level: TargetLevel) => Promise<void>;
+  onStart: (theme: ThemeId | undefined, ...setup: Parameters<PickSetup>) => Promise<void>;
 };
 
 /** Where a leadership round is picked: the themes, what a strong story has, and the stories you have so far. */
@@ -97,10 +96,9 @@ export function ThemesPage({ onGoHome, onStart }: ThemesPageProps) {
         <LevelDialog
           kind="leadership"
           title={theme ? themeOf(theme).title : "A surprise round over four themes"}
-          usual={normalizeTargetLevel(settings.targetLevel)}
-          interviewerName={interviewer}
+          settings={settings}
           onCancel={() => setPicked(undefined)}
-          onPick={(level) => onStart(theme, level)}
+          onPick={(...setup) => onStart(theme, ...setup)}
         />
       ) : null}
     </div>

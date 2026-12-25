@@ -2,10 +2,9 @@ import { useState } from "react";
 import { ChevronLeft } from "lucide-react";
 import { useSettings } from "../../app/providers/SettingsProvider";
 import type { CodeKind, CodingProblem, SessionKind } from "../../entities/coding";
-import { normalizeTargetLevel, type TargetLevel } from "../../entities/settings/model/types";
 import { DESIGN_PROBLEMS, PROBLEMS, type BuiltInProblem } from "../../features/coding";
 import { QUESTIONS, type SampleQuestion } from "../../features/questions";
-import { LevelDialog } from "../../features/settings";
+import { LevelDialog, type PickSetup } from "../../features/settings";
 import { Button } from "../../shared/components/ui/button";
 import { Input } from "../../shared/components/ui/input";
 import { useBackClosesDialog } from "../../shared/lib/backButton";
@@ -27,7 +26,7 @@ type ListProps<T> = {
   tag: (item: T) => React.ReactNode;
   placeholder: string;
   onGoHome: () => void;
-  onStart: (item: T, level: TargetLevel) => Promise<void>;
+  onStart: (item: T, ...setup: Parameters<PickSetup>) => Promise<void>;
 };
 
 /** Every problem of one kind, by number, with a search. */
@@ -87,17 +86,16 @@ function ProblemsPage<T extends { number: number; title: string }>({ kind, title
         <LevelDialog
           kind={kind}
           title={picked.title}
-          usual={normalizeTargetLevel(settings.targetLevel)}
-          interviewerName={settings.interviewerName || "Hobbs"}
+          settings={settings}
           onCancel={() => setPicked(undefined)}
-          onPick={(level) => onStart(picked, level)}
+          onPick={(...setup) => onStart(picked, ...setup)}
         />
       ) : null}
     </div>
   );
 }
 
-export function DesignProblemsPage(props: { onGoHome: () => void; onStart: (question: SampleQuestion, level: TargetLevel) => Promise<void> }) {
+export function DesignProblemsPage(props: { onGoHome: () => void; onStart: (question: SampleQuestion, ...setup: Parameters<PickSetup>) => Promise<void> }) {
   return (
     <ProblemsPage
       {...props}
@@ -115,7 +113,7 @@ export function DesignProblemsPage(props: { onGoHome: () => void; onStart: (ques
 type CodeProblemsProps = {
   kind: CodeKind;
   onGoHome: () => void;
-  onStart: (problem: CodingProblem, level: TargetLevel) => Promise<void>;
+  onStart: (problem: CodingProblem, ...setup: Parameters<PickSetup>) => Promise<void>;
 };
 
 /** Coding, and low-level design. */

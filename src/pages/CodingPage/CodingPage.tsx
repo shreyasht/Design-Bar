@@ -35,6 +35,7 @@ import { ConfirmDialog } from "../../shared/components/ConfirmDialog";
 import { NameDialog } from "../../shared/components/NameDialog";
 import { Button } from "../../shared/components/ui/button";
 import { LOCAL_AI } from "../../shared/lib/ai/localMode";
+import type { PersonalityPick } from "../../entities/personality";
 import type { TargetLevel } from "../../entities/settings/model/types";
 import { isSpeechSupported } from "../../shared/lib/audio/speech";
 import type { BackHandler } from "../../shared/lib/backButton";
@@ -107,11 +108,13 @@ export function CodingPage({ kind, onGoHome, onOpenSettings, backRef }: CodingPa
 
   const sessionNameRef = useRef<string>();
   const levelRef = useRef<TargetLevel>();
+  const personalityRef = useRef<PersonalityPick>();
   const recording = useRecordingProcess({
     openRouterApiKey: settings.openRouterApiKey,
     smartModel: settings.smartModel,
     targetLevel: settings.targetLevel,
     levelRef,
+    personalityRef,
     geminiApiKey: settings.geminiApiKey,
     audioModel: settings.audioModel,
     enableAudioRecording: settings.enableAudioRecording,
@@ -129,6 +132,9 @@ export function CodingPage({ kind, onGoHome, onOpenSettings, backRef }: CodingPa
   sessionNameRef.current = session.activeCanvas?.name;
   const level = session.activeCanvas?.level;
   levelRef.current = level;
+  personalityRef.current = session.activeCanvas?.personality;
+  /** Who Hobbs is in the interview that's running. */
+  const personality = recording.interview?.personality;
   const interviewSettings = useMemo(() => (level ? { ...settings, targetLevel: level } : settings), [settings, level]);
   const file = session.initialData?.coding;
   /** The change to the requirements has been given. */
@@ -309,6 +315,7 @@ export function CodingPage({ kind, onGoHome, onOpenSettings, backRef }: CodingPa
     partner: partnerOn,
     // Waiting for the AI partner counts as being busy, too.
     lastTypedAt: () => (partner.isBusy() ? Date.now() : lastTypedRef.current),
+    personality,
     paused: recording.isPaused,
     canvasId: sessionId,
     onRecordCustomEvent: (action, summary) => {
@@ -360,7 +367,7 @@ export function CodingPage({ kind, onGoHome, onOpenSettings, backRef }: CodingPa
     recording,
     chatbot,
     enabled: settings.enableChatbot,
-    welcome: () => (lowLevel ? lowLevelOpening : openingLine)(interviewerName, baseProblem?.title ?? ""),
+    welcome: () => (lowLevel ? lowLevelOpening : openingLine)(interviewerName, baseProblem?.title ?? "", personality),
   });
 
   // ---- session ----

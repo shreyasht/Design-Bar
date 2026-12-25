@@ -9,7 +9,7 @@ type InterviewerOptions = {
   recording: ReturnType<typeof useRecordingProcess>;
   chatbot: ReturnType<typeof useChatbotProcess>;
   enabled: boolean;
-  /** His welcome and the problem. */
+  /** His welcome and the problem. Asked for once the interview is running, when it's settled who he is. */
   welcome: () => string;
 };
 
@@ -19,13 +19,13 @@ type InterviewerOptions = {
  */
 export function useInterviewer({ recording, chatbot, enabled, welcome }: InterviewerOptions) {
   const { isRecording } = recording;
-  const firstLineRef = useRef<() => string>();
+  const beginRef = useRef<"start" | "resume">();
 
   // Once the recording is running, so his words are on it.
   useEffect(() => {
     if (!isRecording) return undefined;
-    if (enabled && firstLineRef.current) chatbot.openInterview(firstLineRef.current());
-    firstLineRef.current = undefined;
+    if (enabled && beginRef.current) chatbot.openInterview(beginRef.current === "resume" ? WELCOME_BACK : welcome());
+    beginRef.current = undefined;
     return chatbot.endInterview;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isRecording]);
@@ -35,11 +35,11 @@ export function useInterviewer({ recording, chatbot, enabled, welcome }: Intervi
     start: () => {
       // An earlier interview on this problem is saved with its recording.
       chatbot.clearMessages();
-      firstLineRef.current = welcome;
+      beginRef.current = "start";
       unlockSpeech();
     },
     resume: () => {
-      firstLineRef.current = () => WELCOME_BACK;
+      beginRef.current = "resume";
       unlockSpeech();
     },
   };

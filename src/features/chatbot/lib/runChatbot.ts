@@ -2,11 +2,13 @@ import { chatCompletion } from "../../../shared/lib/ai/chatCompletion";
 import type { ChatbotMessage } from "../../../entities/chatbot";
 import type { CodeKind } from "../../../entities/coding";
 import type { LeadershipQuestion } from "../../../entities/leadership";
+import type { Personality } from "../../../entities/personality";
 import { targetLevelLabels, type TargetLevel } from "../../../entities/settings/model/types";
 import { isAgentQuestion } from "../../../shared/lib/agentQuestion";
 import { buildCodingSystemPrompt, codingNow } from "../api/buildCodingPrompt";
 import { buildLeadershipSystemPrompt, leadershipNow } from "../api/buildLeadershipPrompt";
 import { buildLowLevelSystemPrompt, lowLevelNow } from "../api/buildLowLevelPrompt";
+import { mannerSection } from "../api/personalities";
 import {
   buildChatbotMessages,
   buildChatbotSystemPrompt,
@@ -31,6 +33,7 @@ export async function askChatbot(
   canvas?: string,
   round?: Round,
   signal?: AbortSignal,
+  personality?: Personality,
 ): Promise<string> {
   const lowLevel = round?.kind === "low-level-design";
   const systemPrompt =
@@ -40,7 +43,7 @@ export async function askChatbot(
         ? (lowLevel ? buildLowLevelSystemPrompt : buildCodingSystemPrompt)(interviewQuestion, targetLevelLabels[level], interviewerName, level, round.partner)
         : buildChatbotSystemPrompt(interviewQuestion, level, interviewerName);
   const now = round?.kind === "leadership" ? leadershipNow(round.questions, timing) : (lowLevel ? lowLevelNow : round ? codingNow : designNow)(timing, canvas);
-  const messages = buildChatbotMessages(systemPrompt, history, question, now);
+  const messages = buildChatbotMessages(systemPrompt + mannerSection(personality), history, question, now);
   return chatCompletion(apiKey, model, messages, {
     temperature: 0.6,
     maxTokens: 250,

@@ -1,7 +1,9 @@
 import type { ChatMessage } from "../../../shared/lib/ai/chatCompletion";
 import type { ChatbotMessage } from "../../../entities/chatbot";
+import type { Personality } from "../../../entities/personality";
 import { targetLevelLabels, type TargetLevel } from "../../../entities/settings/model/types";
 import { isAgentQuestion } from "../../../shared/lib/agentQuestion";
+import { mannerOf } from "./personalities";
 
 export type InterviewTiming = {
   elapsedMs: number;
@@ -128,8 +130,8 @@ Examples:
 }
 
 /** What Hobbs opens with: a welcome and the problem, so you can start talking right away. */
-export function designOpening(interviewerName: string, title: string, question: string): string {
-  const welcome = `Hi, I'm ${interviewerName}. Welcome to your interview.`;
+export function designOpening(interviewerName: string, title: string, question: string, personality?: Personality): string {
+  const welcome = mannerOf(personality).greeting(interviewerName);
   if (!title && !question) return `${welcome} There's no problem on the board yet, so tell me what you'd like to design today.`;
   // The first sentence says what to design. A pasted page of requirements isn't read out.
   const [first] = question.trim().match(/^[^\n]*?[.?!](?=\s|$)|^[^\n]+/) ?? [""];

@@ -78,6 +78,7 @@ export async function runJudge(
       ...(session.interview && {
         timeExtensions: session.interview.extensions,
         plannedMinutes: session.interview.baseMinutes,
+        personality: session.interview.personality,
       }),
     };
 

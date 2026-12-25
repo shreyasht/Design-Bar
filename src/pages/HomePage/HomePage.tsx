@@ -1,14 +1,14 @@
 import { useEffect, useState } from "react";
 import { ClipboardPaste, List, Plus, Settings, Shuffle } from "lucide-react";
 import { Button } from "../../shared/components/ui/button";
-import { LevelDialog } from "../../features/settings";
+import { LevelDialog, type PickSetup } from "../../features/settings";
 import { useSettings } from "../../app/providers/SettingsProvider";
 import type { CodingProblem, SessionKind } from "../../entities/coding";
 import { loadInterviews } from "../../processes/interview";
 import { LOCAL_AI } from "../../shared/lib/ai/localMode";
 import { useBackClosesDialog } from "../../shared/lib/backButton";
 import { restoreFromBackup, restoredText } from "../../shared/lib/storage/restoreBackup";
-import { isManagerLevel, normalizeTargetLevel, type TargetLevel } from "../../entities/settings/model/types";
+import { isManagerLevel } from "../../entities/settings/model/types";
 import { QUESTIONS } from "../../features/questions";
 import { THEMES } from "../../entities/leadership";
 import { PROBLEMS, PasteQuestionDialog, setUpPasted } from "../../features/coding";
@@ -22,13 +22,13 @@ type Props = {
   onOpenInterviews: () => void;
   onOpenSettings: () => void;
   /** Start a system design interview without a question yet. */
-  onNewSession: (level: TargetLevel) => Promise<void>;
+  onNewSession: PickSetup;
   /** Open the list of problems of this kind. */
   onBrowseProblems: (kind: SessionKind) => void;
   /** Start a coding or low-level design interview on this problem. */
-  onStartCoding: (problem: CodingProblem, level: TargetLevel) => Promise<void>;
+  onStartCoding: (problem: CodingProblem, ...setup: Parameters<PickSetup>) => Promise<void>;
   /** Start a leadership round over several themes. */
-  onSurpriseRound: (level: TargetLevel) => Promise<void>;
+  onSurpriseRound: PickSetup;
 };
 
 /** Start page: pick a kind of interview and a problem. Nothing else, so nothing pulls you away from it. */
@@ -36,8 +36,8 @@ export function HomePage({ onOpenScores, onOpenInterviews, onOpenSettings, onNew
   const { settings } = useSettings();
   const [kind, chooseKind] = useInterviewKind();
   const [pasting, setPasting] = useState(false);
-  /** Picked, and waiting for its level. */
-  const [starting, setStarting] = useState<{ title: string; start: (level: TargetLevel) => Promise<void> }>();
+  /** Picked, and waiting for its level and interviewer. */
+  const [starting, setStarting] = useState<{ title: string; start: PickSetup }>();
   const [restoreNote, setRestoreNote] = useState<string>();
   useBackClosesDialog(pasting || Boolean(starting));
 
@@ -57,17 +57,17 @@ export function HomePage({ onOpenScores, onOpenInterviews, onOpenSettings, onNew
   }, []);
 
   function startCoding(problem: CodingProblem) {
-    setStarting({ title: problem.title, start: (level) => onStartCoding(problem, level) });
+    setStarting({ title: problem.title, start: (...setup) => onStartCoding(problem, ...setup) });
   }
 
   /** A problem you haven't done yet, or any once you've done them all. Managers don't get the hard ones. */
   function surpriseMe() {
-    const start = async (level: TargetLevel) => {
+    const start: PickSetup = async (level, personality) => {
       const done = new Set((await loadInterviews()).coding.rows.map((r) => r.title));
       const fair = PROBLEMS.filter((p) => !isManagerLevel(level) || p.difficulty !== "Hard");
       const left = fair.filter((p) => !done.has(p.title));
       const from = left.length ? left : fair;
-      return onStartCoding(from[Math.floor(Math.random() * from.length)], level);
+      return onStartCoding(from[Math.floor(Math.random() * from.length)], level, personality);
     };
     setStarting({ title: "A surprise problem", start });
   }
@@ -193,8 +193,7 @@ export function HomePage({ onOpenScores, onOpenInterviews, onOpenSettings, onNew
         <LevelDialog
           kind={kind}
           title={starting.title}
-          usual={normalizeTargetLevel(settings.targetLevel)}
-          interviewerName={settings.interviewerName || "Hobbs"}
+          settings={settings}
           onCancel={() => setStarting(undefined)}
           onPick={starting.start}
         />

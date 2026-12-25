@@ -2,6 +2,7 @@ import type { ChatbotMessage, ExcalidrawElementData, TranscriptionSegment } from
 
 import type { CodeRun, CodingRecord } from "../../coding";
 import type { LeadershipQuestion, ToldStory } from "../../leadership";
+import type { Personality } from "../../personality";
 import type { TargetLevel } from "../../settings/model/types";
 
 export type { ChatbotMessage, TranscriptionSegment };
@@ -60,6 +61,8 @@ export type JudgeReport = {
   /** Interview clock: planned minutes and 45-minute extensions used. */
   plannedMinutes?: number;
   timeExtensions?: number;
+  /** Who interviewed you. The judge never hears it. */
+  personality?: Personality;
   /** The overall score from each judging run; `overallScore` is the middle one. */
   runScores?: number[];
   /** Claims left out because their quote wasn't in the recording. */
@@ -127,6 +130,8 @@ export type InterviewMeta = {
   baseMinutes: number;
   /** The level picked when the interview was started, which the judge goes by. */
   level?: TargetLevel;
+  /** Who interviewed you. Interviews from before there was a choice have none. */
+  personality?: Personality;
   /** How many 45-minute extensions were used (at most 2). */
   extensions: number;
   /** Pacing nudges already given, so each is said once. */

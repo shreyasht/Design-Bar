@@ -8,6 +8,7 @@
 import { defaultSettings, type Settings, type TargetLevel } from "../../../entities/settings/model/types";
 import type { CanvasIndex, CanvasMeta, ExcalidrawFile } from "../../../entities/canvas";
 import type { SessionKind } from "../../../entities/coding";
+import type { PersonalityPick } from "../../../entities/personality";
 import type {
   JudgeReport,
   RecordingSession,
@@ -136,12 +137,12 @@ function newId(): string {
 const canvasAPI: Window["canvasAPI"] = {
   list: () => readIndex(),
 
-  async create(name: string, kind?: SessionKind, level?: TargetLevel) {
+  async create(name: string, kind?: SessionKind, level?: TargetLevel, personality?: PersonalityPick) {
     const trimmed = name.trim();
     if (!trimmed) throw new Error("Canvas name is required.");
     const index = await readIndex();
     const now = new Date().toISOString();
-    const canvas: CanvasMeta = { id: newId(), name: trimmed, createdAt: now, updatedAt: now, ...(kind && kind !== "system-design" && { kind }), ...(level && { level }) };
+    const canvas: CanvasMeta = { id: newId(), name: trimmed, createdAt: now, updatedAt: now, ...(kind && kind !== "system-design" && { kind }), ...(level && { level }), ...(personality && { personality }) };
     await put(canvasKey(canvas.id), blankExcalidrawFile());
     backupJson(backupPaths.canvas(canvas.id), blankExcalidrawFile());
     index.canvases.push(canvas);

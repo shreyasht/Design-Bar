@@ -103,7 +103,7 @@ describe("firstCut", () => {
 
 describe("lines", () => {
   it("gives a short take-your-time line and a gentle check-in question", () => {
-    expect(takeYourTimeLine(0)).toMatch(/take your time/i);
-    expect(checkInLine(0.99)).toMatch(/\?$/);
+    expect(takeYourTimeLine(undefined, 0)).toMatch(/take your time/i);
+    expect(checkInLine(undefined, 0.99)).toMatch(/\?$/);
   });
 });

@@ -68,6 +68,7 @@ export function scoringRules({ levelLabel, areas, strongAnswer, readingList, rec
 - Something that happened: {"note": what it shows and how it affects this score, "line": the line number, "quote": the words copied exactly from that line, 4 to 25 words}. Prefer the candidate's own words or ${record}. Quote the interviewer only to show a hint, a nudge or pushback.
 - Something that never happened: {"note": what's absent and why it matters at this level, "missing": 2 to 5 words or short terms that would certainly appear if they had covered it}. Use this only if none of those terms was said or ${madeBy} by the candidate. If they touched on it, quote where they did instead.
 Every quote and every "missing" list, here and in the feedback below, is checked against the recording by a program. Claims that don't check out are thrown away, and a score with no claim left doesn't count. Never join, tidy or invent quotes.
+Interviewers have different manners. Some are friendly, others are curt, doubtful or short of time. Score only what the candidate did: a friendly, doubtful or flat reply says nothing about whether an answer was good, and an answer the interviewer cut short isn't rambling for that reason alone.
 
 ${
   strongAnswer.length

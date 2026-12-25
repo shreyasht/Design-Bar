@@ -2,8 +2,10 @@
 // front class and builds them. Same person as in buildCodingPrompt.ts; what he looks for
 // and what counts as giving it away are different.
 
+import type { Personality } from "../../../entities/personality";
 import type { TargetLevel } from "../../../entities/settings/model/types";
 import { CUT_SHORT, rightNow, type InterviewTiming } from "./buildChatbotPrompt";
+import { mannerOf } from "./personalities";
 
 function paceHint(timing: InterviewTiming | undefined): string {
   if (!timing) return "The interview clock isn't running (no recording), so judge from the conversation how far along you are.";
@@ -117,6 +119,6 @@ export function lowLevelNow(timing?: InterviewTiming, code?: string): string {
 }
 
 /** What Hobbs opens with, so it starts like a real interview. */
-export function lowLevelOpening(interviewerName: string, title: string): string {
-  return `Hi, I'm ${interviewerName}. Welcome to your interview. Today you'll design and build a small system, the ${title}. Take a moment to read the brief, then ask me anything you want to settle before you start.`;
+export function lowLevelOpening(interviewerName: string, title: string, personality?: Personality): string {
+  return `${mannerOf(personality).greeting(interviewerName)} Today you'll design and build a small system, the ${title}. Take a moment to read the brief, then ask me anything you want to settle before you start.`;
 }

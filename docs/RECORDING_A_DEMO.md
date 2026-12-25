@@ -1,7 +1,7 @@
 # Recording a demo GIF
 
 A 15 to 30 second clip at the top of the README shows people what Solve Out Loud does before they install
-anything. Good moments to show: picking a problem and a level, talking while drawing, the Hobbs pill
+anything. Good moments to show: picking a problem, a level and an interviewer, talking while drawing, the Hobbs pill
 switching from listening to speaking, and the score at the end.
 
 ## On macOS

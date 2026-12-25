@@ -4,6 +4,7 @@
 import { LOCAL_AI } from "../../../shared/lib/ai/localMode";
 import { isLowLevelDesign, runSummary } from "../../../entities/coding";
 import { themeOf } from "../../../entities/leadership";
+import { personalityLabels } from "../../../entities/personality";
 import type { JudgeObservation, JudgeReport, RecordingSession } from "../../../entities/recording";
 import { EXTENSION_MINUTES } from "../../../entities/recording/model/types";
 import { formatDuration } from "../../../shared/utils/utils";
@@ -69,6 +70,7 @@ export function buildScorecard(
   lines.push(`- **Date:** ${new Date(session.startedAt).toLocaleString()}`);
   lines.push(`- **Status:** ${status.reason}`);
   lines.push(`- **Target level:** ${report.targetLevel ?? "not set"}`);
+  if (report.personality) lines.push(`- **Interviewer:** ${personalityLabels[report.personality]}`);
   lines.push(
     `- **${status.completed ? "Overall score" : "Score so far"}:** ${report.overallScore}/5 (3 = meets the bar for the target level)`,
   );

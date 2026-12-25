@@ -9,7 +9,7 @@ import { rubricFor } from "../model/rubric";
 import { clock, clockText, interviewText, rubricText, scoringRules, strongAnswerText } from "./judgeText";
 
 /** The final code as written, with a number on every line that says something. */
-function finalCodeText(session: RecordingSession): string {
+export function finalCodeText(session: RecordingSession): string {
   let n = 0;
   return (session.coding?.code ?? "")
     .split("\n")

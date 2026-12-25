@@ -21,7 +21,7 @@ export type Recording = {
 
 export function promptHash(sample: Sample): string {
   const prompts = [
-    ...buildStrongAnswerPrompt(sample.session.question ?? "", sample.level, Boolean(sample.session.coding)),
+    ...buildStrongAnswerPrompt(sample.session.question ?? "", sample.level, sample.session.coding),
     ...buildJudgePrompt(sample.session, readInterview(sample.session), ["(a point)"], sample.level),
   ];
   return createHash("sha256").update(JSON.stringify(prompts)).digest("hex").slice(0, 16);

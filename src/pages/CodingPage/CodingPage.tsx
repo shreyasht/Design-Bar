@@ -1,14 +1,16 @@
-import { FlaskConical, Home, PanelLeftClose, PanelLeftOpen, Play, RotateCcw, Settings, Square } from "lucide-react";
+import { FlaskConical, Home, PanelLeftClose, PanelLeftOpen, Play, RotateCcw, Settings, Square, Terminal } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { useSettings } from "../../app/providers/SettingsProvider";
 import type { ChatbotState } from "../../entities/chatbot";
-import { allPassed, runForInterviewer, runSummary, type CodeRun, type CodingTest } from "../../entities/coding";
+import { allPassed, runForInterviewer, runSummary, type CodeRun, type CodingTest, type SessionKind } from "../../entities/coding";
 import { EXTENSION_MINUTES, MAX_EXTENSIONS, interviewLimitMs } from "../../entities/recording/model/types";
-import { askForCodeNudge, generateFollowUp, openingLine, type InterviewTiming } from "../../features/chatbot";
+import { askForCodeNudge, askForDesignNudge, generateFollowUp, lowLevelOpening, openingLine, type InterviewTiming } from "../../features/chatbot";
 import {
   CodeEditor,
   ProblemPanel,
   ResultsPanel,
+  changeIsDue,
+  changeText,
   fetchRunInfo,
   followUpIsDue,
   problemOf,
@@ -16,6 +18,7 @@ import {
   runTests,
   starterCode,
   toRecord,
+  withChange,
   type RunInfo,
 } from "../../features/coding";
 import { JudgeReportDialog } from "../../features/judge";
@@ -24,7 +27,7 @@ import type { RecordingSession, RecordingSummary } from "../../features/recorder
 import { SettingsDialog } from "../../features/settings";
 import { useCanvasProcess } from "../../processes/canvas";
 import { useCanvasNudge, useChatbotProcess } from "../../processes/chatbot";
-import { CODING_PACING, useErrorToasts, useInterviewClock, useLeaveInterview, useScorecards } from "../../processes/interview";
+import { CODING_PACING, LOW_LEVEL_PACING, useErrorToasts, useInterviewClock, useLeaveInterview, useScorecards } from "../../processes/interview";
 import { useRecordingProcess } from "../../processes/recording";
 import { ConfirmDialog } from "../../shared/components/ConfirmDialog";
 import { NameDialog } from "../../shared/components/NameDialog";
@@ -40,14 +43,39 @@ import { VoiceStateIndicator } from "../../widgets/VoiceStateIndicator";
 
 const SIDEBAR_KEY = "solve-out-loud.coding.sidebarOpen";
 
+/** What's worded differently in the two interviews where you write code. */
+const WORDS = {
+  coding: {
+    list: "Coding interviews",
+    create: "New coding interview",
+    past: "Your coding interviews and recordings",
+    fallback: "Coding interview",
+    chatHint: "Say how you understand the question, or ask about anything that's unclear, like in a real interview.",
+  },
+  "low-level-design": {
+    list: "Low-level design interviews",
+    create: "New low-level design interview",
+    past: "Your low-level design interviews and recordings",
+    fallback: "Low-level design interview",
+    chatHint: "Ask what's in scope, then say which classes you'd have and what each is in charge of.",
+  },
+};
+
 type CodingPageProps = {
+  kind: Exclude<SessionKind, "system-design">;
   /** Back to the home dashboard. */
   onGoHome: () => void;
   /** What the browser's Back button does here. */
   backRef: MutableRefObject<BackHandler | undefined>;
 };
 
-export function CodingPage({ onGoHome, backRef }: CodingPageProps) {
+/**
+ * The page for interviews where you write code: coding, and low-level design, where you design the
+ * classes yourself and get one change to the requirements partway through.
+ */
+export function CodingPage({ kind, onGoHome, backRef }: CodingPageProps) {
+  const lowLevel = kind === "low-level-design";
+  const words = WORDS[kind];
   const { settings, updateSettings } = useSettings();
   useErrorToasts();
   const chatbotStateRef = useRef<ChatbotState>({
@@ -89,11 +117,14 @@ export function CodingPage({ onGoHome, backRef }: CodingPageProps) {
   });
 
   // A session is saved like a canvas, with code in place of the drawing.
-  const session = useCanvasProcess({ kind: "coding", isRecording: recording.isRecording, stopRecording: recording.stopRecording });
+  const session = useCanvasProcess({ kind, isRecording: recording.isRecording, stopRecording: recording.stopRecording });
   const sessionId = session.activeCanvasId;
   sessionNameRef.current = session.activeCanvas?.name;
   const file = session.initialData?.coding;
-  const problem = useMemo(() => problemOf(file), [file]);
+  /** The change to the requirements has been given. */
+  const [changed, setChanged] = useState(false);
+  const baseProblem = useMemo(() => problemOf(file), [file]);
+  const problem = useMemo(() => (changed && lowLevel ? withChange(baseProblem) : baseProblem), [baseProblem, changed, lowLevel]);
   const [resets, setResets] = useState(0);
 
   // ---- running the code ----
@@ -124,10 +155,21 @@ export function CodingPage({ onGoHome, backRef }: CodingPageProps) {
     solvedAtRef.current = undefined;
   }, [sessionId]);
 
+  useEffect(() => setChanged(Boolean(file?.changed)), [file]);
+
+  function showChange(given: boolean) {
+    setChanged(given);
+    session.handleCodingChange({ changed: given });
+    // Results of the tests that no longer count.
+    setRun(undefined);
+    setRunError(undefined);
+  }
+
   const currentCode = useCallback(() => session.sceneRef.current.coding?.code ?? "", [session.sceneRef]);
   const isUntouched = () => !problem || currentCode().trim() === starterCode(problem).trim();
 
-  async function handleRun() {
+  /** Runs the tests, or in a design your own main method. */
+  async function handleRun(ownMain = false) {
     if (!problem || !canRun || running) return;
     setRunError(undefined);
     let own: CodingTest | undefined;
@@ -141,7 +183,11 @@ export function CodingPage({ onGoHome, backRef }: CodingPageProps) {
     setRunning(stop);
     const code = currentCode();
     try {
-      const result = await runTests(problem, language, code, { own, signal: stop.signal });
+      const result = await runTests(ownMain ? { ...problem, call: undefined } : problem, language, code, {
+        own,
+        signal: stop.signal,
+        of: ownMain ? "main" : changed && lowLevel ? "change" : undefined,
+      });
       setRun(result);
       lastRunRef.current = { run: result, code };
       if (recording.isRecording) {
@@ -167,6 +213,9 @@ export function CodingPage({ onGoHome, backRef }: CodingPageProps) {
     };
   }, [recording]);
 
+  /** The change to the requirements as text, once it's been given. */
+  const givenChange = () => (changed && problem?.change ? changeText(problem.change, problem) : undefined);
+
   /** The editor and the last run as text, for Hobbs. */
   const readEditor = () => {
     const code = currentCode();
@@ -176,6 +225,8 @@ export function CodingPage({ onGoHome, backRef }: CodingPageProps) {
       : last
         ? `Their last run${last.code === code ? "" : " (the code has changed since)"}: ${runForInterviewer(last.run)}`
         : "They haven't run it yet.";
+    const change = givenChange();
+    if (change) return `${code}\n\n${ran}\n\nYou gave them this change to the requirements. It's on their screen, and the tests now check it:\n${change}`;
     return `${isUntouched() ? "(only the starter code so far)\n" : ""}${code}\n\n${ran}`;
   };
 
@@ -185,7 +236,7 @@ export function CodingPage({ onGoHome, backRef }: CodingPageProps) {
     startedAtMs: recording.startedAtMs,
     getTiming,
     readCanvas: readEditor,
-    kind: "coding",
+    kind,
     lastTypedAt: () => lastTypedRef.current,
     canvasId: sessionId,
     onRecordCustomEvent: (action, summary) => {
@@ -198,8 +249,12 @@ export function CodingPage({ onGoHome, backRef }: CodingPageProps) {
     sessionKey: recording.startedAtMs,
     running: settings.enableChatbot && recording.isRecording && !recording.isPaused,
     getClock: getTiming,
-    readCanvas: () => (isUntouched() ? "" : currentCode()),
-    ask: askForCodeNudge,
+    readCanvas: () => {
+      if (isUntouched()) return "";
+      const change = givenChange();
+      return change ? `(The brief has changed since: ${change})\n\n${currentCode()}` : currentCode();
+    },
+    ask: lowLevel ? askForDesignNudge : askForCodeNudge,
     chatbotStateRef,
     canSpeakUp: chatbot.canSpeakUp,
     say: chatbot.nudge,
@@ -209,16 +264,20 @@ export function CodingPage({ onGoHome, backRef }: CodingPageProps) {
     recording,
     chatbot,
     chatbotStateRef,
-    pacing: CODING_PACING,
+    pacing: lowLevel ? LOW_LEVEL_PACING : CODING_PACING,
     curveball: {
       enabled: settings.enableCurveballs,
-      isDue: ({ elapsedMs, leftMs, meta }) =>
-        followUpIsDue({ elapsedMs, leftMs, baseMs: meta.baseMinutes * 60_000, solvedAtMs: solvedAtRef.current, canRun }) &&
-        !isUntouched() &&
-        chatbot.canSpeakUp(),
-      write: async () =>
-        problem?.followUp ??
-        generateFollowUp(settings.openRouterApiKey, settings.fastModel, chatbotStateRef.current.interviewQuestionFull, currentCode()),
+      isDue: ({ elapsedMs, leftMs, meta }) => {
+        const clock = { elapsedMs, leftMs, baseMs: meta.baseMinutes * 60_000, solvedAtMs: solvedAtRef.current };
+        return (lowLevel ? changeIsDue(clock) : followUpIsDue({ ...clock, canRun })) && !isUntouched() && chatbot.canSpeakUp();
+      },
+      write: async () => {
+        if (lowLevel) showChange(true);
+        return (
+          problem?.followUp ??
+          generateFollowUp(settings.openRouterApiKey, settings.fastModel, chatbotStateRef.current.interviewQuestionFull, currentCode())
+        );
+      },
     },
   });
 
@@ -228,7 +287,7 @@ export function CodingPage({ onGoHome, backRef }: CodingPageProps) {
     if (!recording.isRecording || !openingDueRef.current) return;
     openingDueRef.current = false;
     if (settings.enableChatbot && problem) {
-      chatbot.addInterviewerMessage(openingLine(settings.interviewerName || "Hobbs", problem.title), "interviewer_response");
+      chatbot.addInterviewerMessage((lowLevel ? lowLevelOpening : openingLine)(settings.interviewerName || "Hobbs", problem.title), "interviewer_response");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [recording.isRecording]);
@@ -269,10 +328,16 @@ export function CodingPage({ onGoHome, backRef }: CodingPageProps) {
 
   function handleStart() {
     const coding = session.sceneRef.current.coding;
-    if (!session.activeCanvas || !coding || !problem) return;
+    if (!session.activeCanvas || !coding || !baseProblem) return;
+    if (changed && lowLevel) {
+      if (!window.confirm("Start again from the first requirements? Your code here is put back to the starter code. Interviews you've finished keep theirs.")) return;
+      showChange(false);
+      handleCodeChange(starterCode(baseProblem));
+      setResets((n) => n + 1);
+    }
     solvedAtRef.current = undefined;
     openingDueRef.current = true;
-    void recording.startRecording(session.activeCanvas.id, session.activeCanvas.name, session.sceneRef.current, toRecord(problem, coding, canRun));
+    void recording.startRecording(session.activeCanvas.id, session.activeCanvas.name, session.sceneRef.current, toRecord(baseProblem, session.sceneRef.current.coding ?? coding, canRun));
   }
 
   function handleExtendTime() {
@@ -284,7 +349,7 @@ export function CodingPage({ onGoHome, backRef }: CodingPageProps) {
 
   function handleCodeChange(code: string) {
     lastTypedRef.current = Date.now();
-    session.handleCodeChange(code);
+    session.handleCodingChange({ code });
     recording.recordCode(code);
   }
 
@@ -314,7 +379,7 @@ export function CodingPage({ onGoHome, backRef }: CodingPageProps) {
             size="icon"
             onClick={() => setSidebarOpen((open) => !open)}
             aria-label={sidebarOpen ? "Collapse sidebar" : "Expand sidebar"}
-            title="Your coding interviews and recordings"
+            title={words.past}
           >
             {sidebarOpen ? <PanelLeftClose aria-hidden="true" size={16} /> : <PanelLeftOpen aria-hidden="true" size={16} />}
           </Button>
@@ -336,7 +401,7 @@ export function CodingPage({ onGoHome, backRef }: CodingPageProps) {
             <div className="title-line">
               <h1>{settings.appName || "Solve Out Loud"}</h1>
             </div>
-            <p>{session.activeCanvas?.name ?? "Coding interview"}</p>
+            <p>{session.activeCanvas?.name ?? words.fallback}</p>
           </div>
         </div>
         <Toolbar
@@ -363,8 +428,8 @@ export function CodingPage({ onGoHome, backRef }: CodingPageProps) {
 
       <main className={`workspace ${sidebarOpen ? "" : "sidebar-collapsed"}`}>
         <Sidebar
-          title="Coding interviews"
-          newLabel="New coding interview"
+          title={words.list}
+          newLabel={words.create}
           canvases={session.canvases}
           activeCanvasId={sessionId}
           isRecording={recording.isRecording}
@@ -383,7 +448,7 @@ export function CodingPage({ onGoHome, backRef }: CodingPageProps) {
           ) : null}
           {file && problem && sessionId ? (
             <>
-              <ProblemPanel problem={problem} />
+              <ProblemPanel problem={problem} changed={changed && lowLevel} />
               <div className="coding-work">
                 <div className="coding-bar">
                   <span className="coding-language">Java</span>
@@ -419,6 +484,11 @@ export function CodingPage({ onGoHome, backRef }: CodingPageProps) {
                       }
                     >
                       <FlaskConical aria-hidden="true" size={13} /> {ownInput ? "Remove my input" : "Try my own input"}
+                    </Button>
+                  ) : null}
+                  {canRun && lowLevel && !running ? (
+                    <Button type="button" variant="ghost" size="sm" onClick={() => void handleRun(true)} title="Runs your own main method and shows what it prints">
+                      <Terminal aria-hidden="true" size={13} /> Run my main
                     </Button>
                   ) : null}
                   {settings.enableCodeRunning ? (
@@ -517,7 +587,7 @@ export function CodingPage({ onGoHome, backRef }: CodingPageProps) {
               conversationOn={Boolean(chatbot.chatbotState.conversationOn)}
               onToggleConversation={chatbot.toggleConversation}
               interviewerName={interviewer}
-              emptyHint="Say how you understand the question, or ask about anything that's unclear, like in a real interview."
+              emptyHint={words.chatHint}
             />
           )}
         </section>

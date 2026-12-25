@@ -2,9 +2,10 @@
 
 The short version is in the [README](../README.md). This is the full list.
 
-There are two kinds of interview: **system design**, on an [Excalidraw](https://excalidraw.com) canvas, and
+There are three kinds of interview: **system design**, on an [Excalidraw](https://excalidraw.com) canvas,
 **coding**, where you solve a problem in Java in a real editor and run it against tests while Hobbs, the
-interviewer, follows along. When you stop, a judge scores the session against the level you're interviewing
+interviewer, follows along, and **low-level design**, where you decide which classes a small system needs
+and build them. When you stop, a judge scores the session against the level you're interviewing
 for (Senior, Staff, Principal, Engineering Manager or Senior EM), gives a hire verdict, and tells you what
 went well, what went wrong and how to improve.
 
@@ -28,11 +29,18 @@ The AI is **[Claude Code](https://code.claude.com)**, signed in with your own Cl
   and your test runs, asks about what you're doing, and never points at a bug or names the trick.
   Running tests can be switched off, for companies that don't allow it. Your code is judged with
   [its own rubric](../src/features/judge/model/codingRubric.ts), from the finished code, how it came about,
-  every test run and what you said. Scores for the two kinds are kept apart.
+  every test run and what you said. Scores for each kind of interview are kept apart.
+- **Low-level design interviews.** You get a brief and one front class, and decide on every class behind it.
+  You build it in Java and run it against tests, or with a main method of your own. Partway through, Hobbs
+  gives you a change to the requirements, with new tests, and you build that too. He never suggests a class
+  or a pattern. Since tests can't tell a good design from a bad one,
+  [the rubric](../src/features/judge/model/lowLevelRubric.ts) looks at what each class is in charge of, who
+  may change what, and how many places the change touched. There's one problem so far, Parking Lot.
 - **An interview clock.** 45 minutes by default, with pacing nudges near the end and up to two
   45-minute extensions (which the judge notices).
 - **A curveball.** Halfway through, Hobbs changes something that matters: 10x traffic, a region outage,
-  a new compliance rule, a cost cut. In a coding interview it's a follow-up, once your solution works.
+  a new compliance rule, a cost cut. In a coding interview it's a follow-up, once your solution works,
+  and in low-level design a change you build.
 - **Judging you can check.** The judge reads everything you said and drew, and scores 12 or more areas
   against a [written rubric](../src/features/judge/model/rubric.ts) for your target level, where 3 means
   "meets the bar". Every score comes with quotes and the time you said them, and the app checks that each
@@ -42,7 +50,8 @@ The AI is **[Claude Code](https://code.claude.com)**, signed in with your own Cl
   said, with the three most useful fixes first. Each comes with free articles on that topic from a
   hand-picked list ([system design](../src/features/judge/model/reading-list.json),
   [AI agents](../src/features/judge/model/agent-reading-list.json),
-  [coding](../src/features/judge/model/coding-reading-list.json)), and you see how your answer compares
+  [coding](../src/features/judge/model/coding-reading-list.json),
+  [low-level design](../src/features/judge/model/low-level-reading-list.json)), and you see how your answer compares
   with what a strong one covers.
 - **Classic questions or fresh ones.** Start in one click on a well-known question (URL shortener, rate
   limiter, chat app, news feed, ride hailing, payments and more), or have a new one written for you.

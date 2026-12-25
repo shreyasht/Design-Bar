@@ -8,10 +8,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "./setup";
 import { runJudge } from "../../src/features/judge/lib/runJudge";
-import { AGENT_READING_LIST, CODING_READING_LIST, READING_LIST } from "../../src/features/judge/model/readingList";
+import { AGENT_READING_LIST, CODING_READING_LIST, LOW_LEVEL_READING_LIST, READING_LIST } from "../../src/features/judge/model/readingList";
 import { words } from "../../src/features/judge/lib/textMatch";
 import type { JudgeReport } from "../../src/entities/recording";
-import { AGENT_SAMPLES, CODING_SAMPLES, SAMPLES, type Sample } from "../judge/samples";
+import { AGENT_SAMPLES, CODING_SAMPLES, LOW_LEVEL_SAMPLES, SAMPLES, type Sample } from "../judge/samples";
 import { standInReplies } from "../judge/stand-ins";
 import { loadRecording, promptHash } from "../judge/recorded";
 
@@ -25,7 +25,7 @@ async function judge(sample: Sample, replies: string[]): Promise<JudgeReport> {
 
 const average = (r: JudgeReport) => r.dimensions.reduce((sum, d) => sum + d.score, 0) / r.dimensions.length;
 
-describe.each([...SAMPLES, ...AGENT_SAMPLES, ...CODING_SAMPLES].map((s) => [s.id, s] as [string, Sample]))("%s", (_id, sample) => {
+describe.each([...SAMPLES, ...AGENT_SAMPLES, ...CODING_SAMPLES, ...LOW_LEVEL_SAMPLES].map((s) => [s.id, s] as [string, Sample]))("%s", (_id, sample) => {
   const recording = loadRecording(sample.id);
   const replies = recording?.replies ?? standInReplies(sample.id);
 
@@ -55,7 +55,7 @@ describe.each([...SAMPLES, ...AGENT_SAMPLES, ...CODING_SAMPLES].map((s) => [s.id
     const report = await judge(sample, replies);
     expect(report.wentWell!.length).toBeGreaterThan(0);
     expect(report.toImprove!.length).toBeGreaterThanOrEqual(3);
-    const list = sample.session.coding ? CODING_READING_LIST : AGENT_SAMPLES.includes(sample) ? { ...READING_LIST, ...AGENT_READING_LIST } : READING_LIST;
+    const list = LOW_LEVEL_SAMPLES.includes(sample) ? LOW_LEVEL_READING_LIST : sample.session.coding ? CODING_READING_LIST : AGENT_SAMPLES.includes(sample) ? { ...READING_LIST, ...AGENT_READING_LIST } : READING_LIST;
     const known = Object.values(list).flatMap((t) => t.links.map((l) => l.url));
     for (const item of report.toImprove!) {
       expect(item.how).toBeTruthy();

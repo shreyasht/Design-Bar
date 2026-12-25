@@ -1,7 +1,7 @@
 # How Solve Out Loud works
 
 Solve Out Loud is a web app that runs in your browser and talks to a small server on your own computer.
-That server runs the AI tool, Whisper, Kokoro and the code you write in a coding interview. Nothing listens beyond `127.0.0.1`.
+That server runs the AI tool, Whisper, Kokoro and the code you write in an interview. Nothing listens beyond `127.0.0.1`.
 
 ```mermaid
 flowchart LR
@@ -177,6 +177,22 @@ empty. What's different:
   final code has numbers of its own, so scores are backed by quotes from all of them. If running was
   turned off, it traces the code itself and doesn't hold that against you.
 
+### Low-level design
+
+A low-level design interview is a coding interview with other parts (`kind: "low-level-design"`): the same page,
+editor, runner and recording. It's told apart by its problem, which has a `change`.
+
+- **The problems** (`src/features/coding/model/designProblems.ts`) test one front class only, so any design
+  behind it can pass. Each has a change to the requirements with tests of its own, and notes for the judge.
+- **The change** comes 45 seconds after everything passes, or around minute 28 either way, and not with less
+  than ten minutes left (`changeIsDue` in `lib/sessions.ts`). From then on the new tests count.
+  It's what "curveballs" in Settings switches on and off here.
+- **Hobbs** (`src/features/chatbot/api/buildLowLevelPrompt.ts`) isn't told that a change is coming, or what a
+  good design looks like. Remarks of his own are thrown away if they name a pattern or a way to split classes.
+- **The judge** has its own rubric (`model/lowLevelRubric.ts`), instructions (`api/buildLowLevelJudgePrompt.ts`)
+  and reading list. It's told that one big class passes the tests too, and that tests failing right after
+  the change are expected. The problem's notes go only into the list of what a strong answer covers.
+
 ### Running your code
 
 `POST /api/run` compiles your code with your JDK and runs the tests one by one (`server/code-runner.mjs`,
@@ -209,7 +225,7 @@ switch in the app only hides it.
 
 1. **Read the interview** (`timeline.ts`). Everything said, typed, asked and drawn becomes one list of
    numbered lines on the interview clock, split into phases (requirements, estimates, high-level design,
-   deep dive, wrap-up; or understanding, approach, coding, testing, follow-up). Nothing said is cut. Moved and restyled boxes, repeated turns and the
+   deep dive, wrap-up; or understanding, approach, coding, testing, follow-up; or scope, class design, building, the change, wrap-up). Nothing said is cut. Moved and restyled boxes, repeated turns and the
    interviewer's own voice picked up by your mic are left out. The final diagram follows as text, with a
    picture as a backup.
 2. **Ask what a strong answer covers.** One call that sees only the question and the level, so the list
@@ -230,8 +246,8 @@ scorecards are on, a Markdown file is committed and pushed to your notes repo wi
 
 ### Is the judge itself any good?
 
-`test/judge/samples.ts` holds seven made-up interviews (a strong, a solid and a weak one for system design,
-a strong one about an AI agent and one that never opens the agent box, and a strong and a weak one for coding) with the scores a fair judge should give. They're used twice:
+`test/judge/samples.ts` holds nine made-up interviews (a strong, a solid and a weak one for system design,
+a strong one about an AI agent and one that never opens the agent box, a strong and a weak one for coding, and the same for low-level design, where both pass every test before the change) with the scores a fair judge should give. They're used twice:
 
 - **On every push**, offline, with saved judge replies. This proves the parts around the AI: that it's
   shown the whole interview, that made-up quotes are thrown out, that one wild run can't move a score, and
@@ -246,7 +262,7 @@ a strong one about an AI agent and one that never opens the agent box, and a str
 
 | Path | What's there |
 |---|---|
-| `src/pages/` | Home dashboard, the canvas page and the coding page |
+| `src/pages/` | Home dashboard, the canvas page and the page for coding and low-level design |
 | `src/processes/` | Hooks that tie features together: recording, chat and hands-free mode, canvas, interview clock |
 | `src/features/coding/` | Problems, editor, running tests, pasted questions |
 | `src/features/` | Judge, chat interviewer, question generator and sample questions, settings, recorder |

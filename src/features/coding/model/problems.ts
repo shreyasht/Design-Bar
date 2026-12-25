@@ -5,6 +5,7 @@
 // To add one, see "Adding a coding problem" in CONTRIBUTING.md.
 
 import type { CodingProblem, CodingTest } from "../../../entities/coding";
+import { DESIGN_PROBLEMS } from "./designProblems";
 
 const range = (n: number, value: (i: number) => number = (i) => i) => Array.from({ length: n }, (_, i) => value(i));
 
@@ -347,7 +348,7 @@ export const PROBLEMS: BuiltInProblem[] = [
 ];
 
 export function findProblem(id: string | undefined): BuiltInProblem | undefined {
-  return PROBLEMS.find((p) => p.id === id);
+  return [...PROBLEMS, ...DESIGN_PROBLEMS].find((p) => p.id === id);
 }
 
 /** The tests that only count, with the large ones made on the spot. */

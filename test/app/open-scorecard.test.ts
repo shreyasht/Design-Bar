@@ -47,8 +47,8 @@ async function interview(name: string, kind: SessionKind | undefined, recordings
 const rowOf = async (kind: SessionKind, id: string) => (await loadSessions())[kind].rows.find((r) => r.canvas.id === id)!;
 
 describe("clicking an interview on the home page", () => {
-  it.each(["coding", "system-design"] as const)("opens the latest scorecard of a finished %s interview", async (kind) => {
-    const id = await interview("Done twice", kind === "coding" ? kind : undefined, [{ day: 1, score: 2 }, { day: 2, score: 4 }, { day: 3 }]);
+  it.each(["coding", "low-level-design", "system-design"] as const)("opens the latest scorecard of a finished %s interview", async (kind) => {
+    const id = await interview("Done twice", kind === "system-design" ? undefined : kind, [{ day: 1, score: 2 }, { day: 2, score: 4 }, { day: 3 }]);
     const row = await rowOf(kind, id);
     expect(row.scorecard).toMatchObject({ sessionId: `${id}-2`, report: { overallScore: 4 } });
   });

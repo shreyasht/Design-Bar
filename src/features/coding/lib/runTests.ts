@@ -48,10 +48,26 @@ export function showValue(value: unknown): string {
   return short(write(value));
 }
 
+const showCall = (op: string, args: unknown[] = []) => `${op}(${args.map(showValue).join(", ")})`;
+
+/** A test of a low-level design as a list of calls, each with what it gives. The first one builds the front class. */
+export function showSteps({ args, expected }: CodingTest): { call: string; gives?: string }[] {
+  if (Array.isArray(args)) return [];
+  return args.ops.map((op, i) => (i === 0 ? { call: `new ${showCall(op, args.args[0])}` } : { call: showCall(op, args.args[i]), gives: showValue((expected as unknown[])[i]) }));
+}
+
+/** Where a design's answers first go wrong: that call alone says more than the whole list. */
+function firstDifference(args: TestInput, got: unknown, expected: unknown): { expected: string; output: string } | undefined {
+  if (Array.isArray(args) || !Array.isArray(got) || !Array.isArray(expected)) return undefined;
+  const at = expected.findIndex((e, i) => !sameAnswer(got[i], e));
+  if (at < 1) return undefined;
+  return { expected: showValue(expected[at]), output: `${showValue(got[at])} from call ${at}, ${showCall(args.ops[at], args.args[at])}` };
+}
+
 /** A test's input for reading: "prices = [12, 5], card = 20", or the calls made on a class. */
 export function showInput(problem: Pick<CodingProblem, "call">, args: TestInput): string {
   if (!Array.isArray(args)) {
-    return short(args.ops.slice(0, 40).map((op, i) => `${i === 0 ? "new " : ""}${op}(${(args.args[i] ?? []).map(showValue).join(", ")})`).join(" "));
+    return short(args.ops.slice(0, 40).map((op, i) => `${i === 0 ? "new " : ""}${showCall(op, args.args[i])}`).join(" "));
   }
   const names = problem.call?.kind === "method" ? problem.call.params.map((p) => p.name) : [];
   return short(args.map((a, i) => (names[i] ? `${names[i]} = ${showValue(a)}` : showValue(a))).join(", "));
@@ -86,6 +102,7 @@ function outcome(problem: CodingProblem, test: CodingTest, group: TestOutcome["g
   const asserted = group !== "yours";
   const status =
     raw.status !== "ok" ? raw.status : !asserted ? "ran" : sameAnswer(raw.output, test.expected, problem.order) ? "passed" : "failed";
+  const wrong = status === "failed" && problem.change ? firstDifference(test.args, raw.output, test.expected) : undefined;
   return {
     name: test.name ?? `example ${index + 1}`,
     group,
@@ -93,18 +110,22 @@ function outcome(problem: CodingProblem, test: CodingTest, group: TestOutcome["g
     input: showInput(problem, test.args),
     ...(asserted && { expected: showValue(test.expected) }),
     ...(raw.status === "ok" && { output: showValue(raw.output) }),
+    ...wrong,
     ...(raw.error && { error: raw.error }),
     ...(raw.printed && { printed: raw.printed }),
     ...(raw.ms !== undefined && { ms: raw.ms }),
   };
 }
 
-/** Runs the examples, your own input if there is one, and the hidden tests, in that order. */
+/**
+ * Runs the examples, your own input if there is one, and the hidden tests, in that order.
+ * A problem without a `call` has no tests: your own main method runs.
+ */
 export async function runTests(
   problem: CodingProblem,
   language: CodeLanguage,
   code: string,
-  options: { own?: CodingTest; signal?: AbortSignal } = {},
+  options: { own?: CodingTest; signal?: AbortSignal; of?: CodeRun["of"] } = {},
 ): Promise<CodeRun> {
   const { call } = problem;
   const tests = call
@@ -133,6 +154,7 @@ export async function runTests(
     status: data.status,
     printed: data.printed ?? "",
     ms: data.ms ?? 0,
+    ...(options.of && { of: options.of }),
     tests: (data.tests ?? []).map((raw, i) => outcome(problem, tests[i].test, tests[i].group, raw, i)),
   };
 }

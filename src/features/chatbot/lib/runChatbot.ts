@@ -1,14 +1,19 @@
 import { chatCompletion } from "../../../shared/lib/ai/chatCompletion";
 import type { ChatbotMessage } from "../../../entities/chatbot";
+import type { SessionKind } from "../../../entities/coding";
 import type { TargetLevel } from "../../../entities/settings/model/types";
 import { isAgentQuestion } from "../../../shared/lib/agentQuestion";
 import { buildCodingSystemPrompt, codingNow } from "../api/buildCodingPrompt";
+import { buildLowLevelSystemPrompt, lowLevelNow } from "../api/buildLowLevelPrompt";
 import {
   buildChatbotMessages,
   buildChatbotSystemPrompt,
   designNow,
   type InterviewTiming,
 } from "../api/buildChatbotPrompt";
+
+/** Set in interviews where you write code. */
+export type CodeRound = { kind: Exclude<SessionKind, "system-design">; level: TargetLevel };
 
 export async function askChatbot(
   apiKey: string,
@@ -20,16 +25,16 @@ export async function askChatbot(
   levelLabel?: string,
   interviewerName?: string,
   onDelta?: (text: string) => void,
-  /** The canvas as text (see sceneGraph.ts), so he can follow the drawing; the code in a coding interview. */
+  /** The canvas as text (see sceneGraph.ts), so he can follow the drawing; the code where you write code. */
   canvas?: string,
-  /** Set in a coding interview. */
-  codingLevel?: TargetLevel,
+  round?: CodeRound,
   signal?: AbortSignal,
 ): Promise<string> {
-  const systemPrompt = codingLevel
-    ? buildCodingSystemPrompt(interviewQuestion, levelLabel, interviewerName, codingLevel)
+  const lowLevel = round?.kind === "low-level-design";
+  const systemPrompt = round
+    ? (lowLevel ? buildLowLevelSystemPrompt : buildCodingSystemPrompt)(interviewQuestion, levelLabel, interviewerName, round.level)
     : buildChatbotSystemPrompt(interviewQuestion, levelLabel, interviewerName);
-  const now = codingLevel ? codingNow(timing, canvas) : designNow(timing, canvas);
+  const now = (lowLevel ? lowLevelNow : round ? codingNow : designNow)(timing, canvas);
   const messages = buildChatbotMessages(systemPrompt, history, question, now);
   return chatCompletion(apiKey, model, messages, {
     temperature: 0.6,

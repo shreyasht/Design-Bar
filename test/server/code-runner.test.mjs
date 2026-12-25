@@ -96,6 +96,18 @@ describe.runIf(hasJava)("running Java", () => {
     expect(r.tests[0].output).toEqual([null, null, 7]);
   });
 
+  it("takes a design with many public classes in one file, and keeps the line numbers", async () => {
+    const lot = (body) => ({
+      language: "java",
+      code: `public interface Pricing {\n  int fee(int hours);\n  default int twice(int hours) { return 2 * fee(hours); }\n}\npublic class Flat implements Pricing {\n  public int fee(int hours) { ${body} }\n}\npublic class Lot extends Flat { }\n`,
+      call: { className: "Lot" },
+      tests: [{ ops: ["Lot", "fee", "twice"], args: [[], [3], [3]] }],
+    });
+    // The front class may get its methods from a parent class or an interface.
+    expect((await runCode(lot("return hours * 20;"))).tests[0].output).toEqual([null, 60, 120]);
+    expect((await runCode(lot("return hours"))).printed).toMatch(/:6: error: ';' expected/);
+  });
+
   it("passes in lists, trees and text, and reads them back", async () => {
     const r = await runCode({
       language: "java",

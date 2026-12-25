@@ -42,7 +42,7 @@ function starterFor(call: CodeCall): string {
 }
 
 /** The code a new session starts with. */
-export function starterCode({ call }: Pick<CodingProblem, "call">): string {
+export function starterCode({ call, change }: Pick<CodingProblem, "call" | "change">): string {
   if (!call) {
     return `import java.util.*;
 
@@ -54,6 +54,13 @@ class Solution {
     }
 }
 `;
+  }
+  if (change) {
+    return `import java.util.*;
+
+// The tests only use this class. Put your own classes, interfaces and enums
+// around it, and add a main method anywhere if you want to try things out.
+${starterFor(call)}`;
   }
   const types = JSON.stringify(call);
   const notes = Object.keys(NODES).filter((n) => types.includes(n)).map((n) => `${NODES[n]}\n\n`);

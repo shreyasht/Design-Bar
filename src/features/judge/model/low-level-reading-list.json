@@ -1,0 +1,34 @@
+{
+  "design-interview-steps": {
+    "about": "How to spend the time: scope, classes, building, and taking a change",
+    "links": [
+      { "title": "Delivery framework for low-level design", "source": "Hello Interview", "url": "https://www.hellointerview.com/learn/low-level-design/in-a-hurry/delivery" }
+    ]
+  },
+  "responsibilities": {
+    "about": "Giving each class one job, and one reason to change",
+    "links": [
+      { "title": "The Single Responsibility Principle", "source": "Robert C. Martin", "url": "https://blog.cleancoder.com/uncle-bob/2014/05/08/SingleReponsibilityPrinciple.html" }
+    ]
+  },
+  "data-with-behaviour": {
+    "about": "Keeping rules next to the data they use, and state in the hands of one class",
+    "links": [{ "title": "Tell, don't ask", "source": "Martin Fowler", "url": "https://martinfowler.com/bliki/TellDontAsk.html" }]
+  },
+  "rules-that-vary": {
+    "about": "Putting a rule that changes, such as a price, behind one boundary",
+    "links": [{ "title": "Strategy", "source": "Refactoring.Guru", "url": "https://refactoring.guru/design-patterns/strategy" }]
+  },
+  "not-too-much": {
+    "about": "Leaving out layers, options and features that nobody needs yet",
+    "links": [{ "title": "You aren't gonna need it", "source": "Martin Fowler", "url": "https://martinfowler.com/bliki/Yagni.html" }]
+  },
+  "scenario-tests": {
+    "about": "Writing down a scenario: the situation, what happens, and what should come out",
+    "links": [{ "title": "Given, when, then", "source": "Martin Fowler", "url": "https://martinfowler.com/bliki/GivenWhenThen.html" }]
+  },
+  "two-at-once": {
+    "about": "What goes wrong when two threads use the same objects, and how Java keeps them apart",
+    "links": [{ "title": "Synchronization", "source": "The Java Tutorials", "url": "https://docs.oracle.com/javase/tutorial/essential/concurrency/sync.html" }]
+  }
+}

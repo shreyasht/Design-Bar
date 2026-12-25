@@ -20,6 +20,13 @@ export const CODING_PACING: Pacing = {
   timeUpNoExtension: "We're at time. Take a minute to sum up your solution and what it costs, and then we'll stop there.",
 };
 
+export const LOW_LEVEL_PACING: Pacing = {
+  tenLeft: CODING_PACING.tenLeft,
+  fiveLeft: "About five minutes left, so let's leave the code there. Say two people use this at the very same moment. What could go wrong in your design, and what would you do about it?",
+  timeUp: "We're at time. Take a minute to sum up your design and what you'd do next. If you need longer, you can extend the time.",
+  timeUpNoExtension: "We're at time. Take a minute to sum up your design and what you'd do next, and then we'll stop there.",
+};
+
 type ClockOptions = {
   recording: ReturnType<typeof useRecordingProcess>;
   chatbot: ReturnType<typeof useChatbotProcess>;

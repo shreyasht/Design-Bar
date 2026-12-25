@@ -3,14 +3,14 @@
 // scores are fair. Not part of `npm test`, because it needs a signed-in AI tool
 // and uses your plan: four judge calls for each sample.
 //
-//   npm run judge:check              all seven samples
-//   npm run judge:check -- -t weak   just the ones with "weak" in the name (one system design, one coding)
+//   npm run judge:check              all nine samples
+//   npm run judge:check -- -t weak   just the ones with "weak" in the name (one of each kind of interview)
 //   npm run judge:check -- -t agent  the two about building AI agents
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { runJudge } from "../../src/features/judge/lib/runJudge";
 import { configureLocalModels } from "../../src/shared/lib/ai/localMode";
-import { AGENT_SAMPLES, CODING_SAMPLES, SAMPLES } from "./samples";
+import { AGENT_SAMPLES, CODING_SAMPLES, LOW_LEVEL_SAMPLES, SAMPLES } from "./samples";
 import { promptHash, saveRecording } from "./recorded";
 
 const PORT = 20000 + Math.floor(Math.random() * 5000);
@@ -41,7 +41,7 @@ afterAll(async () => {
 });
 
 describe("your judge on interviews with known scores", () => {
-  it.each([...SAMPLES, ...AGENT_SAMPLES, ...CODING_SAMPLES].map((s) => [s.id, s] as const))("%s", async (_id, sample) => {
+  it.each([...SAMPLES, ...AGENT_SAMPLES, ...CODING_SAMPLES, ...LOW_LEVEL_SAMPLES].map((s) => [s.id, s] as const))("%s", async (_id, sample) => {
     replies = [];
     const started = Date.now();
     const report = await runJudge("local", "smart", sample.session, () => undefined, sample.level);

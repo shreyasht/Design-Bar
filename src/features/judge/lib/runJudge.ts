@@ -42,7 +42,7 @@ export async function runJudge(
     if (session.question?.trim()) {
       running("Listing what a strong answer covers");
       try {
-        const key = await ask(buildStrongAnswerPrompt(session.question.trim(), level, Boolean(session.coding)));
+        const key = await ask(buildStrongAnswerPrompt(session.question.trim(), level, session.coding));
         points = (Array.isArray(key.points) ? key.points : []).filter((p): p is string => typeof p === "string" && Boolean(p.trim()));
       } catch (err) {
         console.warn("Couldn't list what a strong answer covers; judging without it:", err);

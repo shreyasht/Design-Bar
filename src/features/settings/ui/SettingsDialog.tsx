@@ -231,7 +231,7 @@ export function SettingsDialog({
               onClick={() => patch("enableCodeRunning", !form.enableCodeRunning)}
             >
               <span className="settings-toggle-dot" />
-              Let me run my code in coding interviews
+              Let me run my code in coding and low-level design interviews
             </button>
           </div>
         </section>

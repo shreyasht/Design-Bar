@@ -32,6 +32,7 @@ beforeAll(() => {
   write(path.join(dist, "index.html"), "<p>the whole app</p>");
   interview("gift-card", { meta: { kind: "coding" }, chat: { interviewQuestion: "Gift Card" }, recordings: [{ day: 1, score: 2 }, { day: 3, score: 4 }, { day: 4 }] });
   interview("news-feed", { recordings: [{ day: 2, score: 3 }] });
+  interview("parking-lot", { meta: { kind: "low-level-design" }, recordings: [{ day: 1, score: 4 }] });
   interview("not-scored", { recordings: [{ day: 5 }] });
   write(path.join(dir, "sessions", "news-feed", "recordings", "broken.judge.json"), "{");
 });
@@ -40,7 +41,7 @@ afterAll(() => rmSync(root, { recursive: true, force: true }));
 describe("reading the backup", () => {
   it("gives the latest scorecard of each scored interview, newest first, without the transcript", async () => {
     const cards = await readScorecards(dir);
-    expect(cards.map((c) => [c.title, c.kind, c.report.overallScore])).toEqual([["Gift Card", "coding", 4], ["news-feed", "system-design", 3]]);
+    expect(cards.map((c) => [c.title, c.kind, c.report.overallScore])).toEqual([["Gift Card", "coding", 4], ["news-feed", "system-design", 3], ["parking-lot", "low-level-design", 4]]);
     expect(cards[0].question).toBe("Question gift-card");
     expect(JSON.stringify(cards)).not.toContain("private words");
   });
@@ -80,7 +81,7 @@ describe("what a phone can reach", () => {
     const cookie = res.headers.get("set-cookie");
     expect(cookie).toMatch(/HttpOnly; SameSite=Strict/);
     const cards = await fetch(`${on.url}/api/scorecards`, { headers: { Cookie: cookie.split(";")[0] } });
-    expect((await cards.json()).map((c) => c.title)).toEqual(["Gift Card", "news-feed"]);
+    expect((await cards.json()).map((c) => c.title)).toEqual(["Gift Card", "news-feed", "parking-lot"]);
   });
 
   it("switches itself off after five wrong codes", async () => {

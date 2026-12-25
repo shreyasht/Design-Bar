@@ -231,6 +231,63 @@ const STAND_INS: Record<string, StandIn> = {
       status: ["partly", "missed", "missed", "missed"],
     },
   },
+  "strong-parking-lot": {
+    overall: 4,
+    verdict: "Meets the Engineering Manager bar: clear classes, working code, and a change that went in at one place.",
+    areas: [
+      ["Scope & Questions", 4, ["Asks about the rule most likely to change.", "Do the prices change, or is twenty an hour here to stay"], ["Says what stays out.", "no bookings, no payment machine, I'd leave those out"]],
+      ["Classes & Responsibilities", 4, ["Gives each class one job.", "Pricing turns minutes into money. ParkingLot just connects them"]],
+      ["Boundaries", 4, ["Only the spot changes whether it's taken.", "knows its size and number and whether it's taken, and only it changes that"]],
+      ["Working Code", 4, ["Everything in the brief passes.", "All of them pass"]],
+      ["Taking the Change", 4, ["Names the one part it touches before typing.", "Only the pricing. The stay already knows the kind of vehicle"]],
+      ["Code Quality", 4, ["The fitting rule reads as a sentence.", "return size.compareTo(smallest) >= 0"]],
+      ["Testing", 4, ["Runs a scenario of their own.", "a second car takes L1, then a truck should be turned away"]],
+      ["Two at Once", 4, ["Points at the step that goes wrong.", "Both could find the same free spot before either of them takes it"]],
+      ["Communication", 4, ["Explains a choice and its cost.", "With one rule either place works"]],
+      ["Independence", 4, ["Got to the classes without help.", "A stay is one visit, which vehicle, which spot, since when"]],
+      ["Pacing & Time Management", 4, ["Had the change working with time left.", "Everything passes with the new prices"]],
+    ],
+    wentWell: [
+      ["You saw the change coming", "Keeping the price apart made the change one small class.", "it's the rule a car park is most likely to change"],
+      ["You know where your design hurts", "Naming the change it doesn't like is what a reviewer wants to hear.", "Charging by time of day. Pricing only gets a number of minutes"],
+    ],
+    toImprove: [
+      ["Test the pricing alone", "You left it for another day, though the design makes it easy now.", "With another day I'd write tests for the pricing on its own", "Call the pricing directly from your main method with 60 and 61 minutes.", "Pricing needs no car park, so I'll try it alone first.", ["scenario-tests", "made-up-topic"]],
+      ["Say what the lock costs", "One lock for everything works here, but say when it wouldn't.", "nobody will notice the wait", "Say how many cars a minute it holds up, and what you'd lock instead at an airport.", "At one car a second one lock is fine, and past that I'd lock each size.", ["two-at-once"]],
+      ["Get something running sooner", "The first run came after twenty minutes.", "Now the parts behind it", "Let enter work with one size first, run it, then add the rest.", "I'll park one car first, so I have something that runs.", ["design-interview-steps"]],
+    ],
+    strongAnswer: {
+      points: ["The price has one home.", "The fitting rule has one home.", "One owner for whether a spot is taken.", "A stay is one thing.", "The price goes by the vehicle.", "Finding and taking a spot is one step."],
+      status: ["covered", "covered", "covered", "covered", "covered", "covered"],
+    },
+  },
+  "weak-parking-lot": {
+    overall: 2,
+    verdict: "Below the Engineering Manager bar: the code passes its tests, but there is no design behind it.",
+    areas: [
+      ["Scope & Questions", 1, ["Starts without checking anything.", "Let me just start with the code"]],
+      ["Classes & Responsibilities", 1, ["One class does it all.", "Just the parking lot for now, it has everything"]],
+      ["Boundaries", 1, ["Three collections that have to be kept in step.", "Another map probably"], ["Names patterns that aren't in the code.", "I'd use singleton and factory and the strategy pattern"]],
+      ["Working Code", 4, ["The first requirements all pass.", "Everything is green"]],
+      ["Taking the Change", 2, ["Adds cases to the method that frees the spot.", "It's just the fee, I'll put some ifs in there"]],
+      ["Code Quality", 2, ["Sizes and vehicles are numbers and strings.", "int from = vehicle.equals"]],
+      ["Testing", 1, ["Doesn't read the failure.", "Maybe the rate is wrong"]],
+      ["Two at Once", 1, ["Sees no problem.", "Nothing I think, the computer does one after the other"]],
+      ["Communication", 2, ["Doesn't say why.", "I don't know, if it gets too big I guess"]],
+      ["Independence", 2, ["A pointed question didn't help.", "That's what it stayed. I don't see the problem"]],
+      ["Pacing & Time Management", 2, ["Ran out of time on the change.", "That's it from me, most of the tests pass"]],
+    ],
+    wentWell: [["You built something that works", "Every test of the first brief passed on the first run.", "Everything is green"]],
+    toImprove: [
+      ["Name the classes before you type", "Everything went into one class, so every change lands in the same place.", "I can split it later if there's time", "Write down each thing the brief names, and one sentence on what it's in charge of.", "Before I type, I see a spot, a visit and a price, and here's what each one does.", ["responsibilities", "design-interview-steps"]],
+      ["Keep what belongs together in one object", "A map for the time and one for the vehicle can drift apart.", "one for the time and one for the vehicle", "Make a small class for one visit that holds the vehicle, the spot and the time.", "One visit is one object, so I can't forget to remove half of it.", ["data-with-behaviour"]],
+      ["Read the failing test", "The truck paid for its free hour, and the numbers said so.", "Maybe the rate is wrong", "Work the example out by hand: 130 minutes, less the free 60, is two started hours.", "A hundred and fifty is three hours, so I'm charging for the free one.", ["debugging"]],
+    ],
+    strongAnswer: {
+      points: ["The price has one home.", "The fitting rule has one home.", "One owner for whether a spot is taken.", "A stay is one thing.", "The price goes by the vehicle.", "Finding and taking a spot is one step."],
+      status: ["missed", "missed", "missed", "missed", "covered", "missed"],
+    },
+  },
 };
 
 const proof = (p: string | string[]) => (typeof p === "string" ? { line: "L1", quote: p } : { missing: p });

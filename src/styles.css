@@ -3319,6 +3319,16 @@ select.ui-input {
   overflow-wrap: anywhere;
 }
 .problem-example p { margin-bottom: 4px; }
+.problem-steps { margin: 0 0 6px; padding-left: 20px; }
+.problem-steps li { margin-bottom: 3px; }
+.problem-change {
+  margin: 4px 0 20px;
+  padding: 14px 16px 6px;
+  border-radius: 12px;
+  background: hsl(var(--brand) / 0.1);
+  box-shadow: inset 0 0 0 1px hsl(var(--brand) / 0.35);
+}
+.problem-panel .problem-change > h3:first-child { margin-top: 0; color: hsl(var(--brand-text)); }
 .problem-panel .problem-note { margin-top: 6px; color: hsl(var(--muted-foreground)); font-size: 13px; }
 .problem-difficulty { font-size: 12px; font-weight: 500; }
 .problem-difficulty--easy { color: hsl(var(--good)); }

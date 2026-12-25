@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import type { SessionKind } from "../../entities/coding";
+import { SESSION_KIND_LABELS, type SessionKind } from "../../entities/coding";
 import type { JudgeReport } from "../../entities/recording";
 import { JudgeReportDialog } from "../../features/judge/ui/JudgeReport";
 import { Button } from "../../shared/components/ui/button";
@@ -93,7 +93,7 @@ export function ScorecardsPage() {
                 <span className="home-session-main">
                   <span className="home-session-title">{title}</span>
                   <span className="home-session-meta">
-                    {kind === "coding" ? "Coding" : "System design"} · {new Date(date).toLocaleDateString(undefined, { dateStyle: "medium" })} ·{" "}
+                    {SESSION_KIND_LABELS[kind]} · {new Date(date).toLocaleDateString(undefined, { dateStyle: "medium" })} ·{" "}
                     {formatDuration(durationMs)}
                   </span>
                   {report.levelVerdict ? <span className="home-session-verdict">{report.levelVerdict}</span> : null}

@@ -24,7 +24,7 @@ export function interviewText({ before, phases }: Interview, nothing = "(nothing
   return sections.join("\n\n") || nothing;
 }
 
-export function clockText({ interview: meta }: RecordingSession, change: "Curveball" | "Follow-up"): string {
+export function clockText({ interview: meta }: RecordingSession, change: "Curveball" | "Follow-up" | "Change"): string {
   if (!meta) return "- No interview clock data (older recording)";
   return [
     `- Planned length: ${meta.baseMinutes} minutes`,

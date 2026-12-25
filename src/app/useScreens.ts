@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { BackHandler } from "../shared/lib/backButton";
 
-export type Screen = "home" | "editor" | "coding";
+export type Screen = "home" | "editor" | "coding" | "low-level-design";
 
 const screenInHistory = (): Screen => (history.state as { screen?: Screen } | null)?.screen ?? "home";
 
@@ -23,7 +23,7 @@ export function useScreens() {
   }, []);
 
   const openInterview = useCallback(
-    (next: "editor" | "coding") => {
+    (next: Exclude<Screen, "home">) => {
       // Opened from a dialog, such as a scorecard: the interview takes that dialog's step.
       if (history.state?.dialog) history.replaceState({ screen: next }, "");
       else history.pushState({ screen: next }, "");

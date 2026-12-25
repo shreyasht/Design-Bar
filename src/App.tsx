@@ -16,12 +16,11 @@ export function App() {
   async function openSession(canvasId: string, kind?: SessionKind) {
     // Loading a canvas marks it as the active one, which the editor opens.
     await window.canvasAPI.load(canvasId);
-    openInterview(kind === "coding" ? "coding" : "editor");
+    openInterview(!kind || kind === "system-design" ? "editor" : kind);
   }
 
   async function newCodingSession(problem: CodingProblem) {
-    await createCodingSession(problem);
-    openInterview("coding");
+    openInterview(await createCodingSession(problem));
   }
 
   async function newSession(sample?: SampleQuestion) {
@@ -42,8 +41,8 @@ export function App() {
             onNewSession={() => void newSession()}
             onStartSample={(q) => void newSession(q)}
           />
-        ) : screen === "coding" ? (
-          <CodingPage onGoHome={goHome} backRef={backRef} />
+        ) : screen === "coding" || screen === "low-level-design" ? (
+          <CodingPage kind={screen} onGoHome={goHome} backRef={backRef} />
         ) : (
           <EditorPage onGoHome={goHome} backRef={backRef} />
         )}

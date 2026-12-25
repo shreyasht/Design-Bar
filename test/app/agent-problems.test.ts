@@ -116,7 +116,7 @@ describe("Hobbs on an agent problem", () => {
 
 describe("judging an agent problem", () => {
   const prompt = (s: Sample) =>
-    [...buildStrongAnswerPrompt(s.session.question!, s.level, Boolean(s.session.coding)), ...buildJudgePrompt(s.session, readInterview(s.session), [], s.level)]
+    [...buildStrongAnswerPrompt(s.session.question!, s.level, s.session.coding), ...buildJudgePrompt(s.session, readInterview(s.session), [], s.level)]
       .map((m) => m.content)
       .join("\n");
 

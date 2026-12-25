@@ -5,7 +5,7 @@
 <h1 align="center">Solve Out Loud</h1>
 
 <p align="center">
-  <strong>Practice system design and coding interviews out loud with an AI interviewer, graded at EM, Senior EM and Principal level.<br/>Runs on your own Claude Code or Codex, no API key needed.</strong>
+  <strong>Practice system design, coding and low-level design interviews out loud with an AI interviewer, graded at EM, Senior EM and Principal level.<br/>Runs on your own Claude Code or Codex, no API key needed.</strong>
 </p>
 
 <p align="center">
@@ -110,14 +110,15 @@ After pulling an update, run `npm run setup` again. Options and troubleshooting 
 
 ## What it does
 
-- **Two kinds of interview:** system design on an [Excalidraw](https://excalidraw.com) canvas, and coding
-  in Java with tests you can run.
+- **Three kinds of interview:** system design on an [Excalidraw](https://excalidraw.com) canvas, coding
+  in Java with tests you can run, and low-level design, where you design the classes, build them and
+  take a change to the requirements.
 - **A realistic interviewer:** Hobbs talks with you hands-free, follows your drawing or code, throws in a
   curveball and gives small hints, never the answer.
 - **Scores you can check:** graded for the level you're interviewing for, with quotes from what you said
   and free articles on what to improve.
-- **Plenty to practice:** classic system design questions, AI agent problems and 14 coding problems, or
-  bring your own.
+- **Plenty to practice:** classic system design questions, AI agent problems, 14 coding problems and
+  a first low-level design problem, or bring your own.
 - **Progress over time:** a dashboard of every interview, with your weakest areas first.
 - **Private by default:** your voice stays on your computer, and no API keys are needed.
 
@@ -134,7 +135,7 @@ The full list is in **[docs/FEATURES.md](docs/FEATURES.md)**.
 - Node.js 20+, Python 3.10 to 3.13, and Git. It runs on macOS, Linux and Windows,
   and has been used most on a Mac so far.
 - A microphone (Chrome, Edge or Firefox).
-- To run your code in coding interviews: a Java JDK, version 11 or newer (`brew install openjdk` on a
+- To run your code in coding and low-level design interviews: a Java JDK, version 11 or newer (`brew install openjdk` on a
   Mac, or [Adoptium](https://adoptium.net)). Without it everything else still works.
 
 ## Privacy and usage

@@ -97,7 +97,7 @@ interview is a thread that isn't saved in your Codex history and has no tools, f
 | Git | `git --version` | https://git-scm.com |
 | Claude Code, or | `claude --version` | https://code.claude.com/docs/en/setup |
 | Codex 0.179 or newer | `codex --version` | https://learn.chatgpt.com/docs/codex/cli (update with `codex update`) |
-| Java JDK 11 or newer (optional) | `javac -version` | Only to run your code in coding interviews. Mac: `brew install openjdk` (nothing to link, the app finds it). Others: https://adoptium.net |
+| Java JDK 11 or newer (optional) | `javac -version` | Only to run your code in coding and low-level design interviews. Mac: `brew install openjdk` (nothing to link, the app finds it). Others: https://adoptium.net |
 
 ### 2. Get the code
 

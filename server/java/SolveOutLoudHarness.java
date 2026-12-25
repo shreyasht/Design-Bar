@@ -121,8 +121,17 @@ public class SolveOutLoudHarness {
     }
 
     private static Method findMethod(Class<?> type, String name, int count) {
-        for (Method m : type.getDeclaredMethods()) {
-            if (m.getName().equals(name) && m.getParameterCount() == count && !m.isSynthetic()) {
+        // Its own methods first, then what it gets from the classes and interfaces above it.
+        for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
+            for (Method m : c.getDeclaredMethods()) {
+                if (m.getName().equals(name) && m.getParameterCount() == count && !m.isSynthetic() && !Modifier.isAbstract(m.getModifiers())) {
+                    m.setAccessible(true);
+                    return m;
+                }
+            }
+        }
+        for (Method m : type.getMethods()) {
+            if (m.isDefault() && m.getName().equals(name) && m.getParameterCount() == count) {
                 m.setAccessible(true);
                 return m;
             }

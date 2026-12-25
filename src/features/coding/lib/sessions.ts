@@ -1,4 +1,4 @@
-import type { CodingFile, CodingProblem, CodingRecord } from "../../../entities/coding";
+import type { CodingFile, CodingProblem, CodingRecord, DesignChange, SessionKind } from "../../../entities/coding";
 import { saveChatDraft } from "../../../shared/lib/storage/sessionDrafts";
 import { starterCode } from "../model/java";
 import { findProblem } from "../model/problems";
@@ -24,9 +24,10 @@ export function problemOf(file: CodingFile | undefined): CodingProblem | undefin
   return file?.problem ?? findProblem(file?.problemId);
 }
 
-/** Creates a session for this problem and makes it the active one. */
-export async function createCodingSession(problem: CodingProblem): Promise<string> {
-  const created = await window.canvasAPI.create(problem.title, "coding");
+/** Creates a session for this problem and makes it the active one. Resolves to the kind of interview it is. */
+export async function createCodingSession(problem: CodingProblem): Promise<Exclude<SessionKind, "system-design">> {
+  const kind = problem.change ? "low-level-design" : "coding";
+  const created = await window.canvasAPI.create(problem.title, kind);
   const coding: CodingFile = {
     language: "java",
     code: starterCode(problem),
@@ -34,16 +35,19 @@ export async function createCodingSession(problem: CodingProblem): Promise<strin
   };
   await window.canvasAPI.save(created.id, { type: "excalidraw", version: 2, elements: [], files: {}, coding });
   await saveChatDraft({ canvasId: created.id, interviewQuestion: problem.title, interviewQuestionFull: problemText(problem), messages: [] });
-  return created.id;
+  return kind;
 }
 
 /** What a recording keeps about the coding part. */
 export function toRecord(problem: CodingProblem, file: CodingFile, canRun: boolean): CodingRecord {
-  const { hidden: _hidden, ...kept } = problem;
-  const { id, title, difficulty, statement, examples, constraints, call, order, followUp } = kept;
+  // Hidden tests stay out of it.
+  const { id, title, difficulty, statement, examples, constraints, call, order, followUp, change, judgeNotes } = problem;
   return {
     language: file.language,
-    problem: { id, title, difficulty, statement, examples, constraints, call, order, followUp },
+    problem: {
+      ...{ id, title, difficulty, statement, examples, constraints, call, order, followUp },
+      ...(change && { change: { statement: change.statement, examples: change.examples }, judgeNotes }),
+    },
     startCode: starterCode(problem),
     code: file.code,
     canRun,
@@ -58,4 +62,20 @@ export function followUpIsDue(clock: { elapsedMs: number; leftMs: number; baseMs
   if (clock.leftMs < 8 * 60_000) return false;
   if (clock.canRun) return clock.solvedAtMs !== undefined && clock.elapsedMs - clock.solvedAtMs >= 90_000;
   return clock.elapsedMs >= clock.baseMs * 0.65;
+}
+
+/**
+ * When the change to a low-level design problem comes: soon after everything passed, or around minute 28
+ * of 45 either way. Building it takes a while, so with less than 10 minutes left it doesn't come at all.
+ */
+export function changeIsDue(clock: { elapsedMs: number; leftMs: number; baseMs: number; solvedAtMs?: number }): boolean {
+  if (clock.leftMs < 10 * 60_000) return false;
+  const solved = clock.solvedAtMs !== undefined && clock.elapsedMs - clock.solvedAtMs >= 45_000;
+  return solved || clock.elapsedMs >= clock.baseMs * 0.62;
+}
+
+/** The change as text, for the interviewer and the judge. */
+export function changeText(change: Omit<DesignChange, "hidden">, problem: Pick<CodingProblem, "call">): string {
+  const examples = change.examples.map((e) => `- ${showInput(problem, e.args)} gives ${showValue(e.expected)}${e.note ? ` (${e.note})` : ""}`);
+  return `${change.statement.replace(/`/g, "")}\n\nExamples:\n${examples.join("\n")}`;
 }

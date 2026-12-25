@@ -1,6 +1,6 @@
 # Contributing to Solve Out Loud
 
-Thanks for helping. Bug reports, fixes, new sample questions and coding problems, and reading links are all welcome. For ideas on where to start, see [TODO.md](TODO.md). Please be kind and constructive: see the [code of conduct](CODE_OF_CONDUCT.md).
+Thanks for helping. Bug reports, fixes, new sample questions, coding and low-level design problems, and reading links are all welcome. For ideas on where to start, see [TODO.md](TODO.md). Please be kind and constructive: see the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Set up for development
 
@@ -25,7 +25,7 @@ The browser app never picks commands. It calls the local bridge (`server/local-a
 - answers `/api/chat` with the configured AI tool (`server/ai-backends.mjs`),
 - transcribes with a long-running Whisper worker (`server/transcribe.py --serve`),
 - speaks with a long-running Kokoro worker (`server/tts.py --serve`),
-- compiles and runs the code from coding interviews (`server/code-runner.mjs`),
+- compiles and runs the code from coding and low-level design interviews (`server/code-runner.mjs`),
 - mirrors data to the backup folder and, if asked, commits scorecards to a git repo.
 
 Claude Code (`claude -p`) is in `local-ai-server.mjs`: one process is started ahead of time for each reply.
@@ -55,11 +55,21 @@ three examples, the limits, the signature, hidden tests and a follow-up for Hobb
 - Give hidden tests a name that says what they check. It shows after the interview.
 - Put a solution in `test/fixtures/solutions/<id>.java`. The tests run it against everything, with real Java.
 
+## Adding a low-level design problem
+
+Problems are in `src/features/coding/model/designProblems.ts`. The same rules hold, and also:
+
+- The tests may only use one front class. Its brief says what it does, never which classes to have.
+- Add one change to the requirements that a good design takes in one place, with examples and hidden tests of its own.
+- Add notes for the judge: which rules need a home of their own, and who owns which state.
+- Put two very different designs in `test/fixtures/designs/<id>/`, `many-classes.java` and `one-class.java`,
+  and both again with the change built (`many-classes.changed.java`). All of them have to pass.
+
 ## Adding to the reading list
 
 After an interview, the feedback links to articles on the topics to work on. The judge only names topics;
 the links come from `reading-list.json` (system design), `agent-reading-list.json` (added to it for
-problems about AI agents) and `coding-reading-list.json` in
+problems about AI agents), `coding-reading-list.json` and `low-level-reading-list.json` in
 `src/features/judge/model/`. To add one, put a title, a source and an
 address under a topic that's already there, or add a topic with a short `about`, which is what the judge
 chooses by.
@@ -75,9 +85,10 @@ chooses by.
 
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#when-you-stop) explains how judging works. The rubric is in
 `src/features/judge/model/rubric.ts` and the instructions in `src/features/judge/api/buildJudgePrompt.ts`;
-coding interviews have `codingRubric.ts` and `buildCodingJudgePrompt.ts`. After changing any of them, run
-`npm run judge:check`: it puts seven made-up interviews in front of your real AI tool and fails if the scores
-aren't fair. It uses your plan, 28 judge calls in all; `npm run judge:check -- -t weak-gift-card` runs one. Sample interviews must
+coding interviews have `codingRubric.ts` and `buildCodingJudgePrompt.ts`, low-level design has
+`lowLevelRubric.ts` and `buildLowLevelJudgePrompt.ts`. After changing any of them, run
+`npm run judge:check`: it puts nine made-up interviews in front of your real AI tool and fails if the scores
+aren't fair. It uses your plan, 36 judge calls in all; `npm run judge:check -- -t weak-gift-card` runs one. Sample interviews must
 be made up, never someone's real session.
 
 ## Tests and checks

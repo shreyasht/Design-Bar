@@ -165,7 +165,7 @@ async function createCanvas(name: string, kind?: SessionKind) {
     name: trimmed,
     createdAt: now,
     updatedAt: now,
-    ...(kind === "coding" && { kind }),
+    ...(kind && kind !== "system-design" && { kind }),
   };
 
   await mkdir(recordingsDir(canvas.id), { recursive: true });

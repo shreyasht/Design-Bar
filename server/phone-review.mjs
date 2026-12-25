@@ -62,7 +62,7 @@ export async function readScorecards(dir) {
       return {
         id,
         title: chat?.interviewQuestion?.trim() || meta?.name || session.canvasName,
-        kind: meta?.kind === "coding" ? "coding" : "system-design",
+        kind: ["coding", "low-level-design"].includes(meta?.kind) ? meta.kind : "system-design",
         date: session.endedAt,
         durationMs: session.durationMs,
         question: session.question,

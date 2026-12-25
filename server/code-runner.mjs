@@ -223,9 +223,10 @@ const java = {
     // What's declared, going by the code without its comments.
     const declared = code.replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, "");
     // Java wants a public class in a file of the same name.
-    const file = `${declared.match(/^\s*public\s+(?:(?:final|abstract)\s+)*class\s+(\w+)/m)?.[1] ?? "Solution"}.java`;
+    const publicClass = declared.match(/^\s*public\s+(?:(?:final|abstract)\s+)*class\s+(\w+)/m)?.[1];
+    const file = `${publicClass ?? "Solution"}.java`;
     const files = [file];
-    await writeFile(path.join(dir, file), code, "utf8");
+    await writeFile(path.join(dir, file), onePublicType(code, publicClass), "utf8");
     if (call) files.push("SolveOutLoudHarness.java");
     for (const node of ["ListNode", "TreeNode"]) {
       if (new RegExp(`\\b${node}\\b`).test(declared) && !new RegExp(`\\bclass\\s+${node}\\b`).test(declared)) files.push(`${node}.java`);
@@ -278,6 +279,16 @@ const java = {
     };
   },
 };
+
+/**
+ * Java takes one public type per file, and everything here is one file. In a design with many
+ * classes, "public" is blanked out on the others, which changes nothing else: line and column stay right.
+ */
+function onePublicType(code, keep) {
+  return code.replace(/^public(?=\s+(?:(?:final|abstract|sealed|non-sealed|strictfp)\s+)*(?:class|interface|enum|record)\s+(\w+))/gm, (word, name) =>
+    name === keep ? word : " ".repeat(word.length),
+  );
+}
 
 const LANGUAGES = { java };
 

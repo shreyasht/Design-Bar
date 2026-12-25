@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
-import { CheckCircle2, CircleDashed, ClipboardList, ClipboardPaste, Clock3, Code2, Mic, Network, Play, Plus, Settings, Shuffle, Smartphone } from "lucide-react";
+import { Blocks, CheckCircle2, CircleDashed, ClipboardList, ClipboardPaste, Clock3, Code2, Mic, Network, Play, Plus, Settings, Shuffle, Smartphone } from "lucide-react";
 import { Button } from "../../shared/components/ui/button";
 import { JudgeReportDialog } from "../../features/judge";
 import { PhoneReviewDialog } from "../../features/phone";
 import { SettingsDialog } from "../../features/settings";
 import { useSettings } from "../../app/providers/SettingsProvider";
 import type { CanvasMeta } from "../../entities/canvas";
-import type { CodingProblem, SessionKind } from "../../entities/coding";
+import { SESSION_KIND_LABELS, type CodingProblem, type SessionKind } from "../../entities/coding";
 import type { JudgeReport, RecordingSummary } from "../../entities/recording";
 import { loadChatDraft, loadRecordingDraft } from "../../shared/lib/storage/sessionDrafts";
 import { formatDuration } from "../../shared/utils/utils";
@@ -15,7 +15,7 @@ import { useBackClosesDialog } from "../../shared/lib/backButton";
 import { restoreFromBackup } from "../../shared/lib/storage/restoreBackup";
 import { normalizeTargetLevel, targetLevelLabels } from "../../entities/settings/model/types";
 import { AGENT_QUESTIONS, SAMPLE_QUESTIONS, type SampleQuestion } from "../../features/questions";
-import { PROBLEMS, PasteQuestionDialog, setUpPasted } from "../../features/coding";
+import { DESIGN_PROBLEMS, PROBLEMS, PasteQuestionDialog, setUpPasted } from "../../features/coding";
 import { areaTrends, type AreaTrend, type JudgedInterview } from "./areaTrends";
 
 export const NEW_INTERVIEW_PREFIX = "New interview";
@@ -58,11 +58,9 @@ const STATUS_LABEL: Record<SessionStatus, string> = {
 /** Everything the dashboard shows, kept apart by kind of interview: their scores don't compare. */
 export async function loadSessions(): Promise<AllData> {
   const { canvases } = await window.canvasAPI.list();
-  const [design, coding] = await Promise.all([
-    loadKind(canvases.filter((c) => c.kind !== "coding")),
-    loadKind(canvases.filter((c) => c.kind === "coding")),
-  ]);
-  return { "system-design": design, coding };
+  const of = (kind: SessionKind) => loadKind(canvases.filter((c) => (c.kind ?? "system-design") === kind));
+  const [design, coding, lowLevel] = await Promise.all([of("system-design"), of("coding"), of("low-level-design")]);
+  return { "system-design": design, coding, "low-level-design": lowLevel };
 }
 
 async function loadKind(canvases: CanvasMeta[]): Promise<HomeData> {
@@ -219,7 +217,7 @@ type Props = {
   onNewSession: () => void;
   /** Start a new interview on one of the built-in questions. */
   onStartSample?: (question: SampleQuestion) => void;
-  /** Start a coding interview on this problem. */
+  /** Start a coding or low-level design interview on this problem. */
   onStartCoding: (problem: CodingProblem) => Promise<void>;
 };
 
@@ -229,7 +227,10 @@ export function HomePage({ onOpenSession, onNewSession, onStartSample, onStartCo
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [phoneOpen, setPhoneOpen] = useState(false);
   const [all, setAll] = useState<AllData>();
-  const [kind, setKind] = useState<SessionKind>(() => (localStorage.getItem(KIND_KEY) === "coding" ? "coding" : "system-design"));
+  const [kind, setKind] = useState<SessionKind>(() => {
+    const last = localStorage.getItem(KIND_KEY) as SessionKind;
+    return last in SESSION_KIND_LABELS ? last : "system-design";
+  });
   const [pasting, setPasting] = useState(false);
   const data = all?.[kind];
   const [error, setError] = useState<string>();
@@ -274,7 +275,7 @@ export function HomePage({ onOpenSession, onNewSession, onStartSample, onStartCo
       });
       if (loaded) setAll(loaded);
       // A fresh browser (or cleared site data): bring interviews back from the disk backup.
-      if (LOCAL_AI && settings.backupEnabled && loaded && loaded["system-design"].rows.length + loaded.coding.rows.length === 0) {
+      if (LOCAL_AI && settings.backupEnabled && loaded && Object.values(loaded).every((k) => k.rows.length === 0)) {
         await handleRestore(true);
       }
     })();
@@ -357,6 +358,13 @@ export function HomePage({ onOpenSession, onNewSession, onStartSample, onStartCo
             Solve a problem in Java while {settings.interviewerName || "Hobbs"} watches and asks
           </span>
         </button>
+        <button type="button" aria-pressed={kind === "low-level-design"} onClick={() => chooseKind("low-level-design")}>
+          <Blocks size={20} aria-hidden="true" />
+          <span>
+            <strong>Low-level design</strong>
+            Design the classes, build them in Java, then take a change
+          </span>
+        </button>
       </div>
 
       {kind === "coding" ? (
@@ -372,6 +380,18 @@ export function HomePage({ onOpenSession, onNewSession, onStartSample, onStartCo
           </div>
           <div className="home-samples">
             {PROBLEMS.map((p) => (
+              <button key={p.id} type="button" className="home-sample" onClick={() => void onStartCoding(p)}>
+                {p.title} <span className={`problem-difficulty problem-difficulty--${p.difficulty?.toLowerCase()}`}>{p.difficulty}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      ) : kind === "low-level-design" ? (
+        <section className="home-card">
+          <h2>Start a low-level design interview</h2>
+          <p className="home-hint">You decide which classes there are. The tests only use one of them, and partway through the requirements change.</p>
+          <div className="home-samples">
+            {DESIGN_PROBLEMS.map((p) => (
               <button key={p.id} type="button" className="home-sample" onClick={() => void onStartCoding(p)}>
                 {p.title} <span className={`problem-difficulty problem-difficulty--${p.difficulty?.toLowerCase()}`}>{p.difficulty}</span>
               </button>
@@ -437,7 +457,7 @@ export function HomePage({ onOpenSession, onNewSession, onStartSample, onStartCo
       </section>
 
       <section className="home-card">
-        <h2>Your {kind === "coding" ? "coding" : "system design"} interviews</h2>
+        <h2>Your {SESSION_KIND_LABELS[kind].toLowerCase()} interviews</h2>
         {!data ? (
           <p className="home-empty">Loading…</p>
         ) : data.rows.length === 0 ? (
@@ -504,7 +524,7 @@ export function HomePage({ onOpenSession, onNewSession, onStartSample, onStartCo
           question={openCard.question}
           onClose={() => setOpenCard(undefined)}
           openInterview={{
-            label: openCard.row.canvas.kind === "coding" ? "Open the problem and your code" : "Open the question and your design",
+            label: (openCard.row.canvas.kind ?? "system-design") === "system-design" ? "Open the question and your design" : "Open the problem and your code",
             onClick: () => onOpenSession(openCard.row.canvas.id, openCard.row.canvas.kind),
           }}
         />

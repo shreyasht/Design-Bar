@@ -1,5 +1,11 @@
 /** What a session practises. Sessions from before coding interviews have no kind. */
-export type SessionKind = "system-design" | "coding";
+export type SessionKind = "system-design" | "coding" | "low-level-design";
+
+export const SESSION_KIND_LABELS: Record<SessionKind, string> = {
+  "system-design": "System design",
+  coding: "Coding",
+  "low-level-design": "Low-level design",
+};
 
 export type CodeLanguage = "java";
 
@@ -33,7 +39,14 @@ export type CodingProblem = {
   hidden: CodingTest[];
   /** What the interviewer asks once it works. */
   followUp?: string;
+  /** Only low-level design problems have one: the change you build partway through. `followUp` announces it. */
+  change?: DesignChange;
+  /** What good designs of this problem keep apart. Only the judge sees it. */
+  judgeNotes?: string[];
 };
+
+/** New requirements for a low-level design problem. From then on its tests take the place of the first ones. */
+export type DesignChange = Pick<CodingProblem, "statement" | "examples" | "hidden">;
 
 export type TestOutcome = {
   name: string;
@@ -54,6 +67,8 @@ export type CodeRun = {
   /** Compiler messages, or what a program without tests printed. */
   printed: string;
   ms: number;
+  /** In a low-level design interview: a run with the tests for the change, or of your own main method. */
+  of?: "change" | "main";
 };
 
 /** The coding part of a saved session file (see ExcalidrawFile). */
@@ -63,18 +78,23 @@ export type CodingFile = {
   /** A built-in problem by its id, or a pasted one in full. */
   problemId?: string;
   problem?: CodingProblem;
+  /** The change to a low-level design problem has been given. */
+  changed?: boolean;
 };
 
 /** The coding part of a recording. */
 export type CodingRecord = {
   language: CodeLanguage;
-  problem: Omit<CodingProblem, "hidden">;
+  problem: Omit<CodingProblem, "hidden" | "change"> & { change?: Omit<DesignChange, "hidden"> };
   startCode: string;
   /** The code as it stands; the final code once the recording is done. */
   code: string;
   /** Whether running code was allowed. */
   canRun: boolean;
 };
+
+/** A low-level design interview: you design the classes yourself, and build one change to the requirements. */
+export const isLowLevelDesign = (coding: Pick<CodingRecord, "problem"> | undefined): boolean => Boolean(coding?.problem.change);
 
 /** Results by group, e.g. for "5 of 8 hidden tests passed". */
 export function countTests(run: CodeRun, group?: TestOutcome["group"]): { passed: number; total: number } {

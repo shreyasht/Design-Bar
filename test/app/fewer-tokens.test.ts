@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import "./setup";
 import type { ChatbotMessage } from "../../src/entities/chatbot";
 import { askForNudge } from "../../src/features/chatbot/lib/canvasNudge";
-import { askForCodeNudge } from "../../src/features/chatbot/lib/codeNudge";
+import { askForCodeNudge, askForDesignNudge } from "../../src/features/chatbot/lib/codeNudge";
 import { askChatbot } from "../../src/features/chatbot/lib/runChatbot";
 
 type Sent = { role: string; content: string }[];
@@ -29,12 +29,13 @@ const clock = (minutes: number) => ({ elapsedMs: minutes * 60_000, limitMs: 45 *
 
 const kinds = [
   ["design", undefined],
-  ["coding", "em"],
+  ["coding", { kind: "coding", level: "em" }],
+  ["low-level design", { kind: "low-level-design", level: "em" }],
 ] as const;
 
-describe.each(kinds)("a %s interview", (_name, codingLevel) => {
+describe.each(kinds)("a %s interview", (_name, round) => {
   const turn = (history: ChatbotMessage[], words: string, minutes: number, work: string) =>
-    askChatbot("local", "fast", "Design a shop.", history, words, clock(minutes), "Staff Engineer", "Hobbs", undefined, work, codingLevel);
+    askChatbot("local", "fast", "Design a shop.", history, words, clock(minutes), "Staff Engineer", "Hobbs", undefined, work, round);
 
   it("starts every turn with all of the turn before, though the clock and your work have changed", async () => {
     answer("Okay 7. What breaks first?");
@@ -60,6 +61,7 @@ describe.each(kinds)("a %s interview", (_name, codingLevel) => {
 describe.each([
   ["canvas", askForNudge],
   ["code", askForCodeNudge],
+  ["design", askForDesignNudge],
 ])("a look at the %s", (_name, ask) => {
   it("starts like the look before", async () => {
     answer("QUIET");

@@ -123,11 +123,11 @@ export function useCanvasProcess(options?: CanvasProcessOptions) {
     [scheduleSave],
   );
 
-  const handleCodeChange = useCallback(
-    (code: string) => {
+  const handleCodingChange = useCallback(
+    (change: Partial<Pick<CodingFile, "code" | "changed">>) => {
       const { coding } = sceneRef.current;
       if (!coding) return;
-      sceneRef.current = { ...sceneRef.current, coding: { ...coding, code } };
+      sceneRef.current = { ...sceneRef.current, coding: { ...coding, ...change } };
       scheduleSave();
     },
     [scheduleSave],
@@ -174,7 +174,7 @@ export function useCanvasProcess(options?: CanvasProcessOptions) {
 
   const handleDeleteCanvas = useCallback(
     async (canvas: CanvasMeta) => {
-      const thing = kind === "coding" ? "interview" : "canvas";
+      const thing = kind === "system-design" ? "canvas" : "interview";
       const message =
         canvas.id === activeCanvasId && isRecording
           ? `Delete this ${thing}? The active recording will be stopped first.`
@@ -281,7 +281,7 @@ export function useCanvasProcess(options?: CanvasProcessOptions) {
     refreshCanvases,
     openCanvas,
     handleSceneChange,
-    handleCodeChange,
+    handleCodingChange,
     handleThemeChange,
     handleCreateCanvas,
     handleRenameCanvas,

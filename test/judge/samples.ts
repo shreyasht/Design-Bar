@@ -1,10 +1,12 @@
-// Made-up interviews (three system design, two about building AI agents, two coding) with the scores a fair judge should give them.
+// Made-up interviews (three system design, two about building AI agents, two coding, two low-level design) with the scores a fair judge should give them.
 // Used offline in the tests (with stand-in judge replies) and by
 // `npm run judge:check`, which puts them in front of your real judge.
 
+import { readFileSync } from "node:fs";
 import type { RecordingSession } from "../../src/entities/recording";
 import type { TargetLevel } from "../../src/entities/settings/model/types";
 import { AGENT_QUESTIONS } from "../../src/features/questions/model/sampleQuestions";
+import { DESIGN_PROBLEMS } from "../../src/features/coding/model/designProblems";
 import { PROBLEMS } from "../../src/features/coding/model/problems";
 import { problemText, toRecord } from "../../src/features/coding/lib/sessions";
 import { InterviewBuilder } from "./builder";
@@ -432,3 +434,115 @@ const weakCoding: Sample = {
 };
 
 export const CODING_SAMPLES: Sample[] = [strongCoding, weakCoding];
+
+// Both of these pass every test before the change, with the code in test/fixtures/designs.
+// Only the design tells them apart.
+const parkingLot = DESIGN_PROBLEMS.find((p) => p.id === "parking-lot")!;
+const parkingCode = (name: string) => readFileSync(new URL(`../fixtures/designs/parking-lot/${name}.java`, import.meta.url), "utf8");
+const MANY = parkingCode("many-classes");
+const ONE = parkingCode("one-class");
+/** What the tests for the change really say about that code. test/app/low-level-interview.test.ts checks it. */
+const EXAMPLE = 'new ParkingLot(0, 1, 1) enter("KA-01", "car", 0) enter("KA-02", "truck", 0) leave("KA-01", 60) leave("KA-02", 130)';
+const failsOldPrices = [
+  { group: "example" as const, name: "example 1", input: EXAMPLE, expected: "0", output: '20 from call 3, leave("KA-01", 60)' },
+  { name: "the lowest number first, also after someone left", expected: "0", output: '20 from call 4, leave("C2", 10)' },
+  { name: "leaving twice", expected: "0", output: '20 from call 2, leave("C1", 10)' },
+  { name: "one minute over the free hour", expected: "10", output: '40 from call 4, leave("B1", 61)' },
+  { name: "a motorcycle in a large spot pays its own price", expected: "30", output: '80 from call 2, leave("B1", 200)' },
+  { name: "exactly two hours, and one minute more", expected: "20", output: '40 from call 3, leave("C1", 120)' },
+  { name: "the free hour starts again on the next visit", expected: "20", output: '40 from call 2, leave("C1", 90)' },
+];
+const failsFreeHour = [
+  { group: "example" as const, name: "example 1", input: EXAMPLE, expected: "100", output: '150 from call 4, leave("KA-02", 130)' },
+  { name: "one minute over the free hour", expected: "10", output: '20 from call 4, leave("B1", 61)' },
+  { name: "a motorcycle in a large spot pays its own price", expected: "30", output: '40 from call 2, leave("B1", 200)' },
+  { name: "exactly two hours, and one minute more", expected: "20", output: '40 from call 3, leave("C1", 120)' },
+  { name: "the free hour starts again on the next visit", expected: "20", output: '40 from call 2, leave("C1", 90)' },
+];
+/** The first code with the new prices squeezed in; it still charges for the free hour. */
+const ONE_PATCHED = ONE.replace("return Math.max(1, (minutes + 59) / 60) * 20;", 'if (minutes <= 60) return 0;\n        return (minutes + 59) / 60 * (vehicle.equals("motorcycle") ? 10 : vehicle.equals("car") ? 20 : 50);');
+
+const strongLowLevel: Sample = {
+  id: "strong-parking-lot",
+  level: "em",
+  overall: [4, 5],
+  areas: {
+    "Scope & Questions": [3, 5],
+    "Classes & Responsibilities": [4, 5],
+    Boundaries: [4, 5],
+    "Working Code": [4, 5],
+    "Taking the Change": [4, 5],
+    "Two at Once": [3, 5],
+  },
+  session: new InterviewBuilder({ id: "sample-strong-low-level", title: "Parking Lot", question: problemText(parkingLot), minutes: 44 })
+    .solving(toRecord(parkingLot, { language: "java", code: "" }, true))
+    .asks("0:05", "Hi, I'm Hobbs. Today you'll design a small system called Parking Lot, and build it. Take a moment to read the brief, then tell me what it has to do and what you'd leave out.")
+    .say("1:00", "So cars come in, get the smallest spot that fits, and pay per started hour when they leave. One floor, no bookings, no payment machine, I'd leave those out. One question first. Do the prices change, or is twenty an hour here to stay?")
+    .asks("1:40", "Assume it's twenty for now. What does that change for you?")
+    .say("2:00", "I'd keep the price away from the rest either way, it's the rule a car park is most likely to change. The sizes and which vehicle fits where will hardly move, so those can be plain.")
+    .asks("3:00", "Okay. Which classes do you see, and what is each one in charge of?")
+    .say("3:20", "Spot knows its size and number and whether it's taken, and only it changes that. A spot plan holds all the spots and picks the right one. A stay is one visit, which vehicle, which spot, since when. Pricing turns minutes into money. ParkingLot just connects them and keeps the stays by plate.")
+    .asks("5:10", "Why isn't the fitting rule in the spot plan?")
+    .say("5:25", "It could be. I put it with the kind of vehicle because that's the thing that knows how big it is, and the plan only asks. With one rule either place works, but with it in the plan I'd add a case there for every new vehicle.")
+    .asks("6:30", "Fair. Go ahead and build it.")
+    .code("12:00", MANY.slice(0, MANY.indexOf("public interface Pricing")))
+    .say("12:30", "The front class is done, it reads the way I explained it. Now the parts behind it.")
+    .code("20:00", MANY)
+    .say("20:40", "Before the tests, my own scenario. One medium, one large. A car takes M1, a second car takes L1, then a truck should be turned away. After the second car leaves, the truck gets in.")
+    .run("21:30", { example: 2, hidden: 9 })
+    .say("22:00", "All of them pass. One thing I looked at is the exact hour, sixty minutes must cost twenty and not forty. The rounding up handles it.")
+    .curveball("24:00", parkingLot.followUp)
+    .say("25:00", "Only the pricing. The stay already knows the kind of vehicle, and pricing is already handed that with the minutes. Finding a spot, the stays and the front methods don't move. The price goes by the vehicle and not by the spot, so a motorcycle in a large spot still pays ten.")
+    .run("26:00", { example: 0, hidden: 4 }, failsOldPrices, "change")
+    .code("31:00", parkingCode("many-classes.changed"))
+    .run("31:30", { example: 1, hidden: 10 }, [], "change")
+    .say("32:00", "Everything passes with the new prices. I put the rates in a map that's handed in, so next season is a new line there and no new code.")
+    .asks("33:00", "What would be a change your design doesn't like?")
+    .say("33:20", "Charging by time of day. Pricing only gets a number of minutes, so I'd have to give it the start and the end. That touches the interface and the one line that calls it, I can live with that.")
+    .clock("40:00", "five-left-45", "We have about five minutes left. Suppose there are two gates, and two cars ask for a spot at the same moment. What could go wrong in your design?")
+    .say("40:30", "Both could find the same free spot before either of them takes it, so two cars are sent to M1. Finding and taking happen in one method of the spot plan, so that's the place to lock. The map of stays needs it as well. For one car park I'd simply put one lock around enter and leave, nobody will notice the wait.")
+    .say("43:00", "To sum up, one class per rule, the price is the part I expect to change, and it did. With another day I'd write tests for the pricing on its own.")
+    .build(),
+};
+
+const weakLowLevel: Sample = {
+  id: "weak-parking-lot",
+  level: "em",
+  overall: [1, 2],
+  areas: {
+    "Classes & Responsibilities": [1, 2],
+    Boundaries: [1, 2],
+    "Working Code": [3, 5],
+    "Taking the Change": [1, 2],
+    "Two at Once": [1, 2],
+  },
+  session: new InterviewBuilder({ id: "sample-weak-low-level", title: "Parking Lot", question: problemText(parkingLot), minutes: 45 })
+    .solving(toRecord(parkingLot, { language: "java", code: "" }, true))
+    .asks("0:05", "Hi, I'm Hobbs. Today you'll design a small system called Parking Lot, and build it. Take a moment to read the brief, then tell me what it has to do and what you'd leave out.")
+    .say("0:40", "It's a parking lot, I know this one. I'd use singleton and factory and the strategy pattern. Let me just start with the code.")
+    .asks("1:10", "Before you do, which classes do you see, and what is each one in charge of?")
+    .say("1:30", "Just the parking lot for now, it has everything. I can split it later if there's time.")
+    .asks("2:10", "What would make you split it?")
+    .say("2:30", "I don't know, if it gets too big I guess.")
+    .code("12:00", ONE.slice(0, ONE.indexOf("    public int leave")) + "}\n")
+    .say("12:40", "So I have an array for the spots and two maps, one for the time and one for the vehicle.")
+    .asks("13:30", "If you add something about a car later, where does it go?")
+    .say("13:50", "Another map probably.")
+    .code("21:00", ONE)
+    .run("21:30", { example: 2, hidden: 9 })
+    .say("21:50", "Everything is green, so I'm done I think.")
+    .curveball("23:00", parkingLot.followUp)
+    .say("24:00", "It's just the fee, I'll put some ifs in there.")
+    .code("29:00", ONE_PATCHED)
+    .run("29:20", { example: 0, hidden: 6 }, failsFreeHour, "change")
+    .say("30:00", "It says one fifty and not a hundred. Maybe the rate is wrong.")
+    .asks("31:00", "Which minutes is the truck paying for in your code?")
+    .say("31:30", "All of them, a hundred and thirty. That's what it stayed. I don't see the problem.")
+    .run("36:00", { example: 0, hidden: 6 }, failsFreeHour, "change")
+    .clock("40:00", "five-left-45", "We have about five minutes left. Suppose there are two gates, and two cars ask for a spot at the same moment. What could go wrong in your design?")
+    .say("40:30", "Nothing I think, the computer does one after the other. You could make everything synchronized.")
+    .say("43:00", "That's it from me, most of the tests pass.")
+    .build(),
+};
+
+export const LOW_LEVEL_SAMPLES: Sample[] = [strongLowLevel, weakLowLevel];

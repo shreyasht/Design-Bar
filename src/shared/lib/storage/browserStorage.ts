@@ -141,7 +141,7 @@ const canvasAPI: Window["canvasAPI"] = {
     if (!trimmed) throw new Error("Canvas name is required.");
     const index = await readIndex();
     const now = new Date().toISOString();
-    const canvas: CanvasMeta = { id: newId(), name: trimmed, createdAt: now, updatedAt: now, ...(kind === "coding" && { kind }) };
+    const canvas: CanvasMeta = { id: newId(), name: trimmed, createdAt: now, updatedAt: now, ...(kind && kind !== "system-design" && { kind }) };
     await put(canvasKey(canvas.id), blankExcalidrawFile());
     backupJson(backupPaths.canvas(canvas.id), blankExcalidrawFile());
     index.canvases.push(canvas);

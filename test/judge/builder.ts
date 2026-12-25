@@ -45,6 +45,7 @@ export class InterviewBuilder {
   private speech: { startMs: number; endMs: number; text: string }[] = [];
   private curveballAt?: { atMs: number; text: string };
   private coding?: CodingRecord;
+  private nudges: string[] = [];
 
   constructor(private info: { id: string; title: string; question: string; minutes: number }) {}
 
@@ -60,6 +61,13 @@ export class InterviewBuilder {
 
   asks(at: string, words: string): this {
     this.event(at, "interviewer_response", words);
+    return this;
+  }
+
+  /** What he says because of the clock, e.g. with key "five-left-45". */
+  clock(at: string, key: string, words: string): this {
+    this.nudges.push(key);
+    this.event(at, "interviewer_pacing", words);
     return this;
   }
 
@@ -106,12 +114,13 @@ export class InterviewBuilder {
   }
 
   /** A test run with this many tests passed; `failed` are the ones that weren't. */
-  run(at: string, passed: { example: number; hidden: number }, failed: Partial<TestOutcome>[] = []): this {
+  run(at: string, passed: { example: number; hidden: number }, failed: Partial<TestOutcome>[] = [], of?: CodeRun["of"]): this {
     const pass = (group: "example" | "hidden") => (_: unknown, i: number): TestOutcome => ({ name: `${group} ${i + 1}`, group, status: "passed", input: "x = 1", expected: "1", output: "1" });
     const run: CodeRun = {
       status: "ok",
       printed: "",
       ms: 900,
+      ...(of && { of }),
       tests: [
         ...Array.from({ length: passed.example }, pass("example")),
         ...Array.from({ length: passed.hidden }, pass("hidden")),
@@ -155,7 +164,7 @@ export class InterviewBuilder {
       interview: {
         baseMinutes: 45,
         extensions: 0,
-        nudges: [],
+        nudges: this.nudges,
         ...(this.curveballAt && { curveball: this.curveballAt }),
       },
     };

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ChatbotMessage, ChatbotState } from "../../entities/chatbot";
 import type { SessionKind } from "../../entities/coding";
 import type { RecordedAction } from "../../features/recorder";
@@ -13,6 +13,7 @@ import {
   joinAnswer,
   shouldReask,
   takeYourTimeLine,
+  type CodeRound,
   type InterviewTiming,
   type PreparedReply,
 } from "../../features/chatbot";
@@ -67,7 +68,8 @@ type ChatbotProcessOptions = {
 
 export function useChatbotProcess(options: ChatbotProcessOptions) {
   const { settings, chatbotStateRef, startedAtMs, getTiming, readCanvas, kind, lastTypedAt, canvasId, onRecordCustomEvent } = options;
-  const codingLevel = kind === "coding" ? normalizeTargetLevel(settings.targetLevel) : undefined;
+  const level = normalizeTargetLevel(settings.targetLevel);
+  const round = useMemo<CodeRound | undefined>(() => (kind && kind !== "system-design" ? { kind, level } : undefined), [kind, level]);
   const [chatbotState, setChatbotState] = useState<ChatbotState>(defaultChatbotState);
   const voiceInputRef = useRef<VoiceInput>();
   const loadedCanvasRef = useRef<string>();
@@ -209,7 +211,7 @@ export function useChatbotProcess(options: ChatbotProcessOptions) {
         settings.interviewerName || "Hobbs",
         speech ? (delta) => speech.push(delta) : undefined,
         readCanvas?.(),
-        codingLevel,
+        round,
         controller.signal,
       )
         .then((text) => {
@@ -284,7 +286,7 @@ export function useChatbotProcess(options: ChatbotProcessOptions) {
         },
       };
     },
-    [settings, chatbotStateRef, startedAtMs, getTiming, readCanvas, codingLevel, onRecordCustomEvent, updateChatbotState],
+    [settings, chatbotStateRef, startedAtMs, getTiming, readCanvas, round, onRecordCustomEvent, updateChatbotState],
   );
 
   const handleSend = useCallback(
@@ -570,8 +572,8 @@ export function useChatbotProcess(options: ChatbotProcessOptions) {
       targetLevelLabels[normalizeTargetLevel(s.targetLevel)],
       s.interviewerName || "Hobbs",
       undefined,
-      codingLevel && readCanvas?.(),
-      codingLevel,
+      round && readCanvas?.(),
+      round,
     )
       .then((text) => {
         // Don't talk over an answer that started meanwhile.

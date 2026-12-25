@@ -1,10 +1,12 @@
 import type { ChatMessage } from "../../../shared/lib/ai/chatCompletion";
+import { isLowLevelDesign, type CodingRecord } from "../../../entities/coding";
 import type { RecordingSession } from "../../../entities/recording";
 import { normalizeTargetLevel, targetLevelLabels, type TargetLevel } from "../../../entities/settings/model/types";
 import { LEVEL_BARS, barFor, rubricFor } from "../model/rubric";
 import { AGENT_READING_LIST, READING_LIST } from "../model/readingList";
 import { isAgentQuestion } from "../../../shared/lib/agentQuestion";
 import { buildCodingJudgePrompt, buildCodingStrongAnswerPrompt } from "./buildCodingJudgePrompt";
+import { buildLowLevelJudgePrompt, buildLowLevelStrongAnswerPrompt } from "./buildLowLevelJudgePrompt";
 import { clock, clockText, interviewText, lineText, rubricText, scoringRules, strongAnswerText } from "./judgeText";
 import type { Interview, Line } from "../lib/timeline";
 
@@ -29,6 +31,7 @@ export function buildJudgePrompt(
   strongAnswer: string[],
   targetLevel?: TargetLevel,
 ): ChatMessage[] {
+  if (isLowLevelDesign(session.coding)) return buildLowLevelJudgePrompt(session, interview, strongAnswer, targetLevel);
   if (session.coding) return buildCodingJudgePrompt(session, interview, strongAnswer, targetLevel);
   const level = normalizeTargetLevel(targetLevel);
   const levelLabel = targetLevelLabels[level];
@@ -77,7 +80,8 @@ Score it now, as JSON.`;
 }
 
 /** Asks what a strong answer covers. The interview itself is left out on purpose. */
-export function buildStrongAnswerPrompt(question: string, targetLevel?: TargetLevel, coding = false): ChatMessage[] {
+export function buildStrongAnswerPrompt(question: string, targetLevel?: TargetLevel, coding?: CodingRecord): ChatMessage[] {
+  if (coding && isLowLevelDesign(coding)) return buildLowLevelStrongAnswerPrompt(question, STRONG_ANSWER_POINTS, coding, targetLevel);
   if (coding) return buildCodingStrongAnswerPrompt(question, STRONG_ANSWER_POINTS, targetLevel);
   const level = normalizeTargetLevel(targetLevel);
   return [

@@ -2,7 +2,7 @@
 // by the local server, which commits and pushes it with your own git.
 
 import { LOCAL_AI } from "../../../shared/lib/ai/localMode";
-import { runSummary } from "../../../entities/coding";
+import { isLowLevelDesign, runSummary } from "../../../entities/coding";
 import type { JudgeObservation, JudgeReport, RecordingSession } from "../../../entities/recording";
 import { EXTENSION_MINUTES } from "../../../entities/recording/model/types";
 import { formatDuration } from "../../../shared/utils/utils";
@@ -56,7 +56,8 @@ export function buildScorecard(
   const lines: string[] = [];
   lines.push(`# ${title}`);
   lines.push("");
-  if (session.coding) lines.push("- **Interview:** coding (Java)");
+  const lowLevel = isLowLevelDesign(session.coding);
+  if (session.coding) lines.push(`- **Interview:** ${lowLevel ? "low-level design" : "coding"} (Java)`);
   lines.push(`- **Date:** ${new Date(session.startedAt).toLocaleString()}`);
   lines.push(`- **Status:** ${status.reason}`);
   lines.push(`- **Target level:** ${report.targetLevel ?? "not set"}`);
@@ -70,13 +71,16 @@ export function buildScorecard(
     lines.push(
       `- **Time:** planned ${meta.baseMinutes} min, ${meta.extensions} of 2 extensions used (${meta.extensions * EXTENSION_MINUTES} extra min)`,
     );
-    lines.push(`- **${session.coding ? "Follow-up" : "Curveball"}:** ${meta.curveball ? meta.curveball.text : "none"}`);
+    lines.push(`- **${lowLevel ? "Change" : session.coding ? "Follow-up" : "Curveball"}:** ${meta.curveball ? meta.curveball.text : "none"}`);
   }
   if (session.question) {
     lines.push("");
     lines.push("## Question");
     lines.push("");
     lines.push(session.question.trim());
+  }
+  if (meta?.curveball && session.coding?.problem.change) {
+    lines.push("", "## The change", "", session.coding.problem.change.statement);
   }
   if (session.coding) {
     const lastRun = [...session.events].reverse().find((e) => e.run)?.run;

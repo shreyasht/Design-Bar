@@ -2,6 +2,7 @@
 // drawn, in time order and split into phases. The judge reads these lines and
 // cites them by number, so every citation can be checked (see evidence.ts).
 
+import { isLowLevelDesign } from "../../../entities/coding";
 import type { InteractionEvent, RecordingSession } from "../../../entities/recording";
 import { buildSceneGraph, describeSceneGraph, type SceneGraph } from "../../../shared/lib/canvas/sceneGraph";
 import { isAgentQuestion } from "../../../shared/lib/agentQuestion";
@@ -55,7 +56,7 @@ function talkLines(session: RecordingSession): { before: Draft[]; lines: Draft[]
     const atMs = e.elapsedMs ?? 0;
     const text = e.summary.trim();
     if (!text) continue;
-    const who = session.coding && e.action === "interviewer_curveball" ? FOLLOW_UP : INTERVIEWER[e.action];
+    const who = session.coding && e.action === "interviewer_curveball" ? (isLowLevelDesign(session.coding) ? CHANGE : FOLLOW_UP) : INTERVIEWER[e.action];
     if (who) lines.push({ atMs, source: "interviewer", who, text });
     else if (e.action === "recording_left" || e.action === "recording_resumed") lines.push({ atMs, source: "interviewer", who: "Clock", text });
     else if (e.action === "speech") speech.push({ atMs, text });
@@ -177,6 +178,7 @@ function drawingLines(session: RecordingSession, graph: SceneGraph): Draft[] {
 // ---- phases ----
 
 const FOLLOW_UP = "Interviewer (follow-up)";
+const CHANGE = "Interviewer (change)";
 
 type PhaseGuide = {
   title: string;
@@ -279,6 +281,43 @@ const CODING_PHASES: PhaseGuide[] = [
   },
 ];
 
+const LOW_LEVEL_PHASES: PhaseGuide[] = [
+  {
+    title: "Scope",
+    share: [0, 0.11],
+    words: /\b(can (?:it|there|the|we|i)|do (?:we|i) need|should (?:it|we|i)|what if|assum\w*|clarif\w*|scope|leave out|brief|requirements?|rules?|allowed)\b/gi,
+    opener: /\b(?:in my own words|let me make sure|just to clarify|out of scope|the brief (?:says|is))\b/i,
+  },
+  {
+    title: "Class design",
+    share: [0.11, 0.27],
+    words: /\b(class(?:es)?|in charge of|responsib\w*|owns?|knows?|holds?|interface|enum|outline|belongs?|entit\w*|object|separate)\b/gi,
+    opener: /\b(?:(?:the|my) (?:main )?classes|i'd have (?:a|one|two|three|four|five)|in charge of|walk (?:me|you) through (?:your|my) (?:design|classes))\b/i,
+    activity: { code: 0.3 },
+  },
+  {
+    title: "Building the core",
+    share: [0.27, 0.62],
+    words: /\b(method|function|return|constructor|loop\w*|map|list|field|write|writing|type|run|runs|test\w*|pass\w*|fail\w*|fix\w*|compile\w*)\b/gi,
+    opener: /\b(?:(?:start|begin) (?:coding|writing|building)|let me (?:code|write|build|run)|i'll (?:code|write|build|start))\b/i,
+    activity: { code: 1, tests: 1 },
+  },
+  {
+    title: "The change",
+    startsWith: CHANGE,
+    share: [0.62, 0.89],
+    words: /\b(change\w*|touch\w*|new (?:rule|price|prices|requirement)|affect\w*|only place|stays? the same|swap\w*)\b/gi,
+    opener: /\b(?:this (?:touches|affects|only changes)|what changes is)\b/i,
+    activity: { code: 0.5, tests: 0.5 },
+  },
+  {
+    title: "Wrap-up",
+    share: [0.89, 1],
+    words: /\b(same (?:moment|time)|at once|lock\w*|synchroni\w*|thread\w*|next|another day|more time|sum(?:marise|marize| up)|we're at time|minutes left)\b/gi,
+    opener: /\b(?:to sum up|sum up your design|we're at time|about five minutes left|with more time|with another day)\b/i,
+  },
+];
+
 /** Marks how well a line fits a phase: its words, plus a small pull towards when that phase usually happens. */
 function fit(line: Draft, guide: PhaseGuide, totalMs: number): number {
   const { share, words: cue, opener, activity } = guide;
@@ -295,7 +334,9 @@ function fit(line: Draft, guide: PhaseGuide, totalMs: number): number {
  */
 function splitPhases(lines: Line[], session: RecordingSession): Phase[] {
   if (lines.length === 0) return [];
-  const PHASES = session.coding ? CODING_PHASES : isAgentQuestion(session.question) ? AGENT_PHASES : DESIGN_PHASES;
+  const PHASES = isLowLevelDesign(session.coding)
+    ? LOW_LEVEL_PHASES.filter((p) => p.startsWith !== CHANGE || session.interview?.curveball)
+    : session.coding ? CODING_PHASES : isAgentQuestion(session.question) ? AGENT_PHASES : DESIGN_PHASES;
   // An interview stopped early is measured against its planned length: ten minutes in is still requirements.
   const totalMs = Math.max(session.durationMs, (session.interview?.baseMinutes ?? 0) * 60_000 * 0.8);
   // best[p] = best total so far with the current line in phase p; came[i][p] = the phase of line i - 1.

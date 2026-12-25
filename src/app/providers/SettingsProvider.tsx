@@ -17,9 +17,13 @@ const SettingsContext = createContext<SettingsContextValue>({
 
 export function SettingsProvider({ children }: { children: React.ReactNode }) {
   const [settings, setSettings] = useState<Settings>(defaultSettings);
+  const [settled, setSettled] = useState(false);
 
   useEffect(() => {
-    void loadSettings().then(setSettings);
+    void loadSettings().then((loaded) => {
+      setSettings(loaded);
+      setSettled(true);
+    });
   }, []);
 
   const updateSettings = useCallback((patch: Partial<Settings>) => {
@@ -37,8 +41,8 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
 
   // Disk backup follows the folder and switch in Settings.
   useEffect(() => {
-    configureBackup({ enabled: settings.backupEnabled ?? true, dir: settings.backupDir || "~/SolveOutLoud" });
-  }, [settings.backupEnabled, settings.backupDir]);
+    configureBackup({ enabled: settings.backupEnabled ?? true, dir: settings.backupDir || "~/SolveOutLoud", settled });
+  }, [settings.backupEnabled, settings.backupDir, settled]);
 
   // Local mode: the app's fast model is the interviewer, its smart model the judge.
   useEffect(() => {

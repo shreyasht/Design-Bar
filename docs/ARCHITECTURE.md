@@ -103,7 +103,10 @@ turn, and the chat and the recording keep only what you heard. The browser conso
 turn took, from your last word to his first (`[turn]`).
 
 Everything is saved to IndexedDB as it happens and mirrored to `~/SolveOutLoud`, so a refresh or crash
-loses nothing.
+loses nothing. Audio is nearly all of what an interview takes up, so only the five newest recordings keep
+theirs in the browser. From the home page, `keepOldAudioOnDisk` (`browserStorage.ts`) reads each older file
+back from the folder, and removes the browser's copy only when the two are the same. The app then plays it
+from the folder. With backup off, nothing leaves the browser.
 
 ## The browser's Back button
 

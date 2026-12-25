@@ -3,7 +3,8 @@
 // The Electron app exposes four APIs on `window` from electron/preload.ts and
 // stores everything as files in the app's data folder. When the app runs in a
 // plain browser those APIs don't exist, so this module provides the same four
-// APIs backed by IndexedDB. Everything stays in the user's own browser.
+// APIs backed by IndexedDB. Everything stays in the user's own browser, except
+// that in local mode the audio of older recordings moves to the backup folder.
 
 import { defaultSettings, type Settings, type TargetLevel } from "../../../entities/settings/model/types";
 import type { CanvasIndex, CanvasMeta, ExcalidrawFile } from "../../../entities/canvas";
@@ -15,7 +16,18 @@ import type {
   RecordingSummary,
 } from "../../../entities/recording";
 
-import { backupBinary, backupJson, backupPaths, backupTrash } from "./diskBackup";
+import { LOCAL_AI } from "../ai/localMode";
+import {
+  audioDir,
+  backupBinary,
+  backupDir,
+  backupJson,
+  backupPaths,
+  backupTrash,
+  isOnDisk,
+  readBackupFile,
+  trashOnlyCopy,
+} from "./diskBackup";
 
 const DB_NAME = "system-design-ai";
 const DB_VERSION = 1;
@@ -28,6 +40,8 @@ const recordingPrefix = (canvasId: string) => `recording:${canvasId}:`;
 const recordingKey = (canvasId: string, sessionId: string) =>
   `${recordingPrefix(canvasId)}${sessionId}`;
 const audioKey = (canvasId: string, sessionId: string) => `audio:${canvasId}:${sessionId}`;
+const audioOnDiskPrefix = (canvasId: string) => `audio-on-disk:${canvasId}:`;
+const audioOnDiskKey = (canvasId: string, sessionId: string) => `${audioOnDiskPrefix(canvasId)}${sessionId}`;
 const judgeKey = (canvasId: string, sessionId: string) => `judge:${canvasId}:${sessionId}`;
 
 let dbPromise: Promise<IDBDatabase> | null = null;
@@ -80,6 +94,12 @@ async function getByPrefix<T>(prefix: string): Promise<T[]> {
   return done(db.transaction(STORE, "readonly").objectStore(STORE).getAll(range)) as Promise<T[]>;
 }
 
+async function keysByPrefix(prefix: string): Promise<string[]> {
+  const db = await openDb();
+  const range = IDBKeyRange.bound(prefix, `${prefix}\uffff`);
+  return done(db.transaction(STORE, "readonly").objectStore(STORE).getAllKeys(range)) as Promise<string[]>;
+}
+
 async function removeByPrefix(prefix: string): Promise<void> {
   const db = await openDb();
   const range = IDBKeyRange.bound(prefix, `${prefix}\uffff`);
@@ -124,6 +144,53 @@ export async function importCanvas(meta: CanvasMeta, data: ExcalidrawFile | null
   if (!index.canvases.some((c) => c.id === meta.id)) {
     index.canvases.push(meta);
     await writeIndex(index);
+  }
+}
+
+/** How many recordings, the newest, keep their audio in the browser too. */
+const AUDIO_KEPT = 5;
+
+/** Audio that's only in the backup folder now, and which folder that was. */
+type AudioOnDisk = { canvasId: string; sessionId: string; dir: string };
+
+export async function rememberAudioOnDisk(audio: AudioOnDisk): Promise<void> {
+  await put(audioOnDiskKey(audio.canvasId, audio.sessionId), audio);
+}
+
+async function removeAudioFromBrowser(audio: AudioOnDisk): Promise<void> {
+  const key = audioKey(audio.canvasId, audio.sessionId);
+  // One transaction, so it's never in neither place.
+  const store = (await openDb()).transaction(STORE, "readwrite").objectStore(STORE);
+  if (!(await done(store.count(key)))) return; // deleted meanwhile
+  store.put(audio, audioOnDiskKey(audio.canvasId, audio.sessionId));
+  await done(store.delete(key));
+}
+
+/**
+ * Keep the browser light: audio of all but the newest recordings stays only in the backup folder.
+ * It leaves the browser once the file there has been read back and is the same.
+ */
+export async function keepOldAudioOnDisk(signal?: AbortSignal): Promise<void> {
+  const dir = audioDir();
+  if (!dir) return;
+  // After a change of folder, bring along what's only in the one before.
+  for (const audio of await getByPrefix<AudioOnDisk>("audio-on-disk:")) {
+    if (signal?.aborted) return;
+    if (audio.dir === dir) continue;
+    const file = backupPaths.audio(audio.canvasId, audio.sessionId);
+    const data = await readBackupFile(file, audio.dir).catch(() => null);
+    if (data && (await isOnDisk(file, data, dir))) await rememberAudioOnDisk({ ...audio, dir });
+  }
+  const inBrowser = new Set(await keysByPrefix("audio:"));
+  const recordings = (await getByPrefix<RecordingSession>("recording:"))
+    .filter((r) => inBrowser.has(audioKey(r.canvasId, r.sessionId)))
+    .sort((a, b) => b.startedAt.localeCompare(a.startedAt));
+  for (const { canvasId, sessionId } of recordings.slice(AUDIO_KEPT)) {
+    if (signal?.aborted) return;
+    const data = await get<ArrayBuffer>(audioKey(canvasId, sessionId));
+    if (data && (await isOnDisk(backupPaths.audio(canvasId, sessionId), data, dir))) {
+      await removeAudioFromBrowser({ canvasId, sessionId, dir });
+    }
   }
 }
 
@@ -193,11 +260,14 @@ const canvasAPI: Window["canvasAPI"] = {
   async delete(canvasId: string) {
     const index = await readIndex();
     const nextCanvases = index.canvases.filter((canvas) => canvas.id !== canvasId);
+    const onDisk = await getByPrefix<AudioOnDisk>(audioOnDiskPrefix(canvasId));
     await remove(canvasKey(canvasId));
     await removeByPrefix(recordingPrefix(canvasId));
     await removeByPrefix(`audio:${canvasId}:`);
+    await removeByPrefix(audioOnDiskPrefix(canvasId));
     await removeByPrefix(`judge:${canvasId}:`);
     backupTrash(backupPaths.canvasDir(canvasId));
+    for (const audio of onDisk) trashOnlyCopy(backupPaths.audio(canvasId, audio.sessionId), audio.dir);
     await writeIndex({
       canvases: nextCanvases,
       lastActiveId: index.lastActiveId === canvasId ? nextCanvases[0]?.id : index.lastActiveId,
@@ -239,11 +309,14 @@ const recordingAPI: Window["recordingAPI"] = {
   },
 
   async delete(canvasId: string, sessionId: string) {
+    const onDisk = await get<AudioOnDisk>(audioOnDiskKey(canvasId, sessionId));
     await remove(recordingKey(canvasId, sessionId));
     await remove(audioKey(canvasId, sessionId));
+    await remove(audioOnDiskKey(canvasId, sessionId));
     await remove(judgeKey(canvasId, sessionId));
     backupTrash(backupPaths.recording(canvasId, sessionId));
     backupTrash(backupPaths.audio(canvasId, sessionId));
+    if (onDisk) trashOnlyCopy(backupPaths.audio(canvasId, sessionId), onDisk.dir);
     backupTrash(backupPaths.judge(canvasId, sessionId));
     return listRecordings(canvasId);
   },
@@ -254,7 +327,15 @@ const recordingAPI: Window["recordingAPI"] = {
   },
 
   async loadAudio(canvasId: string, sessionId: string) {
-    return (await get<ArrayBuffer>(audioKey(canvasId, sessionId))) ?? null;
+    const inBrowser = await get<ArrayBuffer>(audioKey(canvasId, sessionId));
+    if (inBrowser || !LOCAL_AI) return inBrowser ?? null;
+    const onDisk = await get<AudioOnDisk>(audioOnDiskKey(canvasId, sessionId));
+    // The folder may have been moved since, and the new place set in Settings.
+    for (const dir of new Set([onDisk?.dir ?? backupDir(), backupDir()])) {
+      const data = await readBackupFile(backupPaths.audio(canvasId, sessionId), dir).catch(() => null);
+      if (data) return data;
+    }
+    return null;
   },
 
   async saveJudge(canvasId: string, sessionId: string, report: JudgeReport) {

@@ -1,8 +1,8 @@
 // Rebuild the browser's storage from the disk backup (local mode), e.g. after
 // clearing site data or in a fresh browser. Only adds what's missing.
 
-import { importCanvas } from "./browserStorage";
-import { backupPaths, listBackup, readBackupFile, withoutBackup } from "./diskBackup";
+import { importCanvas, rememberAudioOnDisk } from "./browserStorage";
+import { backupDir, backupPaths, listBackup, readBackupFile, withoutBackup } from "./diskBackup";
 import { saveChatDraft } from "./sessionDrafts";
 import type { ExcalidrawFile } from "../../../entities/canvas";
 import type { JudgeReport, RecordingSession } from "../../../entities/recording";
@@ -24,6 +24,7 @@ export function restoredText({ restored, recordings }: RestoreResult): string {
 }
 
 export async function restoreFromBackup(): Promise<RestoreResult> {
+  const dir = backupDir();
   const listing = await listBackup();
   const result: RestoreResult = { found: listing?.canvases.length ?? 0, restored: 0, recordings: 0 };
   if (!listing) return result;
@@ -41,10 +42,8 @@ export async function restoreFromBackup(): Promise<RestoreResult> {
         const session = await readJson<RecordingSession>(backupPaths.recording(item.id, rec.sessionId));
         if (!session) continue;
         await window.recordingAPI.save(item.id, session);
-        if (rec.hasAudio) {
-          const audio = await readBackupFile(backupPaths.audio(item.id, rec.sessionId));
-          if (audio) await window.recordingAPI.saveAudio(item.id, rec.sessionId, audio);
-        }
+        // Audio stays in the folder and plays from there.
+        if (rec.hasAudio) await rememberAudioOnDisk({ canvasId: item.id, sessionId: rec.sessionId, dir });
         if (rec.hasJudge) {
           const report = await readJson<JudgeReport>(backupPaths.judge(item.id, rec.sessionId));
           if (report) await window.recordingAPI.saveJudge(item.id, rec.sessionId, report);

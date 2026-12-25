@@ -290,7 +290,7 @@ function SavedSection({ settings, set }: SectionProps) {
         <Switch label="Back up to disk" on={settings.backupEnabled} onChange={(on) => set("backupEnabled", on)} />
         <Text
           label="Folder"
-          hint="Plain files, inside your home folder."
+          hint="Your interviews are kept here, so don't delete it. Must be inside your home folder."
           value={settings.backupDir}
           placeholder="~/SolveOutLoud"
           onChange={(v) => set("backupDir", v)}

@@ -201,8 +201,9 @@ Optional settings:
 
 - **Disk backup (on by default):** every canvas, chat, recording (with audio) and judge report is
   copied as plain files to `~/SolveOutLoud` (change it in Settings). Deleted items move to
-  `~/SolveOutLoud/_deleted`, never removed. On a fresh browser, the home page restores everything from
-  that folder automatically, and Settings → Saved interviews → **Restore** does it on demand.
+  `~/SolveOutLoud/_deleted`, never removed. The audio of all but your five newest recordings is kept only
+  in this folder, so the browser stays small: don't delete it. On a fresh browser, the home page restores
+  everything from that folder automatically, and Settings → Saved interviews → **Restore** does it on demand.
 - **Used this app when it was called Design Bar?** Nothing to do. `~/DesignBar`, `design-bar.config.json`
   and the downloaded voice model stay in use. To move over, stop the app and rename them to
   `~/SolveOutLoud` and `solve-out-loud.config.json`.
@@ -289,7 +290,8 @@ open http://127.0.0.1:5173 (Vite forwards `/api` to the server).
 
 ## Notes
 
-- Data lives in the browser's storage for `127.0.0.1:5180`. Clearing site data deletes it.
+- Data lives in the browser's storage for `127.0.0.1:5180`. Clearing site data deletes it,
+  but not the backup folder.
   Use a recording's Download button to keep a copy (a JSON file you can share for rating).
 - The desktop (Electron) build and the plain web build (`npm run build:web`, keys in Settings)
   still work as before; local mode only changes the build made with `--mode claude`.

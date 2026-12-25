@@ -216,6 +216,7 @@ export function RecordingDetail({
 }: RecordingDetailProps) {
   const json = sessionToJson(session);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
+  const [audioMissing, setAudioMissing] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [snapshotUrl, setSnapshotUrl] = useState<string | null>(null);
   const [generatingSnapshot, setGeneratingSnapshot] = useState(false);
@@ -306,7 +307,9 @@ export function RecordingDetail({
     let currentUrl: string | null = null;
 
     loadAudioBlob(session.canvasId, session.sessionId, session.audioMimeType).then((blob) => {
-      if (cancelled || !blob) return;
+      if (cancelled) return;
+      setAudioMissing(!blob);
+      if (!blob) return;
       currentUrl = URL.createObjectURL(blob);
       setAudioUrl(currentUrl);
     }).catch(() => {});
@@ -522,6 +525,7 @@ export function RecordingDetail({
         <div className="recording-detail-body">
 
           {audioUrl && <AudioPlayer audioUrl={audioUrl} onTimeUpdate={setCurrentTime} duration={session.durationMs} />}
+          {session.hasAudio && audioMissing && <p className="empty-state">Audio not found. Check the backup folder in Settings.</p>}
 
           <CodeAtTime session={session} atMs={currentTime * 1000} />
 

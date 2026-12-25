@@ -4,13 +4,13 @@ Instructions for Claude when working on the Solve Out Loud codebase (built on Sy
 
 ## Project Overview
 
-Solve Out Loud (built on SystemDesign.ai) is a browser app, run locally with Claude Code or Codex (see LOCAL_SETUP.md) or as an Electron desktop app, for practicing system design, coding, low-level design and leadership interviews. Users draw architecture diagrams on an Excalidraw canvas, record their sessions (drawing + audio), interact with an AI interviewer chatbot, and receive AI-powered evaluations.
+Solve Out Loud (built on SystemDesign.ai) is a browser app, run locally with Claude Code or Codex (see LOCAL_SETUP.md), for practicing system design, coding, low-level design and leadership interviews. Users draw architecture diagrams on an Excalidraw canvas, record their sessions (drawing + audio), interact with an AI interviewer chatbot, and receive AI-powered evaluations.
 
 ## Tech Stack
 
-- **Electron** (v31) — desktop shell with context-isolated preload bridge
-- **React 18** + **TypeScript** — renderer process UI
-- **Vite** + `vite-plugin-electron` — build tooling, dev server on 127.0.0.1
+- **React 18** + **TypeScript** — UI
+- **Node** — a small server on the user's computer (`server/`), built-in modules only
+- **Vite** — build tooling, dev server on 127.0.0.1
 - **Excalidraw** (v0.18) — embedded canvas component
 - **Radix UI** — dialog, scroll-area, collapsible primitives
 - **Lucide React** — icons
@@ -18,46 +18,45 @@ Solve Out Loud (built on SystemDesign.ai) is a browser app, run locally with Cla
 
 ## Architecture
 
-### Two-Process Model
+### Two Parts
 
-- **Main process** (`electron/main.ts`) — handles all file I/O via IPC handlers. Stores data in `app.getPath("userData")/canvases/`. No database — just JSON files and a canvas index.
-- **Renderer process** (`src/`) — React app. Communicates with main via `window.canvasAPI`, `window.recordingAPI`, `window.settingsAPI`, `window.recorderAPI` (exposed in `electron/preload.ts`).
+- **The page** (`src/`) — React app. Keeps everything in the browser's IndexedDB through `window.canvasAPI`, `window.recordingAPI`, `window.settingsAPI`, `window.recorderAPI` (`src/shared/lib/storage/browserStorage.ts`).
+- **The local server** (`server/local-ai-server.mjs`, 127.0.0.1 only) — runs the AI tool, Whisper, Kokoro and the candidate's Java, writes the backup folder and pushes scorecards.
 
 ### Key Modules
 
-| Directory | Purpose | External API |
-|---|---|---|
-| `src/canvas/` | Canvas CRUD, serialization, theme normalization | Main process IPC |
-| `src/recorder/` | Recording engine, diff-based event capture, audio recorder, transcription merge | Browser MediaRecorder API |
-| `src/chatbot/` | Interviewer chatbot prompts and logic | OpenRouter |
-| `src/judge/` | Judge evaluation prompts, report parsing | OpenRouter |
-| `src/questions/` | Interview question generation with domain selection | OpenRouter |
-| `src/openrouter/` | Chat completion client with retries and timeouts | openrouter.ai/api/v1 |
-| `src/gemini/` | Audio transcription via Gemini generateContent | generativelanguage.googleapis.com |
-| `src/settings/` | Settings types, defaults, validation, React context | Main process IPC |
-| `src/components/` | All React UI components | — |
+| Directory | Purpose |
+|---|---|
+| `src/pages/`, `src/widgets/` | Screens, and the larger parts they share |
+| `src/processes/` | Hooks that run an interview: canvas, chatbot, recording, AI partner, clock |
+| `src/features/recorder/` | Recording engine, diff-based event capture, transcription merge |
+| `src/features/chatbot/` | Interviewer prompts and logic, turn taking |
+| `src/features/judge/` | Judge prompts, rubrics, report parsing |
+| `src/features/questions/` | Interview question generation and the system design problems |
+| `src/features/coding/`, `src/features/partner/` | Coding and low-level design interviews, the AI partner |
+| `src/features/leadership/` | Leadership rounds and the story bank |
+| `src/entities/` | Types and small logic for the things that are saved |
+| `src/shared/` | AI calls, audio, storage, common components |
 
 ### Data Flow
 
-1. Canvas data is auto-saved as `.excalidraw` JSON files via IPC
-2. Recordings are saved as `{sessionId}.json` in each canvas's `recordings/` dir
-3. Audio is saved as `{sessionId}.webm` alongside recording JSON
-4. Judge reports are saved as `{sessionId}.judge.json`
-5. Settings are stored in `userData/settings.json`
+1. Canvases, recordings, audio, judge reports, chats and settings are saved in IndexedDB
+2. In local mode a plain-file copy goes to the backup folder (`src/shared/lib/storage/`, `/api/backup/*`)
+3. Drafts of a running interview are saved as it goes, so a crash or refresh loses nothing (`sessionDrafts.ts`)
 
 ### Recording Engine
 
-The `Recorder` class (`src/recorder/Recorder.ts`) captures canvas changes by diffing scene snapshots. It:
+The `Recorder` class (`src/features/recorder/model/Recorder.ts`) captures canvas changes by diffing scene snapshots. It:
 - Produces semantic events (element_created, element_moved, text_edited, etc.)
 - Coalesces rapid changes into single events
 - Stores periodic snapshots every 10 events
 - Supports pause/resume
-- Records audio via `AudioRecorder` (WebM chunks)
+- Records audio via `AudioRecorder`
 
 ### AI Integration
 
-- **OpenRouter** (`src/openrouter/chatCompletion.ts`): Single `chatCompletion()` function with retry logic (3 retries, exponential backoff), 2-minute timeout. Used by judge, chatbot, and question gen.
-- **Gemini** (`src/gemini/client.ts`): `transcribeAudio()` converts audio blobs to base64, sends to Gemini with structured JSON output schema. Supports chunked transcription for long audio.
+- `chatCompletion()` (`src/shared/lib/ai/chatCompletion.ts`) is the one way to the AI, used by judge, chatbot, partner and question gen. In local mode it asks the local server; in the plain web build, OpenRouter.
+- `transcribeAudio()` (`src/shared/lib/gemini/geminiClient.ts`) turns audio into text: local Whisper in local mode, Gemini in the plain web build.
 
 ## Conventions
 
@@ -65,7 +64,7 @@ The `Recorder` class (`src/recorder/Recorder.ts`) captures canvas changes by dif
 - **No default exports** — everything uses named exports
 - **Type imports** — use `import type` for type-only imports
 - **Functional React** — no class components, hooks only
-- **State in App.tsx** — main application state lives in `AppContent`, not in a state management library
+- **State in hooks** — in the pages and in `src/processes/`, not in a state management library
 - **CSS** — all styles in `src/styles.css`, no CSS modules or CSS-in-JS
 - **No utility libraries** — no lodash, no axios. Uses native `fetch`, `crypto.randomUUID()`, etc.
 
@@ -79,14 +78,10 @@ reuse Claude Code's or Codex's login or tokens; only run the `claude` or `codex`
 ## Commands
 
 ```bash
-npm run dev          # Start dev server + Electron
-npm run build        # TypeScript compile + Vite build
 npm run local        # Local mode: build + start server at http://127.0.0.1:5180 (see LOCAL_SETUP.md)
 npm run build:web    # Plain web build (keys in Settings)
 npm run partner:check # Tries to talk the real AI partner round its limits (21 short requests)
 npm run judge:check  # Sample interviews against the real judge (uses the plan: 42 judge calls)
-npm run dist:mac     # Build + package for macOS
-npm run dist:linux   # Build + package for Linux
 ```
 
 ## Important Patterns
@@ -106,13 +101,13 @@ npm run dist:linux   # Build + package for Linux
 - The AI partner in low-level design (`src/features/partner`, `src/processes/partner`) must never do the candidate's thinking: it asks about what's open, then writes only what they guided it to, checked again in `checkReply` and `lib/limits.ts`. It must never overwrite what the candidate typed (`codeEdits.ts`). It always runs on the smallest model (`onlyFamily`, `checkFamily` in the server) with no setting to change that and no quiet switch to a bigger one. After changing its prompt or limits, `npm run partner:check` tries it for real
 - Leadership rounds: `src/pages/ThemesPage`, `src/pages/LeadershipPage`, `src/features/leadership`, `src/entities/leadership`; saved with `kind: "leadership"`, and recognized in a recording by `interview.leadership`. Themes, questions and what a strong answer has are in `themes.ts`, written for this app: never copy a company's questions or principles. Hobbs must never see `strong`, coach or suggest an answer, and the judge must never make up a detail. Stories are about real people: they stay in the browser and the backup folder, out of git scorecards (`scorecard.ts`), and no sample may use a real one
 - Colours each have one job, set at the top of `src/styles.css`: blue (`--brand`) is what you press and Hobbs; green, amber and red are how it went; each kind of interview has its own (`--kind`, `--kind-text`), which a page gets from `data-kind` on its outer element and shows with `src/widgets/KindIcon`. A new kind needs all three. Check new colours in light and dark: text at 4.5:1, icons at 3:1
-- The chatbot prompt is in `src/chatbot/buildChatbotPrompt.ts` — it keeps the AI in character as a human interviewer: it probes and pushes back, gives graduated hints when the candidate is stuck, never reveals the solution, and keeps replies short and plain because they're read aloud (browser speech, `src/shared/lib/audio/speech.ts`)
+- The chatbot prompt is in `src/features/chatbot/api/buildChatbotPrompt.ts` — it keeps the AI in character as a human interviewer: it probes and pushes back, gives graduated hints when the candidate is stuck, never reveals the solution, and keeps replies short and plain because they're read aloud (browser speech, `src/shared/lib/audio/speech.ts`)
 
 ## Common Tasks
 
-- **Adding a new IPC channel**: Add handler in `electron/main.ts`, expose in `electron/preload.ts`, add type in `src/vite-env.d.ts`
+- **Adding a new storage call**: Add it in `src/shared/lib/storage/browserStorage.ts`, add type in `src/vite-env.d.ts`
 - **Adding a new setting**: Add field to `Settings` type in `src/entities/settings/model/types.ts`, update `defaultSettings`, add a row in `src/pages/SettingsPage/SettingsPage.tsx`
-- **Adding a new recorded action**: Add to `RecordedAction` union in `src/recorder/types.ts`, emit via `recorder.recordCustomEvent()`
+- **Adding a new recorded action**: Add to `RecordedAction` union in `src/entities/recording/model/types.ts`, emit via `recorder.recordCustomEvent()`
 - **Changing AI behavior**: Edit the system prompt in `buildJudgePrompt.ts`, `buildChatbotPrompt.ts`, or `generateQuestion.ts`
 
 ## Behavioral Guidelines

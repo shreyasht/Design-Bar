@@ -1,9 +1,5 @@
-// Browser-side storage for the web build.
-//
-// The Electron app exposes four APIs on `window` from electron/preload.ts and
-// stores everything as files in the app's data folder. When the app runs in a
-// plain browser those APIs don't exist, so this module provides the same four
-// APIs backed by IndexedDB. Everything stays in the user's own browser.
+// The app's storage: four APIs on `window` (typed in src/vite-env.d.ts), kept in IndexedDB.
+// Everything stays in the user's own browser.
 
 import { defaultSettings, type Settings, type TargetLevel } from "../../../entities/settings/model/types";
 import type { CanvasIndex, CanvasMeta, ExcalidrawFile } from "../../../entities/canvas";
@@ -292,10 +288,7 @@ const recorderAPI: Window["recorderAPI"] = {
   },
 };
 
-/**
- * Fill in any storage API that the Electron preload script didn't provide.
- * In the desktop app all four already exist, so this does nothing there.
- */
+/** Puts the four storage APIs on `window`, where nothing else (a test, say) has put its own. */
 export function installBrowserStorage(): void {
   if (!window.canvasAPI) window.canvasAPI = canvasAPI;
   if (!window.recordingAPI) window.recordingAPI = recordingAPI;

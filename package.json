@@ -4,19 +4,7 @@
   "description": "System design interview practice: Excalidraw canvas, a voice interviewer and a level-calibrated judge, running locally with Claude Code or Codex.",
   "private": true,
   "type": "module",
-  "main": "dist-electron/main.js",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc -p tsconfig.json && tsc -p tsconfig.node.json && vite build",
-    "icon": "python3 scripts/create-icon.py",
-    "pack:mac": "npm run icon && npm run build && electron-builder --mac --dir",
-    "dist:mac": "npm run icon && npm run build && electron-builder --mac",
-    "pack:linux": "npm run icon && npm run build && electron-builder --linux --dir",
-    "dist:linux": "npm run icon && npm run build && electron-builder --linux AppImage tar.xz",
-    "dist:linux:pacman": "npm run icon && npm run build && electron-builder --linux pacman",
-    "install:mac": "npm run pack:mac && rm -rf \"/Applications/Solve Out Loud.app\" && cp -R \"release/mac-arm64/Solve Out Loud.app\" \"/Applications/\" && rm -rf \"release/mac-arm64\"",
-    "pack:win": "npm run icon && npm run build && electron-builder --win --dir",
-    "dist:win": "npm run icon && npm run build && electron-builder --win",
     "build:web": "tsc -p tsconfig.json && vite build --mode web",
     "dev:web": "vite --mode web",
     "local": "tsc -p tsconfig.json && vite build --mode claude && node server/local-ai-server.mjs",
@@ -45,7 +33,6 @@
     "@radix-ui/react-collapsible": "^1.2.6",
     "@radix-ui/react-dialog": "^1.3.6",
     "@radix-ui/react-scroll-area": "^1.4.5",
-    "@radix-ui/react-slot": "^1.2.5",
     "class-variance-authority": "^0.7.1",
     "codemirror": "^6.0.2",
     "lucide-react": "^1.94.0",
@@ -58,57 +45,9 @@
     "@types/react-dom": "^18.3.7",
     "@vitejs/plugin-react": "^4.7.0",
     "@vitest/coverage-v8": "^3.2.7",
-    "electron": "^31.7.7",
-    "electron-builder": "^26.15.3",
     "fake-indexeddb": "^6.2.9",
     "typescript": "^5.9.3",
     "vite": "^5.4.21",
-    "vite-plugin-electron": "^0.28.8",
     "vitest": "^3.2.7"
-  },
-  "build": {
-    "appId": "com.local.solve-out-loud",
-    "productName": "Solve Out Loud",
-    "directories": {
-      "output": "release"
-    },
-    "artifactName": "${productName}-${version}-${arch}.${ext}",
-    "files": [
-      "dist/**/*",
-      "dist-electron/**/*",
-      "package.json"
-    ],
-    "mac": {
-      "category": "public.app-category.productivity",
-      "icon": "build/icon.png",
-      "target": [
-        "dmg",
-        "zip"
-      ],
-      "identity": null
-    },
-    "linux": {
-      "category": "Utility",
-      "icon": "build/icon.png",
-      "target": [
-        "AppImage",
-        "tar.xz"
-      ]
-    },
-    "win": {
-      "icon": "build/icon.png",
-      "target": [
-        "nsis",
-        "portable"
-      ]
-    },
-    "nsis": {
-      "oneClick": false,
-      "perMachine": false,
-      "allowToChangeInstallationDirectory": true
-    },
-    "dmg": {
-      "artifactName": "${productName}-${version}-${arch}.${ext}"
-    }
   }
 }

@@ -140,14 +140,10 @@ again any time. When it says "All set", go to step 5.
 On Windows, if PowerShell says that running scripts is disabled, type `npm.cmd` instead of `npm`, here and in
 every command below.
 
-**By hand instead.** You only need this if `npm run setup` doesn't work for you. First the app's packages,
-without the ~100 MB Electron download, which local mode doesn't need:
+**By hand instead.** You only need this if `npm run setup` doesn't work for you. First the app's packages:
 
 ```bash
-# macOS / Linux
-ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci
-# Windows PowerShell
-$env:ELECTRON_SKIP_BINARY_DOWNLOAD=1; npm ci
+npm ci
 ```
 
 Then Whisper (faster-whisper) and Kokoro (kokoro-onnx).
@@ -289,5 +285,5 @@ open http://127.0.0.1:5173 (Vite forwards `/api` to the server).
 
 - Data lives in the browser's storage for `127.0.0.1:5180`. Clearing site data deletes it.
   Use a recording's Download button to keep a copy (a JSON file you can share for rating).
-- The desktop (Electron) build and the plain web build (`npm run build:web`, keys in Settings)
-  still work as before; local mode only changes the build made with `--mode claude`.
+- The plain web build (`npm run build:web`, keys in Settings) still works as before; local mode only
+  changes the build made with `--mode claude`.

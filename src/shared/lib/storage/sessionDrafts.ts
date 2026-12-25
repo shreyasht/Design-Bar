@@ -1,7 +1,6 @@
 // Crash-safe drafts: the interviewer chat for each canvas and any recording in
 // progress (events + audio), saved continuously in the browser's IndexedDB so a
-// refresh, a closed tab or a crash doesn't lose the interview. Works in the
-// web build, local mode and the Electron app (its window has IndexedDB too).
+// refresh, a closed tab or a crash doesn't lose the interview.
 
 import type { ChatbotMessage } from "../../types";
 import type { CodingRecord } from "../../../entities/coding";

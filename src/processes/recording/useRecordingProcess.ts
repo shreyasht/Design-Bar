@@ -130,10 +130,9 @@ export function useRecordingProcess(options: RecordingProcessOptions) {
       if (document.visibilityState === "hidden") save();
     };
     // Leaving Solve Out Loud altogether, say with two quick presses of Back: the browser asks first.
-    // (Electron would refuse to close the window without saying why.)
     const onUnload = (event: BeforeUnloadEvent) => {
       save();
-      if (!navigator.userAgent.includes("Electron")) event.preventDefault();
+      event.preventDefault();
     };
     window.addEventListener("pagehide", save);
     window.addEventListener("beforeunload", onUnload);

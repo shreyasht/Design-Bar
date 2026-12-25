@@ -2,63 +2,59 @@
 
 ## Project
 
-Solve Out Loud (built on SystemDesign.ai) — a React + TypeScript app (local browser mode with Claude Code or Codex, or Electron desktop) for system design interview practice. Users draw on an Excalidraw canvas, record sessions with audio, chat with an AI interviewer, and get AI-scored evaluations.
+Solve Out Loud (built on SystemDesign.ai) — a React + TypeScript app that runs in the browser with Claude Code or Codex, for practicing system design, coding, low-level design and leadership interviews. Users draw on an Excalidraw canvas or write code, talk with an AI interviewer, and get AI-scored evaluations.
 
 To set the app up on someone's computer, follow `LOCAL_SETUP.md`. The app only runs the unmodified `claude` or `codex`
 program: never read, copy or reuse either one's login or tokens.
 
 ## Stack
 
-- Electron 31, React 18, TypeScript (strict), Vite, Excalidraw 0.18
+- React 18, TypeScript (strict), Vite, Excalidraw 0.18
 - Radix UI primitives, Lucide icons, vanilla CSS (`src/styles.css`)
 - No Tailwind, no state management library, no utility libraries
 
 ## Structure
 
 ```
-electron/
-  main.ts          # Main process — all file I/O via IPC handlers
-  preload.ts       # Context bridge — exposes canvasAPI, recordingAPI, settingsAPI, recorderAPI
+index.html         # The app; scorecards.html is the read-only page for a phone
+server/            # The server on your computer: AI tool, voices, code runner, backup (local-ai-server.mjs starts it)
 src/
-  App.tsx           # Root component, all app state lives here
-  canvas/           # Canvas CRUD & Excalidraw serialization
-  recorder/         # Recording engine (diff-based), AudioRecorder, transcription merge
-  chatbot/          # AI interviewer chatbot (prompts + runner)
-  judge/            # AI judge scoring (prompts + runner)
-  questions/        # Interview question generator
-  openrouter/       # OpenRouter chat completion client (retries, timeouts)
-  gemini/           # Gemini audio transcription client
-  settings/         # Settings types, defaults, validation, React context
-  components/       # All React UI components
-  styles.css        # All CSS (single file)
-  vite-env.d.ts     # Window API type declarations
+  App.tsx          # Root component: which page is open
+  app/providers/   # Settings and toast contexts
+  pages/           # One folder per screen (Home, Editor, Coding, Leadership, Scores...)
+  widgets/         # Larger parts shared by pages (chat panel, toolbar, sidebar...)
+  processes/       # Hooks that run an interview: canvas, chatbot, recording, AI partner, clock
+  features/        # canvas, chatbot, coding, judge, leadership, partner, phone, questions, recorder, settings
+  entities/        # Types and small logic for the things that are saved
+  shared/          # AI calls, audio, storage, common components
+  styles.css       # All CSS (single file)
+  vite-env.d.ts    # Types of the storage APIs on window
 ```
 
 ## Key Patterns
 
-- **IPC bridge**: Main process handles file I/O. Renderer calls `window.canvasAPI.*`, `window.recordingAPI.*`, etc. Types declared in `vite-env.d.ts`.
-- **No database**: JSON files stored in `userData/canvases/`. Canvas index at `index.json`, canvas data as `.excalidraw`, recordings as `{sessionId}.json`, audio as `.webm`, judge reports as `.judge.json`.
-- **Recording engine**: `Recorder` class diffs Excalidraw scene snapshots to produce semantic events (element_created, element_moved, text_edited, etc.). Coalesces rapid changes. Periodic snapshots every 10 events.
-- **AI calls**: All go through `chatCompletion()` in `src/openrouter/chatCompletion.ts` (3 retries, exponential backoff, 2min timeout). Audio transcription uses Gemini directly in `src/gemini/client.ts`.
+- **Storage**: the browser's IndexedDB, behind `window.canvasAPI.*`, `window.recordingAPI.*`, etc. (`src/shared/lib/storage/browserStorage.ts`, types in `src/vite-env.d.ts`). In local mode a copy goes to a backup folder through the server.
+- **Recording engine**: `Recorder` (`src/features/recorder/model/Recorder.ts`) diffs Excalidraw scene snapshots to produce semantic events (element_created, element_moved, text_edited, etc.) and coalesces rapid changes.
+- **AI calls**: All go through `chatCompletion()` in `src/shared/lib/ai/chatCompletion.ts`: to the local server in local mode, to OpenRouter in the plain web build. `src/shared/lib/gemini/geminiClient.ts` turns audio into text the same way (Whisper, or Gemini).
 - **Named exports only** — no default exports anywhere.
 - **Type imports** — always use `import type` for type-only imports.
-- **State management** — all state in `AppContent` component via `useState`/`useRef`. No Redux/Zustand.
+- **State management**: React hooks in the pages and in `src/processes/`. No Redux/Zustand.
 
 ## Commands
 
 ```
-npm run dev          # Dev server + Electron
-npm run build        # TS compile + Vite production build
-npm run dist:mac     # Package macOS .dmg
-npm run dist:linux   # Package Linux .AppImage
+npm run local        # Type check, build and start the app at http://127.0.0.1:5180
+npm run dev:local    # Hot reload; run `npm run local:server` alongside it
+npm run local:check  # What is set up and what is missing
+npm test             # Tests (no models or network needed)
 ```
 
 ## How to Add Things
 
-- **New IPC channel**: handler in `electron/main.ts` → expose in `electron/preload.ts` → type in `src/vite-env.d.ts`
+- **New storage call**: add it in `src/shared/lib/storage/browserStorage.ts` → type in `src/vite-env.d.ts`
 - **New setting**: field in `src/entities/settings/model/types.ts` (type + default) → row in `src/pages/SettingsPage/SettingsPage.tsx`
-- **New recorded action**: add to `RecordedAction` union in `src/recorder/types.ts` → emit via `recorder.recordCustomEvent()`
-- **Change AI prompts**: edit `src/judge/buildJudgePrompt.ts`, `src/chatbot/buildChatbotPrompt.ts`, or `src/questions/generateQuestion.ts`
+- **New recorded action**: add to `RecordedAction` union in `src/entities/recording/model/types.ts` → emit via `recorder.recordCustomEvent()`
+- **Change AI prompts**: edit the prompt files in `src/features/judge/api/`, `src/features/chatbot/api/`, `src/features/partner/api/` or `src/features/questions/api/generateQuestion.ts`
 
 ## Rules
 

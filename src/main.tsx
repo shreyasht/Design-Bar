@@ -7,8 +7,7 @@ import { ensureSharedCtx } from "./shared/lib/audio/pcmCapture";
 import { installBrowserStorage } from "./shared/lib/storage/browserStorage";
 import { renameOldKeys } from "./shared/lib/storage/renameOldKeys";
 
-// In the desktop app, electron/preload.ts provides the storage APIs.
-// In a plain browser (the web build), fall back to IndexedDB.
+// Everything is kept in the browser's IndexedDB, behind window.canvasAPI and its siblings.
 installBrowserStorage();
 renameOldKeys();
 

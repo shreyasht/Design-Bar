@@ -1,13 +1,11 @@
 # Netlify settings for the web version of SystemDesign.ai.
-# Builds a static site (no Electron) into dist/.
+# Builds a static site into dist/.
 [build]
   command = "npm run build:web"
   publish = "dist"
 
 [build.environment]
   NODE_VERSION = "20"
-  # Skip the ~100 MB Electron binary download; the web build doesn't need it.
-  ELECTRON_SKIP_BINARY_DOWNLOAD = "1"
 
 # Single-page app: send unknown paths to index.html.
 [[redirects]]

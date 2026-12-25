@@ -170,8 +170,7 @@ The full picture, one interview turn step by step, a code map and the bridge's s
 **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
 
 The app can still be built as a plain website that calls OpenRouter and Gemini with your own keys
-(`npm run build:web`, see [docs/API_SETUP.md](docs/API_SETUP.md)), or as the original Electron desktop app
-(`npm run build`).
+(`npm run build:web`, see [docs/API_SETUP.md](docs/API_SETUP.md)).
 
 ## Choose your AI tool and models
 
@@ -220,7 +219,6 @@ npm test              # app and bridge tests (no models or network needed)
 npm run coverage      # the same, with a coverage report in coverage/
 npm run test:python   # tests for the Whisper and Kokoro helpers
 npm run build:web     # plain web build
-npm run build         # Electron build
 ```
 
 Open work is listed in **[TODO.md](TODO.md)**. Every push runs the tests with coverage, the setup and app on Windows, CodeQL, a dependency audit (npm and pip) and a secret scan on

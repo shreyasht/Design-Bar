@@ -1,12 +1,12 @@
 # Recording a demo GIF
 
-A 15 to 30 second clip at the top of the README shows people what Design Bar does before they install
+A 15 to 30 second clip at the top of the README shows people what Solve Out Loud does before they install
 anything. Good moments to show: picking a sample question, talking while drawing, the Hobbs pill
 switching from listening to speaking, and the score at the end.
 
 ## On macOS
 
-1. Start Design Bar (`npm run local`), open http://127.0.0.1:5180, and make the browser window about
+1. Start Solve Out Loud (`npm run local`), open http://127.0.0.1:5180, and make the browser window about
    1280 x 800.
 2. Press **Cmd + Shift + 5**, choose **Record Selected Portion**, draw a box around the window and click
    **Record**. Click the stop button in the menu bar when you're done. The clip is saved as a `.mov` on
@@ -28,7 +28,7 @@ switching from listening to speaking, and the score at the end.
    placeholder line under the title with:
 
    ```html
-   <p align="center"><img src="docs/media/demo.gif" width="860" alt="Design Bar: drawing a design while talking with Hobbs" /></p>
+   <p align="center"><img src="docs/media/demo.gif" width="860" alt="Solve Out Loud: drawing a design while talking with Hobbs" /></p>
    ```
 
 ## On Linux

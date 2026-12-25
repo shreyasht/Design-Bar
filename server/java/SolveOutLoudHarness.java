@@ -27,7 +27,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-public class DesignBarHarness {
+public class SolveOutLoudHarness {
     private static final int MAX_PRINTED = 4000;
     private static final int MAX_RESULT = 1_000_000;
     private static final int MAX_NODES = 500_000;
@@ -142,7 +142,7 @@ public class DesignBarHarness {
         if (t instanceof ClassNotFoundException) return "No class named " + t.getMessage() + " in your code";
         String text = t.toString().replaceFirst("^java\\.(lang|util)\\.", "");
         for (StackTraceElement at : t.getStackTrace()) {
-            if (!at.getClassName().matches("(java|javax|jdk|sun)\\..*|DesignBarHarness.*")) return text + " (line " + at.getLineNumber() + ")";
+            if (!at.getClassName().matches("(java|javax|jdk|sun)\\..*|SolveOutLoudHarness.*")) return text + " (line " + at.getLineNumber() + ")";
         }
         return text;
     }

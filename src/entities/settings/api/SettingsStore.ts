@@ -1,4 +1,4 @@
-import type { Settings } from "../model/types";
+import { defaultSettings, type Settings } from "../model/types";
 import { LOCAL_AI, LOCAL_KEY_PLACEHOLDER } from "../../../shared/lib/ai/localMode";
 
 // In local mode the app needs no API keys, but parts of it only run AI features
@@ -37,6 +37,10 @@ function withNewDefaults(settings: Settings): Settings {
   }
   // Stopping when you talk over him used to be off by default. Switch it on once; turning it off again sticks.
   if (!next.bargeInOffered) next = { ...next, bargeInOffered: true, conversationBargeIn: true };
+  // The app used to be called Design Bar. Unless you changed them, its name and backup folder are the defaults,
+  // so your config file can still set them. The server keeps using the old folder if it's there.
+  if (next.appName === "Design Bar") next = { ...next, appName: defaultSettings.appName };
+  if (next.backupDir === "~/DesignBar") next = { ...next, backupDir: defaultSettings.backupDir };
   return next;
 }
 

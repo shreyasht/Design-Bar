@@ -2,16 +2,16 @@
   <img src="./media/icon.png" width="112" alt="" />
 </p>
 
-<h1 align="center">Design Bar</h1>
+<h1 align="center">Solve Out Loud</h1>
 
 <p align="center">
   <strong>Practice system design and coding interviews out loud with an AI interviewer, graded at EM, Senior EM and Principal level.<br/>Runs on your own Claude Code or Codex, no API key needed.</strong>
 </p>
 
 <p align="center">
-  <a href="https://github.com/shreyasht/Design-Bar/actions/workflows/ci.yml"><img src="https://github.com/shreyasht/Design-Bar/actions/workflows/ci.yml/badge.svg?branch=main" alt="Tests" /></a>
-  <a href="https://github.com/shreyasht/Design-Bar/actions/workflows/codeql.yml"><img src="https://github.com/shreyasht/Design-Bar/actions/workflows/codeql.yml/badge.svg?branch=main" alt="Security scan" /></a>
-  <a href="https://github.com/shreyasht/Design-Bar/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license" /></a>
+  <a href="https://github.com/shreyasht/Solve-Out-Loud/actions/workflows/ci.yml"><img src="https://github.com/shreyasht/Solve-Out-Loud/actions/workflows/ci.yml/badge.svg?branch=main" alt="Tests" /></a>
+  <a href="https://github.com/shreyasht/Solve-Out-Loud/actions/workflows/codeql.yml"><img src="https://github.com/shreyasht/Solve-Out-Loud/actions/workflows/codeql.yml/badge.svg?branch=main" alt="Security scan" /></a>
+  <a href="https://github.com/shreyasht/Solve-Out-Loud/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license" /></a>
 </p>
 
 ---
@@ -19,7 +19,7 @@
 <!-- Demo: replace docs/media/demo.gif with a short screen recording (see docs/RECORDING_A_DEMO.md). -->
 <p align="center"><em>A short demo GIF goes here: see <a href="docs/RECORDING_A_DEMO.md">how to record one</a>.</em></p>
 
-Design Bar is a mock interviewer that runs in your browser, on your own computer. You draw a design or
+Solve Out Loud is a mock interviewer that runs in your browser, on your own computer. You draw a design or
 write code while talking it through with **Hobbs**, an AI interviewer who listens, asks follow-ups and
 pushes back. At the end you get a score, a hire verdict and what to fix first.
 
@@ -40,12 +40,12 @@ curl -fsSL https://claude.ai/install.sh | bash
 irm https://claude.ai/install.ps1 | iex
 ```
 
-**2. Let it set up Design Bar.** Open a new terminal, type `claude`
+**2. Let it set up Solve Out Loud.** Open a new terminal, type `claude`
 ([not found?](https://code.claude.com/docs/en/troubleshoot-install#command-not-found-claude-after-installation)),
 sign in when it asks, then paste this:
 
 ```text
-Clone https://github.com/shreyasht/Design-Bar into a folder called design-bar in my home folder, then follow its LOCAL_SETUP.md to set it up on this computer. If something is missing, like Node.js or Python, ask me before you install it. Keep going until "npm run local:check" says everything is ready, but don't start the app: I'll do that myself.
+Clone https://github.com/shreyasht/Solve-Out-Loud into a folder called solve-out-loud in my home folder, then follow its LOCAL_SETUP.md to set it up on this computer. If something is missing, like Node.js or Python, ask me before you install it. Keep going until "npm run local:check" says everything is ready, but don't start the app: I'll do that myself.
 ```
 
 Claude Code asks before it runs commands. The voice models are about 500 MB, so the download can take a while.
@@ -53,7 +53,7 @@ Claude Code asks before it runs commands. The voice models are about 500 MB, so 
 **3. Start it.** When Claude Code says it's ready, type `/exit`, then run:
 
 ```bash
-cd ~/design-bar
+cd ~/solve-out-loud
 npm run local
 ```
 
@@ -78,10 +78,10 @@ curl -fsSL https://chatgpt.com/codex/install.sh | sh
 powershell -ExecutionPolicy ByPass -c "irm https://chatgpt.com/codex/install.ps1 | iex"
 ```
 
-**2. Let it set up Design Bar.** Open a new terminal, type `codex`, choose **Sign in with ChatGPT**, then paste this:
+**2. Let it set up Solve Out Loud.** Open a new terminal, type `codex`, choose **Sign in with ChatGPT**, then paste this:
 
 ```text
-Clone https://github.com/shreyasht/Design-Bar into a folder called design-bar in my home folder, then follow its LOCAL_SETUP.md to set it up on this computer with Codex. If something is missing, like Node.js or Python, ask me before you install it. Keep going until "npm run local:check" says everything is ready, but don't start the app: I'll do that myself.
+Clone https://github.com/shreyasht/Solve-Out-Loud into a folder called solve-out-loud in my home folder, then follow its LOCAL_SETUP.md to set it up on this computer with Codex. If something is missing, like Node.js or Python, ask me before you install it. Keep going until "npm run local:check" says everything is ready, but don't start the app: I'll do that myself.
 ```
 
 Codex asks before it downloads anything or works outside its folder.
@@ -94,8 +94,8 @@ Codex asks before it downloads anything or works outside its folder.
 With everything under [Requirements](#requirements) installed and Claude Code or Codex signed in:
 
 ```bash
-git clone https://github.com/shreyasht/Design-Bar.git design-bar
-cd design-bar
+git clone https://github.com/shreyasht/Solve-Out-Loud.git solve-out-loud
+cd solve-out-loud
 npm run setup   # installs everything, downloads the voice models, checks your AI tool (Codex: npm run setup:codex)
 npm run local   # builds the app and starts it at http://127.0.0.1:5180
 ```
@@ -123,7 +123,7 @@ After pulling an update, run `npm run setup` again. Options and troubleshooting 
 
 The full list is in **[docs/FEATURES.md](docs/FEATURES.md)**.
 
-> Design Bar is built on **[SystemDesign.ai](https://github.com/ccd97/SystemDesign.ai)** (MIT), which
+> Solve Out Loud is built on **[SystemDesign.ai](https://github.com/ccd97/SystemDesign.ai)** (MIT), which
 > created the Excalidraw recorder, the question generator, the chat interviewer and the original judge.
 > Thank you to its author. See [LICENSE](LICENSE).
 
@@ -141,7 +141,7 @@ The full list is in **[docs/FEATURES.md](docs/FEATURES.md)**.
 
 - **Your audio and transcripts stay on your computer.** Your voice is transcribed by Whisper on your
   machine, Hobbs's voice is made by Kokoro on your machine, and your canvases, recordings, chats and
-  scores are kept in your browser's storage and in `~/DesignBar`. Design Bar has no server of its own,
+  scores are kept in your browser's storage and in `~/SolveOutLoud`. Solve Out Loud has no server of its own,
   no account and no analytics.
 - **Only prompts go out, through your own AI tool.** The interviewer, question generator and judge send
   text prompts to the tool you chose (Claude Code by default), which sends them to its provider under
@@ -154,8 +154,8 @@ The full list is in **[docs/FEATURES.md](docs/FEATURES.md)**.
   On a Mac it's also cut off from the network and your home folder. On Linux and Windows it isn't, so
   only run code you'd run in a terminal. The details are in
   [Running your code](docs/ARCHITECTURE.md#running-your-code), and `"allowCodeRunning": false` in
-  `design-bar.config.json` turns it off for good.
-- **You run it on your own plan, under that tool's terms.** Design Bar only starts the tool's normal
+  `solve-out-loud.config.json` turns it off for good.
+- **You run it on your own plan, under that tool's terms.** Solve Out Loud only starts the tool's normal
   command; it never reads, copies or stores your login or tokens, and usage counts against your plan's
   limits. Judging one interview takes four calls to the judge's model: one to list what a strong answer
   covers, then three to score. It's meant for your own practice on your own computer: don't host it for
@@ -178,7 +178,7 @@ flowchart LR
   S --> A["AI tool:<br/>Claude Code or Codex"]
   S --> W["Whisper (speech to text)"]
   S --> K["Kokoro (Hobbs's voice)"]
-  S --> D[("~/DesignBar backup")]
+  S --> D[("~/SolveOutLoud backup")]
   S -. optional .-> R[("Your notes repo")]
   S --> J["Java (your code and its tests)"]
   A -. prompts only .-> P(("AI provider"))
@@ -200,7 +200,7 @@ npm run setup:codex
 npm run setup:claude
 ```
 
-That checks the tool and saves the choice as `"ai": { "backend": "codex" }` in `design-bar.config.json` on your
+That checks the tool and saves the choice as `"ai": { "backend": "codex" }` in `solve-out-loud.config.json` on your
 computer. It can't be changed from the browser. The one thing the page can have run is the Java code in a
 coding interview, and the server takes that only from the app itself, not from other websites.
 
@@ -225,7 +225,7 @@ MCP servers for Claude Code or Codex stay out of the interview.
 
 Most things are in the app's Settings: target level, interview length, curveballs, interviewer name and
 voice, hands-free pause, backup folder and scorecard repo. To keep personal defaults out of git, copy
-`design-bar.config.example.json` to `design-bar.config.json` (ignored by git) and edit it.
+`solve-out-loud.config.example.json` to `solve-out-loud.config.json` (ignored by git) and edit it.
 
 ## Development
 

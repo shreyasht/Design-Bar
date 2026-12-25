@@ -27,7 +27,7 @@ describe("resolveBackend", () => {
   it("uses Codex with Sol and Astra when asked, in the config or the environment", () => {
     const codex = { name: "codex", label: "Codex", defaults: { interviewer: "sol", judge: "astra" } };
     expect(resolveBackend({ ai: { backend: "codex" } })).toEqual(codex);
-    expect(resolveBackend({}, { DESIGN_BAR_BACKEND: "Codex" })).toEqual(codex);
+    expect(resolveBackend({}, { SOLVE_OUT_LOUD_BACKEND: "Codex" })).toEqual(codex);
   });
 
   it("skips model names left over from the other tool", () => {

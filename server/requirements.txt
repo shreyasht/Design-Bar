@@ -1,4 +1,4 @@
-# Local voice for Design Bar (install into .venv-whisper):
+# Local voice for Solve Out Loud (install into .venv-whisper):
 #   .venv-whisper/bin/pip install -r server/requirements.txt
 faster-whisper>=1.2.1,<2
 # faster-whisper calls av.open(metadata_errors=...), which PyAV 19 removed.

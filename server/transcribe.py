@@ -27,7 +27,7 @@ def patch_av():
         import av
     except ImportError:
         return
-    if getattr(av.open, "_design_bar_patched", False):
+    if getattr(av.open, "_solve_out_loud_patched", False):
         return
     original = av.open
 
@@ -40,7 +40,7 @@ def patch_av():
             kwargs.pop("metadata_errors", None)
             return original(*args, **kwargs)
 
-    open_compat._design_bar_patched = True
+    open_compat._solve_out_loud_patched = True
     av.open = open_compat
 
 

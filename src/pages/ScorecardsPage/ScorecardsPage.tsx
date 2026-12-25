@@ -16,7 +16,7 @@ type Scorecard = {
   report: JudgeReport;
 };
 
-const UNREACHABLE = "Can't reach your computer. Check that both are on the same Wi-Fi, and that this is still switched on in Design Bar.";
+const UNREACHABLE = "Can't reach your computer. Check that both are on the same Wi-Fi, and that this is still switched on in Solve Out Loud.";
 
 /** Scorecards on a phone: enter the code once, then read. The interviews themselves stay on the computer. */
 export function ScorecardsPage() {
@@ -69,7 +69,7 @@ export function ScorecardsPage() {
       {locked ? (
         <form className="home-card phone-unlock" onSubmit={(e) => void unlock(e)}>
           <label className="field-label">
-            The 6-digit code shown in Design Bar on your computer
+            The 6-digit code shown in Solve Out Loud on your computer
             <input
               className="ui-input"
               inputMode="numeric"

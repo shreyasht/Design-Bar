@@ -5,11 +5,11 @@
     "judgeModel": "opus"
   },
   "settings": {
-    "appName": "My Design Bar",
+    "appName": "My Interview Room",
     "feedbackEnabled": true,
     "feedbackRepoPath": "~/my-notes-repo",
     "feedbackFolder": "interview-feedback",
-    "backupDir": "~/DesignBar",
+    "backupDir": "~/SolveOutLoud",
     "targetLevel": "em",
     "interviewerName": "Hobbs",
     "kokoroVoice": "bm_george"

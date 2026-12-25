@@ -1,4 +1,4 @@
-# What Design Bar does
+# What Solve Out Loud does
 
 The short version is in the [README](../README.md). This is the full list.
 
@@ -22,7 +22,7 @@ The AI is **[Claude Code](https://code.claude.com)**, signed in with your own Cl
   his questions fit it. If the drawing contradicts what you said, or you change direction without saying
   why, he asks about it, without hinting at what's missing. At most four times an interview, never while
   you're talking or thinking, and you can turn it off in Settings.
-- **Coding interviews.** Pick one of 14 problems written for Design Bar, or paste your own question and
+- **Coding interviews.** Pick one of 14 problems written for Solve Out Loud, or paste your own question and
   the AI sets up starter code and tests for it. Talk it through with Hobbs as you would with a person:
   clarify the question, explain your approach, write it, test it, say what it costs. He sees your code
   and your test runs, asks about what you're doing, and never points at a bug or names the trick.
@@ -59,6 +59,6 @@ The AI is **[Claude Code](https://code.claude.com)**, signed in with your own Cl
   It's off by default, read-only, and needs a code shown on your computer.
 - **Nothing gets lost.** Sessions save continuously: after a refresh or crash you can resume where you
   stopped, and the browser's Back button asks before it leaves a running interview. Everything is also mirrored
-  as plain files to `~/DesignBar`, and can be restored from there.
+  as plain files to `~/SolveOutLoud`, and can be restored from there.
 - **Optional scorecards in git.** After each session, a Markdown scorecard can be committed and pushed
   to a notes repo of yours, using your own git.

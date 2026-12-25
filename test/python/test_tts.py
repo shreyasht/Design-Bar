@@ -48,6 +48,15 @@ def test_download_saves_once_and_shows_progress(tmp_path, monkeypatch, capsys):
     assert len(opened) == 1
 
 
+def test_a_model_from_when_the_app_was_design_bar_is_used_again(tmp_path, monkeypatch):
+    monkeypatch.delenv("KOKORO_DIR", raising=False)
+    monkeypatch.setattr(tts.Path, "home", lambda: tmp_path)
+    assert tts.model_dir() == tmp_path / ".cache" / "solve-out-loud" / "kokoro"
+    old = tmp_path / ".cache" / "design-bar" / "kokoro"
+    old.mkdir(parents=True)
+    assert tts.model_dir() == old
+
+
 def test_serve_writes_wavs_and_picks_language(tmp_path, monkeypatch, capsys):
     fake = FakeKokoro()
     monkeypatch.setattr(tts, "load", lambda: fake)

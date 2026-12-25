@@ -4,5 +4,5 @@ contact_links:
     url: https://docs.github.com/en/code-security/security-advisories/guidance-on-reporting-and-writing-information-about-vulnerabilities/privately-reporting-a-security-vulnerability
     about: Please report vulnerabilities privately from the repository's Security tab, not as an issue.
   - name: Setup help
-    url: https://github.com/shreyasht/Design-Bar/blob/main/LOCAL_SETUP.md#troubleshooting
+    url: https://github.com/shreyasht/Solve-Out-Loud/blob/main/LOCAL_SETUP.md#troubleshooting
     about: Most setup problems are covered in the troubleshooting section.

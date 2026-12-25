@@ -12,7 +12,7 @@ import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 
-const COOKIE = "design_bar_phone";
+const COOKIE = "solve_out_loud_phone";
 const MAX_WRONG_CODES = 5;
 const TYPES = { ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".woff2": "font/woff2", ".svg": "image/svg+xml", ".png": "image/png" };
 const HEADERS = {

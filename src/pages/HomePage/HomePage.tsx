@@ -41,7 +41,7 @@ type ScorePoint = { date: string; score: number; title: string };
 type HomeData = { rows: SessionRow[]; points: ScorePoint[]; judged: JudgedInterview[] };
 type AllData = Record<SessionKind, HomeData>;
 
-const KIND_KEY = "design-bar.home.kind";
+const KIND_KEY = "solve-out-loud.home.kind";
 
 const QUESTION_GROUPS = [
   { title: "Classics", questions: SAMPLE_QUESTIONS },
@@ -319,7 +319,7 @@ export function HomePage({ onOpenSession, onNewSession, onStartSample, onStartCo
     <div className="home-page">
       <header className="home-header">
         <div>
-          <h1>{settings.appName || "Design Bar"}</h1>
+          <h1>{settings.appName || "Solve Out Loud"}</h1>
           <p>Interview practice, graded against the {targetLevelLabels[normalizeTargetLevel(settings.targetLevel)]} bar.</p>
         </div>
         <div className="home-header-actions">

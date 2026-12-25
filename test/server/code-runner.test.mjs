@@ -18,7 +18,7 @@ const method = (body, tests = [[1]]) => ({
   tests,
 });
 // A place of its own, so other test files' runs don't show up in it.
-const temp = mkdtempSync(path.join(os.tmpdir(), "design-bar-test-"));
+const temp = mkdtempSync(path.join(os.tmpdir(), "solve-out-loud-test-"));
 process.env.TMPDIR = process.env.TEMP = process.env.TMP = temp;
 const leftovers = () => readdirSync(temp);
 afterAll(() => rmSync(temp, { recursive: true, force: true }));
@@ -114,12 +114,12 @@ describe.runIf(hasJava)("running Java", () => {
   });
 
   it("gives the code none of your environment", async () => {
-    process.env.DESIGN_BAR_TEST_SECRET = "s3cret";
+    process.env.SOLVE_OUT_LOUD_TEST_SECRET = "s3cret";
     const r = await runCode(main("System.out.println(System.getenv()); System.out.println(System.getProperty(\"user.home\"));"));
-    delete process.env.DESIGN_BAR_TEST_SECRET;
+    delete process.env.SOLVE_OUT_LOUD_TEST_SECRET;
     expect(r.printed).not.toContain("s3cret");
-    expect(r.printed).not.toMatch(/HOME=(?!\S*design-bar-run-)/);
-    expect(r.printed.split("\n").at(-1)).toContain("design-bar-run-");
+    expect(r.printed).not.toMatch(/HOME=(?!\S*solve-out-loud-run-)/);
+    expect(r.printed.split("\n").at(-1)).toContain("solve-out-loud-run-");
   });
 
   it("stops at once when it's called off, and takes one run at a time", async () => {
@@ -173,7 +173,7 @@ describe.runIf(hasJava && hasSandbox())("the macOS sandbox", () => {
   });
 
   it("keeps your home folder unread and unwritten", async () => {
-    const dir = mkdtempSync(path.join(os.homedir(), "design-bar-sandbox-test-"));
+    const dir = mkdtempSync(path.join(os.homedir(), "solve-out-loud-sandbox-test-"));
     writeFileSync(path.join(dir, "secret.txt"), "s3cret");
     try {
       const read = await runCode(attempt(`System.out.print(Files.readString(Path.of("${dir}/secret.txt")));`));

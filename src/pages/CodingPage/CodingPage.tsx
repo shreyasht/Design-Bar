@@ -38,7 +38,7 @@ import { Toolbar } from "../../widgets/Toolbar";
 import { UnfinishedRecordingDialog } from "../../widgets/UnfinishedRecordingDialog";
 import { VoiceStateIndicator } from "../../widgets/VoiceStateIndicator";
 
-const SIDEBAR_KEY = "design-bar.coding.sidebarOpen";
+const SIDEBAR_KEY = "solve-out-loud.coding.sidebarOpen";
 
 type CodingPageProps = {
   /** Back to the home dashboard. */
@@ -334,7 +334,7 @@ export function CodingPage({ onGoHome, backRef }: CodingPageProps) {
           </Button>
           <div>
             <div className="title-line">
-              <h1>{settings.appName || "Design Bar"}</h1>
+              <h1>{settings.appName || "Solve Out Loud"}</h1>
             </div>
             <p>{session.activeCanvas?.name ?? "Coding interview"}</p>
           </div>
@@ -459,7 +459,7 @@ export function CodingPage({ onGoHome, backRef }: CodingPageProps) {
                   ) : null}
                   {settings.enableCodeRunning && runInfo && !tool?.ok ? (
                     <div className="run-notice">
-                      <p>{runInfo.off ? "Running code is turned off in design-bar.config.json." : tool?.detail}</p>
+                      <p>{runInfo.off ? "Running code is turned off in your config file." : tool?.detail}</p>
                       <p>You can still do the whole interview: talk your code through, as many companies ask you to.</p>
                       {runInfo.off ? null : (
                         <Button type="button" variant="outline" size="sm" onClick={() => void fetchRunInfo(true).then(setRunInfo)}>
@@ -469,7 +469,7 @@ export function CodingPage({ onGoHome, backRef }: CodingPageProps) {
                     </div>
                   ) : null}
                   {settings.enableCodeRunning && !LOCAL_AI ? (
-                    <p className="run-notice">Code runs only when Design Bar runs on your computer (npm run local).</p>
+                    <p className="run-notice">Code runs only when Solve Out Loud runs on your computer (npm run local).</p>
                   ) : null}
                   {runError ? <p className="test-summary test-summary--bad">{runError}</p> : null}
                   {run && settings.enableCodeRunning ? (

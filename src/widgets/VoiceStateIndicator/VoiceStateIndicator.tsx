@@ -14,7 +14,7 @@ type Props = {
 };
 
 type Position = { left: number; top: number };
-const POSITION_KEY = "design-bar.voicePill.position";
+const POSITION_KEY = "solve-out-loud.voicePill.position";
 const MARGIN = 12;
 
 function loadPosition(): Position | null {

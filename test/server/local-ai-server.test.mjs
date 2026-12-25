@@ -10,7 +10,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const FIXTURES = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "fixtures");
 const PORT = 25000 + Math.floor(Math.random() * 5000);
-const home = mkdtempSync(path.join(os.tmpdir(), "design-bar-home-"));
+const home = mkdtempSync(path.join(os.tmpdir(), "solve-out-loud-home-"));
 let base;
 let mod;
 
@@ -33,10 +33,10 @@ beforeAll(async () => {
     TTS_PYTHON: path.join(FIXTURES, "fake-python.mjs"),
     FAKE_TTS_LOG: path.join(home, "tts.log"),
     FAKE_CLAUDE_PID: path.join(home, "claude.pid"),
-    DESIGN_BAR_CONFIG: path.join(home, "no-config.json"),
+    SOLVE_OUT_LOUD_CONFIG: path.join(home, "no-config.json"),
     FAKE_CLAUDE_LOG: path.join(home, "claude.log"),
   });
-  delete process.env.DESIGN_BAR_BACKEND;
+  delete process.env.SOLVE_OUT_LOUD_BACKEND;
   delete process.env.CLAUDE_MODEL;
   mod = await import("../../server/local-ai-server.mjs");
   await mod.startServer({ port: PORT, warm: false });
@@ -322,7 +322,7 @@ describe("voice", () => {
 });
 
 describe("disk backup", () => {
-  const dir = "~/DesignBarTest";
+  const dir = "~/SolveOutLoudTest";
 
   it("writes, lists, reads and trashes files inside the home folder", async () => {
     const put = await fetch(`${base}/api/backup/write?dir=${dir}&path=canvases/a.json`, {
@@ -331,17 +331,17 @@ describe("disk backup", () => {
       body: '{"x":1}',
     });
     expect(put.status).toBe(200);
-    expect(readFileSync(path.join(home, "DesignBarTest", "canvases", "a.json"), "utf8")).toBe('{"x":1}');
+    expect(readFileSync(path.join(home, "SolveOutLoudTest", "canvases", "a.json"), "utf8")).toBe('{"x":1}');
 
     const list = await (await fetch(`${base}/api/backup/list?dir=${dir}`, { headers: headers() })).json();
-    expect(list.dir).toBe(path.join(home, "DesignBarTest"));
+    expect(list.dir).toBe(path.join(home, "SolveOutLoudTest"));
 
     const file = await fetch(`${base}/api/backup/file?dir=${dir}&path=canvases/a.json`, { headers: headers() });
     expect(await file.text()).toBe('{"x":1}');
 
     const trash = await fetch(`${base}/api/backup/trash?dir=${dir}&path=canvases/a.json`, { method: "POST", headers: headers() });
     expect(trash.status).toBe(200);
-    expect(existsSync(path.join(home, "DesignBarTest", "canvases", "a.json"))).toBe(false);
+    expect(existsSync(path.join(home, "SolveOutLoudTest", "canvases", "a.json"))).toBe(false);
   });
 
   it("returns 404 for a missing file", async () => {

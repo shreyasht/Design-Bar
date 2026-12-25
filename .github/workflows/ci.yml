@@ -64,17 +64,17 @@ jobs:
     defaults:
       run:
         # A space in the folder's name, as in many Windows user names.
-        working-directory: Design Bar copy
+        working-directory: Solve Out Loud copy
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          path: Design Bar copy
+          path: Solve Out Loud copy
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: Design Bar copy/package-lock.json
+          cache-dependency-path: Solve Out Loud copy/package-lock.json
       - name: Put stand-ins for Claude Code and Codex on the PATH
         run: Add-Content $env:GITHUB_PATH "$PWD\test\fixtures"
       # The voice models are about 500 MB, so only a run started by hand downloads and uses them.
@@ -89,7 +89,7 @@ jobs:
       - name: Switch to Codex and back (npm run setup:codex, with a stand-in for it)
         run: |
           npm run setup:codex -- --skip-models
-          node -e "require('assert').equal(require('./design-bar.config.json').ai.backend, 'codex')"
+          node -e "require('assert').equal(require('./solve-out-loud.config.json').ai.backend, 'codex')"
           npm run setup:claude -- --skip-models
       - name: Start the app and use it (npm run local)
         run: node test/smoke.mjs ${{ github.event_name == 'workflow_dispatch' && '--voices' || '' }}

@@ -4,8 +4,10 @@
 // - "claude" (default): Claude Code, the unmodified `claude` CLI (see local-ai-server.mjs).
 // - "codex": OpenAI's Codex, the unmodified `codex` CLI (see codex.mjs).
 //
-// It's set only in design-bar.config.json on your computer, never from the browser.
+// It's set only in solve-out-loud.config.json on your computer, never from the browser.
 // The app never reads or stores either tool's login: it only runs the command.
+
+import { CONFIG_NAME } from "./config-file.mjs";
 
 /** Model names: letters, digits and . _ - / : @ [ ], not starting with "-". */
 export function isSafeModel(value) {
@@ -19,19 +21,19 @@ const BACKENDS = {
 };
 
 /**
- * Work out the backend from design-bar.config.json's "ai" block and the
+ * Work out the backend from solve-out-loud.config.json's "ai" block and the
  * environment. Throws a plain-English error if the config is unusable.
  */
 export function resolveBackend(config = {}, env = {}) {
   const ai = config && typeof config.ai === "object" && config.ai ? config.ai : {};
-  const name = String(env.DESIGN_BAR_BACKEND || ai.backend || "claude").toLowerCase();
+  const name = String(env.SOLVE_OUT_LOUD_BACKEND || env.DESIGN_BAR_BACKEND || ai.backend || "claude").toLowerCase();
   if (name === "pi" || name === "custom") {
     throw new Error(
-      `Design Bar no longer supports ${name === "pi" ? "Pi" : "custom commands"}. In design-bar.config.json, set "backend" to "claude" (Claude Code) or "codex" (Codex), and take out model names meant for the old tool, there and in Settings.`,
+      `Solve Out Loud no longer supports ${name === "pi" ? "Pi" : "custom commands"}. In ${CONFIG_NAME}, set "backend" to "claude" (Claude Code) or "codex" (Codex), and take out model names meant for the old tool, there and in Settings.`,
     );
   }
   if (!Object.hasOwn(BACKENDS, name)) {
-    throw new Error(`Unknown AI backend "${name}" in design-bar.config.json. Use "claude" or "codex".`);
+    throw new Error(`Unknown AI backend "${name}" in ${CONFIG_NAME}. Use "claude" or "codex".`);
   }
   const { label, defaults: own, notItsModels } = BACKENDS[name];
   const defaults = { ...own };
@@ -42,7 +44,7 @@ export function resolveBackend(config = {}, env = {}) {
   for (const role of ["interviewer", "judge"]) {
     const configured = ai[`${role}Model`];
     if (configured !== undefined && configured !== "") {
-      if (!isSafeModel(configured)) throw new Error(`"ai.${role}Model" in design-bar.config.json isn't a valid model name.`);
+      if (!isSafeModel(configured)) throw new Error(`"ai.${role}Model" in ${CONFIG_NAME} isn't a valid model name.`);
       if (!notItsModels.test(configured)) defaults[role] = configured;
     }
   }

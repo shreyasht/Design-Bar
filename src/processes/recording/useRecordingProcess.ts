@@ -121,7 +121,7 @@ export function useRecordingProcess(options: RecordingProcessOptions) {
     const onHide = () => {
       if (document.visibilityState === "hidden") save();
     };
-    // Leaving Design Bar altogether, say with two quick presses of Back: the browser asks first.
+    // Leaving Solve Out Loud altogether, say with two quick presses of Back: the browser asks first.
     // (Electron would refuse to close the window without saying why.)
     const onUnload = (event: BeforeUnloadEvent) => {
       save();

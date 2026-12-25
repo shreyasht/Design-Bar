@@ -374,7 +374,7 @@ export function EditorPage({ onGoHome, backRef }: EditorPageProps = {}) {
             </Button>
             <div>
               <div className="title-line">
-                <h1>{settings.appName || "Design Bar"}</h1>
+                <h1>{settings.appName || "Solve Out Loud"}</h1>
               </div>
               <p>{canvas.activeCanvas?.name ?? "No canvas selected"}</p>
             </div>

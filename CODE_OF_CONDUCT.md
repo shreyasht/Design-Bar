@@ -1,6 +1,6 @@
 # Code of conduct
 
-Design Bar follows the [Contributor Covenant, version 2.1](https://www.contributor-covenant.org/version/2/1/code_of_conduct/).
+Solve Out Loud follows the [Contributor Covenant, version 2.1](https://www.contributor-covenant.org/version/2/1/code_of_conduct/).
 
 In short: be welcoming and respectful, assume good intent, give and take feedback gracefully, and keep
 discussions about the work. Harassment, insults, personal or political attacks, sexualized language or

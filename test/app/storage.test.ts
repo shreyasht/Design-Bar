@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { fetchCalls } from "./setup";
 import { installBrowserStorage } from "../../src/shared/lib/storage/browserStorage";
 import {
@@ -13,12 +13,13 @@ import {
   type RecordingDraft,
 } from "../../src/shared/lib/storage/sessionDrafts";
 import { backupPaths, configureBackup, withoutBackup } from "../../src/shared/lib/storage/diskBackup";
+import { renameOldKeys } from "../../src/shared/lib/storage/renameOldKeys";
 import { defaultSettings } from "../../src/entities/settings/model/types";
 import { loadSettings, saveSettings } from "../../src/entities/settings/api/SettingsStore";
 
 beforeAll(() => {
   installBrowserStorage();
-  configureBackup({ enabled: true, dir: "~/DesignBarTest" });
+  configureBackup({ enabled: true, dir: "~/SolveOutLoudTest" });
 });
 
 describe("browser storage (canvases, recordings, settings)", () => {
@@ -106,6 +107,34 @@ describe("browser storage (canvases, recordings, settings)", () => {
   });
 });
 
+describe("coming from Design Bar, the app's old name", () => {
+  const load = async (saved: object) => {
+    await window.settingsAPI.save({ ...defaultSettings, ...saved });
+    const { appName, backupDir } = await loadSettings();
+    return { appName, backupDir };
+  };
+
+  it("moves the old name and folder to the defaults, so your config file still sets them, and keeps your own", async () => {
+    expect(await load({ appName: "Design Bar", backupDir: "~/DesignBar" })).toEqual({ appName: "Solve Out Loud", backupDir: "~/SolveOutLoud" });
+    expect(await load({ appName: "My Room", backupDir: "~/MyRoom" })).toEqual({ appName: "My Room", backupDir: "~/MyRoom" });
+  });
+
+  it("keeps small choices saved under the old name", () => {
+    const store: Record<string, string> = { "design-bar.home.kind": "coding", "design-bar.coding.sidebarOpen": "true", "solve-out-loud.coding.sidebarOpen": "false", other: "x" };
+    // Methods that Object.keys leaves out, as in a browser.
+    const method = (value: unknown) => ({ value, enumerable: false });
+    Object.defineProperties(store, {
+      getItem: method((k: string) => store[k] ?? null),
+      setItem: method((k: string, v: string) => void (store[k] = v)),
+      removeItem: method((k: string) => void delete store[k]),
+    });
+    vi.stubGlobal("localStorage", store);
+    renameOldKeys();
+    vi.unstubAllGlobals();
+    expect(store).toEqual({ "solve-out-loud.home.kind": "coding", "solve-out-loud.coding.sidebarOpen": "false", other: "x" });
+  });
+});
+
 describe("crash-safe drafts", () => {
   it("keeps the chat for each canvas", async () => {
     await saveChatDraft({ canvasId: "c2", interviewQuestion: "Q", interviewQuestionFull: "Full Q", messages: [] });
@@ -148,7 +177,7 @@ describe("disk backup", () => {
     await new Promise((r) => setTimeout(r, 1000));
     const writes = fetchCalls.filter((c) => c.url.startsWith("/api/backup/write"));
     expect(writes.some((c) => c.url.includes(encodeURIComponent(backupPaths.canvas(canvas.id))))).toBe(true);
-    expect(writes.every((c) => c.url.includes("dir=%7E%2FDesignBarTest"))).toBe(true);
+    expect(writes.every((c) => c.url.includes("dir=%7E%2FSolveOutLoudTest"))).toBe(true);
   });
 
   it("pauses backups while restoring", async () => {

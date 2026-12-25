@@ -52,7 +52,7 @@ export function PhoneReviewDialog({ backupDir, backupEnabled, onClose }: PhoneRe
             </li>
           </ol>
         ) : null}
-        {state?.on ? <p className="home-hint">It switches off when you stop Design Bar, or here. Next time there's a new code.</p> : null}
+        {state?.on ? <p className="home-hint">It switches off when you stop Solve Out Loud, or here. Next time there's a new code.</p> : null}
         {backupEnabled ? null : (
           <p className="home-hint">Your phone reads the backup folder, and the backup is off. Turn it on in Settings to see new scorecards.</p>
         )}

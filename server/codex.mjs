@@ -58,7 +58,7 @@ function connect(dir) {
   const receive = (msg) => {
     if (msg.method && msg.id !== undefined) {
       // Codex asks to run something or to see more. Never needed here, so the answer is no.
-      send({ id: msg.id, error: { code: -32601, message: "Not available in Design Bar" } });
+      send({ id: msg.id, error: { code: -32601, message: "Not available in Solve Out Loud" } });
     } else if (msg.method) {
       state.turns.get(msg.params?.threadId)?.(msg.method, msg.params);
     } else {
@@ -100,17 +100,17 @@ function connect(dir) {
 }
 
 async function start() {
-  const state = connect(await mkdtemp(path.join(os.tmpdir(), "design-bar-codex-")));
+  const state = connect(await mkdtemp(path.join(os.tmpdir(), "solve-out-loud-codex-")));
   try {
     const { userAgent = "" } = await state.request("initialize", {
-      clientInfo: { name: "design-bar", title: "Design Bar", version: "1.0.0" },
+      clientInfo: { name: "solve-out-loud", title: "Solve Out Loud", version: "1.0.0" },
       capabilities: { experimentalApi: true, requestAttestation: false },
     });
     state.notify("initialized");
     const [, version = "", major, minor] = userAgent.match(/\/((\d+)\.(\d+)\.\S+)/) ?? [];
     state.version = version;
     if (Number(major) === OLDEST.major && Number(minor) < OLDEST.minor) {
-      throw new Error(`Codex ${version} is too old: Design Bar needs ${OLDEST.major}.${OLDEST.minor} or newer. Run "codex update".`);
+      throw new Error(`Codex ${version} is too old: Solve Out Loud needs ${OLDEST.major}.${OLDEST.minor} or newer. Run "codex update".`);
     }
     const { account, requiresOpenaiAuth } = await state.request("account/read");
     if (requiresOpenaiAuth && !account) throw new Error('Codex isn\'t signed in. Run "codex", sign in, then try again.');

@@ -1,7 +1,7 @@
-# Local setup: Design Bar with Claude Code or Codex, Whisper and Kokoro (no API keys)
+# Local setup: Solve Out Loud with Claude Code or Codex, Whisper and Kokoro (no API keys)
 
 This file is written for Claude Code or Codex (and for you) to follow on your own computer.
-It sets up Design Bar to run **locally in your browser**, with:
+It sets up Solve Out Loud to run **locally in your browser**, with:
 
 - **Claude Code** (signed in with your own Claude plan) or **Codex** (signed in with your own ChatGPT
   plan) as the AI for the interviewer chat, question generator and judge, and
@@ -102,8 +102,8 @@ interview is a thread that isn't saved in your Codex history and has no tools, f
 ### 2. Get the code
 
 ```bash
-git clone https://github.com/shreyasht/Design-Bar.git design-bar
-cd design-bar
+git clone https://github.com/shreyasht/Solve-Out-Loud.git solve-out-loud
+cd solve-out-loud
 ```
 
 ### 3. Sign in to Claude Code or Codex with your own plan
@@ -171,7 +171,7 @@ python -m venv .venv-whisper
 
 faster-whisper decodes webm/ogg/wav audio by itself (it bundles the decoder), so ffmpeg isn't needed.
 The first transcription downloads the Whisper model (about 150 MB for `base`) and caches it.
-Kokoro downloads its model (about 355 MB) the first time, into `~/.cache/design-bar/kokoro`;
+Kokoro downloads its model (about 355 MB) the first time, into `~/.cache/solve-out-loud/kokoro`;
 `npm run local:check` does that download for you. It bundles its own espeak, so nothing else to install.
 If Kokoro isn't available, the app falls back to the browser's built-in voice.
 
@@ -183,26 +183,29 @@ Optional settings:
 | `KOKORO_MODEL` | `fp32` | `int8` (114 MB) or `fp16` (164 MB) for a smaller, faster voice model |
 | `KOKORO_VOICE` | `bm_george` | Default voice for Hobbs (British male); also set in Settings |
 | `FEEDBACK_REPO` | from your config | Repo that `local:check` tests pushing to |
-| `KOKORO_DIR` | `~/.cache/design-bar/kokoro` | Where the Kokoro model is stored |
+| `KOKORO_DIR` | `~/.cache/solve-out-loud/kokoro` | Where the Kokoro model is stored |
 | `WHISPER_MODEL` | `base` | `tiny`, `base`, `small`, `medium`, `large-v3` (bigger = more accurate, slower). `base.en`/`small.en` for English only. |
 | `WHISPER_LANGUAGE` | detect | e.g. `en` |
 | `WHISPER_DEVICE` | `auto` | `cpu` or `cuda` (NVIDIA GPU) |
-| `DESIGN_BAR_BACKEND` | `claude` | `claude` or `codex` (overrides `"ai"."backend"` in `design-bar.config.json`; see README "Choose your AI tool and models") |
+| `SOLVE_OUT_LOUD_BACKEND` | `claude` | `claude` or `codex` (overrides `"ai"."backend"` in `solve-out-loud.config.json`; see README "Choose your AI tool and models") |
 | `CLAUDE_MODEL` | `sonnet` interviewer, `opus` judge | One Claude model for both; Settings → AI models is the easier place to choose |
 | `CLAUDE_BIN` | `claude` | Full path to the `claude` program if it isn't on your PATH |
 | `CODEX_BIN` | `codex` | Full path to the `codex` program if it isn't on your PATH |
 | `PORT` | `5180` | Port for the local server |
 | `PHONE_PORT` | `PORT` + 1 | Port for scorecards on your phone, when that's switched on |
-| `DESIGN_BAR_JAVA_HOME` | found by itself | Folder of the JDK that runs your code in coding interviews |
+| `SOLVE_OUT_LOUD_JAVA_HOME` | found by itself | Folder of the JDK that runs your code in coding interviews |
 
 `.venv-whisper/` is local to your machine; don't commit it (add it to `.gitignore` if needed).
 
 ### 5. Backups and scorecards (optional)
 
 - **Disk backup (on by default):** every canvas, chat, recording (with audio) and judge report is
-  copied as plain files to `~/DesignBar` (change it in Settings). Deleted items move to
-  `~/DesignBar/_deleted`, never removed. On a fresh browser, the home page restores everything from
+  copied as plain files to `~/SolveOutLoud` (change it in Settings). Deleted items move to
+  `~/SolveOutLoud/_deleted`, never removed. On a fresh browser, the home page restores everything from
   that folder automatically, and **Restore from backup** does it on demand.
+- **Used this app when it was called Design Bar?** Nothing to do. `~/DesignBar`, `design-bar.config.json`
+  and the downloaded voice model stay in use. To move over, stop the app and rename them to
+  `~/SolveOutLoud` and `solve-out-loud.config.json`.
 - **Scorecards to a git repo (off by default):** after each session the judge scores it (even a
   session stopped early, marked "Not completed" with the score so far), and a Markdown scorecard is
   written to a folder in a local git clone you choose, committed (that file only) and pushed with your
@@ -210,10 +213,10 @@ Optional settings:
   push fails, the file stays committed locally and the server retries every few minutes.
 
 To turn scorecards on, set the repo and folder in Settings, or put your personal defaults in
-`design-bar.config.json` in this folder (it's in `.gitignore`, so it never gets committed):
+`solve-out-loud.config.json` in this folder (it's in `.gitignore`, so it never gets committed):
 
 ```bash
-cp design-bar.config.example.json design-bar.config.json
+cp solve-out-loud.config.example.json solve-out-loud.config.json
 # then edit feedbackRepoPath / feedbackFolder / appName to taste
 ```
 
@@ -279,7 +282,7 @@ open http://127.0.0.1:5173 (Vite forwards `/api` to the server).
 - **Microphone blocked**: use `http://127.0.0.1:5180` or `http://localhost:5180` exactly (browsers
   allow the mic only on localhost or https), and allow it in the site settings.
 - **"Java isn't installed"** though it is: the app needs a JDK (with `javac`), not only a runtime. If it's
-  somewhere unusual, start the app with `DESIGN_BAR_JAVA_HOME` set to its folder, then press Check again.
+  somewhere unusual, start the app with `SOLVE_OUT_LOUD_JAVA_HOME` set to its folder, then press Check again.
 - **403 from the server**: open the app at `127.0.0.1:5180` or `localhost:5180`; other addresses are refused on purpose.
 
 ## Notes

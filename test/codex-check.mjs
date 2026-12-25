@@ -79,8 +79,8 @@ const bridge = spawn(process.execPath, [path.join(HERE, "..", "server", "local-a
   env: {
     ...process.env,
     PORT: String(PORT),
-    DESIGN_BAR_BACKEND: "codex",
-    DESIGN_BAR_CONFIG: path.join(temp, "none.json"),
+    SOLVE_OUT_LOUD_BACKEND: "codex",
+    SOLVE_OUT_LOUD_CONFIG: path.join(temp, "none.json"),
     CODEX_HOME: codexHome,
     TEMP: temp,
     TMP: temp,

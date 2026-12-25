@@ -1,10 +1,10 @@
 # CLAUDE.md
 
-Instructions for Claude when working on the Design Bar codebase (built on SystemDesign.ai).
+Instructions for Claude when working on the Solve Out Loud codebase (built on SystemDesign.ai).
 
 ## Project Overview
 
-Design Bar (built on SystemDesign.ai) is a browser app, run locally with Claude Code or Codex (see LOCAL_SETUP.md) or as an Electron desktop app, for practicing system design and coding interviews. Users draw architecture diagrams on an Excalidraw canvas, record their sessions (drawing + audio), interact with an AI interviewer chatbot, and receive AI-powered evaluations.
+Solve Out Loud (built on SystemDesign.ai) is a browser app, run locally with Claude Code or Codex (see LOCAL_SETUP.md) or as an Electron desktop app, for practicing system design and coding interviews. Users draw architecture diagrams on an Excalidraw canvas, record their sessions (drawing + audio), interact with an AI interviewer chatbot, and receive AI-powered evaluations.
 
 ## Tech Stack
 
@@ -91,6 +91,7 @@ npm run dist:linux   # Build + package for Linux
 ## Important Patterns
 
 - The `window.*API` objects are typed in `src/vite-env.d.ts`
+- The app used to be called Design Bar. Old config files, backup folders, settings, variables and the voice model must keep working: `server/config-file.mjs`, `OLD_BACKUP_DIR` in the server, `withNewDefaults`, `renameOldKeys`, tested in `test/server/old-names.test.mjs`
 - Canvas theme is normalized via `normalizeCanvasTheme()` — only "dark" or "light"
 - The Excalidraw component is keyed by `activeCanvasId` to force remount on canvas switch
 - Recording sessions include a `schemaVersion` field (currently "1.3")

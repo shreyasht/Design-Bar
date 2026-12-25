@@ -42,7 +42,7 @@ for await (const line of createInterface({ input: process.stdin })) {
   const { id, method, params } = JSON.parse(line);
   log({ method, params });
   const answer = (result) => send({ id, result });
-  if (method === "initialize") answer({ userAgent: `design-bar/${FAKE_CODEX_VERSION} (test)` });
+  if (method === "initialize") answer({ userAgent: `solve-out-loud/${FAKE_CODEX_VERSION} (test)` });
   else if (method === "account/read") answer({ account: FAKE_CODEX_SIGNED_OUT ? null : { type: "chatgpt" }, requiresOpenaiAuth: true });
   else if (method === "model/list") answer({ data: models, nextCursor: null });
   else if (method === "thread/start") {

@@ -1,6 +1,6 @@
 # Security policy
 
-Design Bar runs on your own computer and starts command-line tools for you, so security reports are
+Solve Out Loud runs on your own computer and starts command-line tools for you, so security reports are
 taken seriously.
 
 ## Reporting a vulnerability

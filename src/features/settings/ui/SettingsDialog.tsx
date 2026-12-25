@@ -179,7 +179,7 @@ export function SettingsDialog({
               value={form.appName}
               maxLength={40}
               onChange={(e) => patch("appName", e.target.value)}
-              placeholder="Design Bar"
+              placeholder="Solve Out Loud"
             />
           </label>
           <label className="settings-field">
@@ -264,7 +264,7 @@ export function SettingsDialog({
               Backup folder
               <Input
                 value={form.backupDir}
-                placeholder="~/DesignBar"
+                placeholder="~/SolveOutLoud"
                 onChange={(e) => patch("backupDir", e.target.value)}
               />
               <span className="settings-field-hint">

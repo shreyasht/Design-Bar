@@ -21,7 +21,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     void loadSettings().then(async (loaded) => {
       setSettings(loaded);
-      // Local mode: personal defaults from design-bar.config.json (not in git)
+      // Local mode: personal defaults from solve-out-loud.config.json (not in git)
       // fill in any setting that's still at its built-in default.
       if (!LOCAL_AI) return;
       try {
@@ -56,12 +56,12 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
   }, [settings.ttsEngine, settings.kokoroVoice]);
 
   useEffect(() => {
-    document.title = settings.appName || "Design Bar";
+    document.title = settings.appName || "Solve Out Loud";
   }, [settings.appName]);
 
   // Disk backup follows the folder and switch in Settings.
   useEffect(() => {
-    configureBackup({ enabled: settings.backupEnabled ?? true, dir: settings.backupDir || "~/DesignBar" });
+    configureBackup({ enabled: settings.backupEnabled ?? true, dir: settings.backupDir || "~/SolveOutLoud" });
   }, [settings.backupEnabled, settings.backupDir]);
 
   // Local mode: the app's fast model is the interviewer, its smart model the judge.

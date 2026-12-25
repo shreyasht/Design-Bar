@@ -46,6 +46,12 @@ const blankExcalidrawFile = () => ({
   files: {},
 });
 
+// The app used to be called Design Bar, and its data folder carries the app's name. Data from then stays in use.
+for (const name of ["design-bar", "Design Bar"]) {
+  const old = path.join(app.getPath("appData"), name);
+  if (existsSync(path.join(old, "canvases")) && !existsSync(path.join(app.getPath("userData"), "canvases"))) app.setPath("userData", old);
+}
+
 const settingsPath = () => path.join(app.getPath("userData"), "settings.json");
 
 async function readSettings(): Promise<Settings> {

@@ -16,7 +16,7 @@ function makeHeaders(apiKey: string): OpenRouterHeaders {
     Authorization: `Bearer ${apiKey}`,
     "Content-Type": "application/json",
     "HTTP-Referer": "https://system-design-ai.local",
-    "X-Title": "Design Bar",
+    "X-Title": "Solve Out Loud",
   };
 }
 

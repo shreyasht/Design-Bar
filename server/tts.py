@@ -8,7 +8,7 @@ Usage:
                                          {"ok": true} after saving a WAV file to "out"
 
 The model files (about 355 MB) are downloaded once, the first time, into
-KOKORO_DIR (default ~/.cache/design-bar/kokoro). Set KOKORO_MODEL=int8 or fp16
+KOKORO_DIR (default ~/.cache/solve-out-loud/kokoro). Set KOKORO_MODEL=int8 or fp16
 for a smaller, faster model (114 MB / 164 MB) with slightly lower quality.
 """
 
@@ -31,7 +31,10 @@ DEFAULT_VOICE = os.environ.get("KOKORO_VOICE", "bm_george")
 
 
 def model_dir() -> Path:
-    return Path(os.environ.get("KOKORO_DIR") or Path.home() / ".cache" / "design-bar" / "kokoro")
+    cache = Path.home() / ".cache"
+    # The app used to be called Design Bar: a model downloaded back then is still good.
+    old = cache / "design-bar" / "kokoro"
+    return Path(os.environ.get("KOKORO_DIR") or (old if old.exists() else cache / "solve-out-loud" / "kokoro"))
 
 
 def download(name: str) -> Path:

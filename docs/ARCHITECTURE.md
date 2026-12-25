@@ -1,6 +1,6 @@
-# How Design Bar works
+# How Solve Out Loud works
 
-Design Bar is a web app that runs in your browser and talks to a small server on your own computer.
+Solve Out Loud is a web app that runs in your browser and talks to a small server on your own computer.
 That server runs the AI tool, Whisper, Kokoro and the code you write in a coding interview. Nothing listens beyond `127.0.0.1`.
 
 ```mermaid
@@ -32,7 +32,7 @@ flowchart LR
   Whisper["faster-whisper<br/>server/transcribe.py"]
   Kokoro["Kokoro<br/>server/tts.py"]
   Java["Java, with limits<br/>server/code-runner.mjs"]
-  Disk[("~/DesignBar<br/>plain-file backup")]
+  Disk[("~/SolveOutLoud<br/>plain-file backup")]
   Repo[("Your notes repo<br/>(optional scorecards)")]
   Cloud(("The AI provider<br/>your tool talks to"))
 
@@ -57,7 +57,7 @@ The same picture in plain text:
  │ Hobbs voice pill (mic, VAD)  │──localhost─│ /api/transcribe ─────────┼──► faster-whisper (transcribe.py)     (prompts only)
  │ Home dashboard               │            │ /api/tts ────────────────┼──► Kokoro (tts.py)
  │ IndexedDB (all your data)    │            │ /api/run ────────────────┼──► Java, with limits (code-runner.mjs)
- │                              │            │ /api/backup/* ───────────┼──► ~/DesignBar (plain files)
+ │                              │            │ /api/backup/* ───────────┼──► ~/SolveOutLoud (plain files)
  └──────────────────────────────┘            │ /api/feedback ───────────┼──► git commit + push to your notes repo (optional)
                                              └──────────────────────────┘
 ```
@@ -89,7 +89,7 @@ a cough, "mm-hmm" or his own voice in your mic, and he goes on from the same wor
 turn, and the chat and the recording keep only what you heard. The browser console shows how long each
 turn took, from your last word to his first (`[turn]`).
 
-Everything is saved to IndexedDB as it happens and mirrored to `~/DesignBar`, so a refresh or crash
+Everything is saved to IndexedDB as it happens and mirrored to `~/SolveOutLoud`, so a refresh or crash
 loses nothing.
 
 ## The browser's Back button
@@ -200,7 +200,7 @@ If it's ever missing, a run falls back to the second row. It's a fence for your 
 something to run a stranger's program in: names of files can still be seen, and files outside your home
 folder can be read. On Linux and Windows, code can do what any program you start yourself can do.
 
-`"allowCodeRunning": false` in `design-bar.config.json` turns running off, whatever the page asks. The
+`"allowCodeRunning": false` in `solve-out-loud.config.json` turns running off, whatever the page asks. The
 switch in the app only hides it.
 
 ## When you stop
@@ -274,7 +274,7 @@ a strong one about an AI agent and one that never opens the agent box, and a str
   requests that a browser marks as coming from another site are refused outright. So another website, or
   another program's page on a different port, can't have code run.
 - Code you run gets the limits described in [Running your code](#running-your-code).
-- The AI tool's command comes only from `design-bar.config.json` on disk, never from the browser.
+- The AI tool's command comes only from `solve-out-loud.config.json` on disk, never from the browser.
   Model names from the browser are checked against a strict pattern before they reach a command line.
 - Commands run without a shell (except Windows, where the prompt must go through stdin), in an empty
   temporary folder, with tools turned off where the tool allows it.

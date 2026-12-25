@@ -41,7 +41,7 @@ const MIN_JAVA = 11;
 // ---- finding Java ----
 
 function javaHomes(env) {
-  const homes = [env.DESIGN_BAR_JAVA_HOME, env.JAVA_HOME];
+  const homes = [env.SOLVE_OUT_LOUD_JAVA_HOME, env.DESIGN_BAR_JAVA_HOME, env.JAVA_HOME];
   if (IS_MAC) {
     const found = spawnSync("/usr/libexec/java_home", { encoding: "utf8", timeout: 10_000 });
     if (found.status === 0) homes.push(found.stdout.trim());
@@ -146,8 +146,8 @@ function killTree(child, tag) {
 /** Runs one program inside the limits. Resolves to how it ended and what it printed. */
 function contained(cmd, args, { dir, javaHome, input = "", timeoutMs, signal }) {
   return new Promise((resolve) => {
-    const tag = `DESIGN_BAR_RUN=${path.basename(dir)}`;
-    const env = { ...cleanEnv(dir), DESIGN_BAR_RUN: path.basename(dir) };
+    const tag = `SOLVE_OUT_LOUD_RUN=${path.basename(dir)}`;
+    const env = { ...cleanEnv(dir), SOLVE_OUT_LOUD_RUN: path.basename(dir) };
     let line = [cmd, ...args];
     if (hasSandbox()) line = ["/usr/bin/sandbox-exec", "-p", sandboxProfile(dir, javaHome), ...line];
     // No core dumps, and no single file over 32 MB.
@@ -226,7 +226,7 @@ const java = {
     const file = `${declared.match(/^\s*public\s+(?:(?:final|abstract)\s+)*class\s+(\w+)/m)?.[1] ?? "Solution"}.java`;
     const files = [file];
     await writeFile(path.join(dir, file), code, "utf8");
-    if (call) files.push("DesignBarHarness.java");
+    if (call) files.push("SolveOutLoudHarness.java");
     for (const node of ["ListNode", "TreeNode"]) {
       if (new RegExp(`\\b${node}\\b`).test(declared) && !new RegExp(`\\bclass\\s+${node}\\b`).test(declared)) files.push(`${node}.java`);
     }
@@ -256,7 +256,7 @@ const java = {
     const marker = `@${randomBytes(12).toString("hex")}@`;
     const r = await contained(
       bin("java"),
-      [...flags, "DesignBarHarness", marker, String(LIMITS.testMs)],
+      [...flags, "SolveOutLoudHarness", marker, String(LIMITS.testMs)],
       { ...limits, timeoutMs: LIMITS.runMs, input: JSON.stringify({ ...call, tests }) },
     );
     const results = r.stdout
@@ -327,7 +327,7 @@ export async function runCode({ language, code, call, tests = [] } = {}, { signa
   busy = true;
   let dir;
   try {
-    dir = realpathSync(await mkdtemp(path.join(os.tmpdir(), "design-bar-run-")));
+    dir = realpathSync(await mkdtemp(path.join(os.tmpdir(), "solve-out-loud-run-")));
     const started = Date.now();
     const result = await lang.run({ dir, tool, code, call: target, tests, signal });
     return { ...result, ms: Date.now() - started };

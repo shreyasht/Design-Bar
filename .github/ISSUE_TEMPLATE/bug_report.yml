@@ -54,5 +54,5 @@ body:
   - type: input
     id: version
     attributes:
-      label: Design Bar version or commit
+      label: Solve Out Loud version or commit
       description: Output of `git rev-parse --short HEAD`

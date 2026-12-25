@@ -1,5 +1,5 @@
 // Mirrors everything the web app stores to plain files on disk (default
-// ~/DesignBar), through the local server. Local mode only; best effort, so a
+// ~/SolveOutLoud), through the local server. Local mode only; best effort, so a
 // failed backup never gets in the way of the interview. Restore rebuilds the
 // browser's storage from that folder, e.g. in a fresh browser.
 

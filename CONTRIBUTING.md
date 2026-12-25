@@ -1,12 +1,12 @@
-# Contributing to Design Bar
+# Contributing to Solve Out Loud
 
 Thanks for helping. Bug reports, fixes, new sample questions and coding problems, and reading links are all welcome. For ideas on where to start, see [TODO.md](TODO.md). Please be kind and constructive: see the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Set up for development
 
 ```bash
-git clone <your fork's URL> design-bar
-cd design-bar
+git clone <your fork's URL> solve-out-loud
+cd solve-out-loud
 npm run setup          # packages, Python environment, Whisper and Kokoro, AI tool check
 npm run local          # build once and start at http://127.0.0.1:5180
 ```
@@ -34,7 +34,7 @@ Codex that OpenAI calls experimental, to keep people's own settings and tools ou
 update try `node test/codex-check.mjs`. It runs the real Codex with a stand-in for OpenAI, and needs no sign-in.
 
 Rules for any backend: never read, copy or store the tool's credentials; build commands as argument
-lists, not shell strings; keep anything that chooses a command in `design-bar.config.json`, never in a
+lists, not shell strings; keep anything that chooses a command in `solve-out-loud.config.json`, never in a
 request from the browser.
 
 ## Adding a system design question

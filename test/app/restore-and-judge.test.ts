@@ -38,7 +38,7 @@ describe("restore from the disk backup", () => {
       if (url.pathname === "/api/backup/list") {
         return new Response(
           JSON.stringify({
-            dir: "/home/me/DesignBar",
+            dir: "/home/me/SolveOutLoud",
             canvases: [
               {
                 id: "bk-1",

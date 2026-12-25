@@ -6,7 +6,7 @@ import path from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { localAddress, phoneReviewState, readScorecards, startPhoneReview, stopPhoneReview } from "../../server/phone-review.mjs";
 
-const root = mkdtempSync(path.join(os.tmpdir(), "design-bar-phone-"));
+const root = mkdtempSync(path.join(os.tmpdir(), "solve-out-loud-phone-"));
 const dir = path.join(root, "backup");
 const dist = path.join(root, "dist");
 
@@ -72,7 +72,7 @@ describe("what a phone can reach", () => {
     expect(await (await fetch(on.url)).text()).toContain("the page");
     expect((await fetch(`${on.url}/assets/app-1.js`)).status).toBe(200);
     expect((await fetch(`${on.url}/api/scorecards`)).status).toBe(401);
-    expect((await fetch(`${on.url}/api/scorecards`, { headers: { Cookie: "design_bar_phone=" } })).status).toBe(401);
+    expect((await fetch(`${on.url}/api/scorecards`, { headers: { Cookie: "solve_out_loud_phone=" } })).status).toBe(401);
   });
 
   it("shows the scorecards after the right code", async () => {

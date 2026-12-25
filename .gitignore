@@ -28,7 +28,9 @@ __pycache__/
 # Local Whisper virtual environment (LOCAL_SETUP.md)
 .venv-whisper/
 
-# Personal settings for the local server (see design-bar.config.example.json)
+# Personal settings for the local server (see solve-out-loud.config.example.json)
+solve-out-loud.config.json
+# Its name while the app was called Design Bar
 design-bar.config.json
 
 coverage/

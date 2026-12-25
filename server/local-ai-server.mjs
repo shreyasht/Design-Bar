@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Local AI server for Design Bar (local mode).
+// Local AI server for Solve Out Loud (local mode).
 //
 // - Serves the built web app from ../dist.
 // - POST /api/chat        -> asks your installed Claude Code (`claude -p`) or Codex (codex.mjs)
@@ -26,6 +26,7 @@ import { fileURLToPath } from "node:url";
 
 import { buildPrompt, modelFor, resolveBackend } from "./ai-backends.mjs";
 import { runCode, runInfo, stopRuns } from "./code-runner.mjs";
+import { CONFIG_FILE, CONFIG_NAME } from "./config-file.mjs";
 import { askCodex, codexStatus, prewarmCodex, stopCodex } from "./codex.mjs";
 import { phoneReviewState, startPhoneReview, stopPhoneReview } from "./phone-review.mjs";
 import { forSpawn, stopProgram } from "./windows.mjs";
@@ -381,7 +382,7 @@ async function askClaudeWarm(messages, { model = "", onDelta, judge = false, pic
 async function askClaudeCold(messages, { model = "", timeoutMs = CHAT_TIMEOUT_MS, signal } = {}) {
   const { system, prompt } = buildPrompt(messages);
   // An empty temporary folder with all tools off: Claude Code only answers the prompt.
-  const dir = await mkdtemp(path.join(os.tmpdir(), "design-bar-claude-"));
+  const dir = await mkdtemp(path.join(os.tmpdir(), "solve-out-loud-claude-"));
   try {
     const args = ["-p", "--output-format", "json", "--tools", "", "--max-turns", "1", "--no-session-persistence", "--strict-mcp-config"];
     if (system) {
@@ -671,16 +672,15 @@ async function synthesize(text, voice, speed, signal) {
   }
 }
 
-// ---------- disk backup (~/DesignBar) ----------
+// ---------- disk backup (~/SolveOutLoud) ----------
 // Every canvas, chat, recording, audio file and scorecard is mirrored here as
 // plain files, so nothing is lost if the browser's storage is cleared.
 
 const HOME = os.homedir();
 
-// Optional personal settings that stay out of git (design-bar.config.json in
-// the repo folder, see design-bar.config.example.json). Its "settings" become
+// Optional personal settings that stay out of git (solve-out-loud.config.json in
+// the repo folder, see solve-out-loud.config.example.json). Its "settings" become
 // the app's defaults, e.g. your scorecard repo or app name.
-const CONFIG_FILE = process.env.DESIGN_BAR_CONFIG || path.resolve(HERE, "..", "design-bar.config.json");
 async function readLocalConfig() {
   if (!existsSync(CONFIG_FILE)) return {};
   try {
@@ -691,7 +691,10 @@ async function readLocalConfig() {
     return {};
   }
 }
-const DEFAULT_BACKUP_DIR = path.join(HOME, "DesignBar");
+// The app used to be called Design Bar. A backup folder from then stays in use, so nothing in it goes missing.
+const NEW_BACKUP_DIR = path.join(HOME, "SolveOutLoud");
+const OLD_BACKUP_DIR = path.join(HOME, "DesignBar");
+const DEFAULT_BACKUP_DIR = existsSync(OLD_BACKUP_DIR) ? OLD_BACKUP_DIR : NEW_BACKUP_DIR;
 
 // The AI backend (Claude Code or Codex), from the config file.
 let BACKEND;
@@ -719,6 +722,12 @@ function safeUserDir(raw, fallback) {
     throw Object.assign(new Error("The folder must be inside your home folder."), { status: 400 });
   }
   return dir;
+}
+
+/** The backup folder: the one chosen in Settings, or the default (which may still be the old one). */
+function backupDir(raw) {
+  const dir = safeUserDir(raw, DEFAULT_BACKUP_DIR);
+  return dir === NEW_BACKUP_DIR ? DEFAULT_BACKUP_DIR : dir;
 }
 
 /** A file path inside `root`, from simple segments only (no "..", no absolute paths). */
@@ -925,7 +934,7 @@ async function health() {
     };
   }
   result.codeRunning = codeRunningOff(config)
-    ? { ok: true, detail: "Running code is turned off in design-bar.config.json." }
+    ? { ok: true, detail: `Running code is turned off in ${CONFIG_NAME}.` }
     : runInfo(true).languages.java;
   result.ai = {
     backend: BACKEND.name,
@@ -988,7 +997,10 @@ const server = http.createServer(async (req, res) => {
 
     if (url.pathname === "/api/config" && req.method === "GET") {
       const config = await readLocalConfig();
-      send(res, 200, { settings: config.settings && typeof config.settings === "object" ? config.settings : {} });
+      const settings = config.settings && typeof config.settings === "object" ? config.settings : {};
+      // Show the folder that's really in use.
+      const old = DEFAULT_BACKUP_DIR === OLD_BACKUP_DIR ? { backupDir: "~/DesignBar" } : {};
+      send(res, 200, { settings: { ...old, ...settings } });
       return;
     }
 
@@ -1003,7 +1015,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (url.pathname.startsWith("/api/backup/")) {
-      const dir = safeUserDir(url.searchParams.get("dir"), DEFAULT_BACKUP_DIR);
+      const dir = backupDir(url.searchParams.get("dir"));
       if (url.pathname === "/api/backup/info" && req.method === "GET") {
         send(res, 200, { dir, exists: existsSync(dir) });
         return;
@@ -1044,7 +1056,7 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === "/api/phone" && req.method === "POST") {
       const body = JSON.parse((await readBody(req, 4096)).toString("utf8"));
       if (body.on === true) {
-        await startPhoneReview({ dir: safeUserDir(body.dir, DEFAULT_BACKUP_DIR), dist: DIST, port: PHONE_PORT });
+        await startPhoneReview({ dir: backupDir(body.dir), dist: DIST, port: PHONE_PORT });
         console.log(`[phone] scorecards can be read at ${phoneReviewState().url} with the code shown in the app`);
       } else {
         stopPhoneReview();
@@ -1107,7 +1119,7 @@ const server = http.createServer(async (req, res) => {
         return;
       }
       if (off) {
-        send(res, 403, { error: "Running code is turned off in design-bar.config.json." });
+        send(res, 403, { error: `Running code is turned off in ${CONFIG_NAME}.` });
         return;
       }
       if (!(req.headers["content-type"] || "").includes("application/json")) {
@@ -1277,7 +1289,7 @@ if (isMain) {
   process.on("SIGINT", () => process.exit(0));
   process.on("SIGTERM", () => process.exit(0));
   await startServer();
-  console.log(`Design Bar is running at http://${HOST}:${PORT}`);
+  console.log(`Solve Out Loud is running at http://${HOST}:${PORT}`);
   console.log(
     `AI: ${BACKEND.label} (interviewer: ${BACKEND.defaults.interviewer}, judge: ${BACKEND.defaults.judge}). ` +
       "Transcription: local Whisper. Press Ctrl+C to stop.",

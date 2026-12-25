@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// One-step setup for Design Bar's local mode: `npm run setup`.
+// One-step setup for Solve Out Loud's local mode: `npm run setup`.
 //
 // Checks Node, installs the npm packages, finds a usable Python, creates the
 // .venv-whisper folder, installs Whisper and Kokoro into it, downloads both
@@ -15,6 +15,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { resolveBackend } from "../server/ai-backends.mjs";
 import { findJava } from "../server/code-runner.mjs";
+import { CONFIG_FILE, CONFIG_NAME } from "../server/config-file.mjs";
 import { codexStatus } from "../server/codex.mjs";
 import { forSpawn } from "../server/windows.mjs";
 
@@ -55,13 +56,12 @@ function run(cmd, args, { show = false, cwd = ROOT } = {}) {
   return { ok: r.status === 0, code: r.status, out: `${r.stdout || ""}${r.stderr || ""}`.trim(), error: r.error };
 }
 
-const CONFIG_FILE = path.join(ROOT, "design-bar.config.json");
 function readConfig() {
   if (!existsSync(CONFIG_FILE)) return {};
   try {
     return JSON.parse(readFileSync(CONFIG_FILE, "utf8"));
   } catch (err) {
-    fail("Config file", `design-bar.config.json isn't valid JSON (${err.message})`, "Fix the file or delete it; it's optional.");
+    fail("Config file", `${CONFIG_NAME} isn't valid JSON (${err.message})`, "Fix the file or delete it; it's optional.");
     return null;
   }
 }
@@ -199,20 +199,20 @@ const config = readConfig();
 if (config) {
   // Asked for by name, or the only one here on a computer where nothing was chosen yet.
   let choice = ["codex", "claude"].find((name) => process.argv.includes(`--${name}`));
-  const chosen = process.env.DESIGN_BAR_BACKEND || config.ai?.backend;
+  const chosen = process.env.SOLVE_OUT_LOUD_BACKEND || process.env.DESIGN_BAR_BACKEND || config.ai?.backend;
   if (!choice && !chosen && !found(claude) && found(process.env.CODEX_BIN || "codex")) choice = "codex";
   if (choice && choice !== config.ai?.backend) {
     // Model names chosen for a tool that's no longer supported mean nothing to this one.
     config.ai = ["pi", "custom"].includes(config.ai?.backend) ? { backend: choice } : { ...config.ai, backend: choice };
     writeFileSync(CONFIG_FILE, `${JSON.stringify(config, null, 2)}\n`);
-    console.log(`Design Bar now uses ${choice === "codex" ? "Codex" : "Claude Code"} (saved in design-bar.config.json).`);
+    console.log(`Solve Out Loud now uses ${choice === "codex" ? "Codex" : "Claude Code"} (saved in ${CONFIG_NAME}).`);
   }
 }
 let backend;
 try {
   backend = resolveBackend(config ?? {}, process.env);
 } catch (err) {
-  fail("AI tool", err.message, "Run `npm run setup:claude` or `npm run setup:codex`, or fix design-bar.config.json yourself (see README).");
+  fail("AI tool", err.message, `Run "npm run setup:claude" or "npm run setup:codex", or fix ${CONFIG_NAME} yourself (see README).`);
 }
 if (backend?.name === "codex") {
   const { ok, detail } = await codexStatus(backend.defaults);
@@ -251,7 +251,7 @@ const failed = results.filter((r) => !r.ok);
 console.log(`\n${bold("== Summary")}`);
 for (const r of results) console.log(`${r.ok ? green("✓") : red("✗")} ${r.name}`);
 if (failed.length === 0) {
-  console.log(`\n${green("All set.")} Start Design Bar with: ${bold("npm run local")}  then open http://127.0.0.1:5180`);
+  console.log(`\n${green("All set.")} Start Solve Out Loud with: ${bold("npm run local")}  then open http://127.0.0.1:5180`);
   process.exit(0);
 }
 const onlyVoice = failed.every((r) => r.name === "Kokoro");

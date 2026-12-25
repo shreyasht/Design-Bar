@@ -10,7 +10,7 @@ let codex;
 let logFile;
 
 beforeEach(async () => {
-  logFile = path.join(mkdtempSync(path.join(os.tmpdir(), "design-bar-codex-test-")), "log");
+  logFile = path.join(mkdtempSync(path.join(os.tmpdir(), "solve-out-loud-codex-test-")), "log");
   vi.stubEnv("CODEX_BIN", FAKE);
   vi.stubEnv("FAKE_CODEX_LOG", logFile);
   vi.resetModules();

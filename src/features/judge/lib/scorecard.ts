@@ -49,7 +49,7 @@ export function buildScorecard(
   session: RecordingSession,
   report: JudgeReport,
   title: string,
-  appName = "Design Bar",
+  appName = "Solve Out Loud",
 ): string {
   const status = scorecardStatus(session);
   const meta = session.interview;

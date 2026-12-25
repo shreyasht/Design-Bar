@@ -1,6 +1,6 @@
 # To do
 
-Things that would make Design Bar easier to try and to contribute to, from a first-time visitor's
+Things that would make Solve Out Loud easier to try and to contribute to, from a first-time visitor's
 point of view (December 2026). Pick one up, or open an issue to talk it through first.
 
 | # | What | Why it matters | Who |

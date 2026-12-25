@@ -53,7 +53,7 @@ export type Settings = {
   kokoroVoice: string;
   /** Local mode: mirror everything to plain files on disk. */
   backupEnabled: boolean;
-  /** Backup folder; empty = ~/DesignBar. */
+  /** Backup folder; empty = ~/SolveOutLoud. */
   backupDir: string;
   /** Local mode: after each session, score it and save the scorecard to a git repo, then push. */
   feedbackEnabled: boolean;
@@ -98,12 +98,12 @@ export const defaultSettings: Settings = {
   ttsEngine: "kokoro",
   kokoroVoice: "bm_george",
   backupEnabled: true,
-  backupDir: "~/DesignBar",
+  backupDir: "~/SolveOutLoud",
   feedbackEnabled: false,
   feedbackRepoPath: "",
   feedbackFolder: "interview-feedback",
   interviewerName: "Hobbs",
-  appName: "Design Bar",
+  appName: "Solve Out Loud",
   localInterviewerModel: "",
   localJudgeModel: "",
 };

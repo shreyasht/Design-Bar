@@ -1,5 +1,5 @@
 {
-  "name": "design-bar",
+  "name": "solve-out-loud",
   "version": "1.0.0",
   "description": "System design interview practice: Excalidraw canvas, a voice interviewer and a level-calibrated judge, running locally with Claude Code or Codex.",
   "private": true,
@@ -14,7 +14,7 @@
     "pack:linux": "npm run icon && npm run build && electron-builder --linux --dir",
     "dist:linux": "npm run icon && npm run build && electron-builder --linux AppImage tar.xz",
     "dist:linux:pacman": "npm run icon && npm run build && electron-builder --linux pacman",
-    "install:mac": "npm run pack:mac && rm -rf \"/Applications/Design Bar.app\" && cp -R \"release/mac-arm64/Design Bar.app\" \"/Applications/\" && rm -rf \"release/mac-arm64\"",
+    "install:mac": "npm run pack:mac && rm -rf \"/Applications/Solve Out Loud.app\" && cp -R \"release/mac-arm64/Solve Out Loud.app\" \"/Applications/\" && rm -rf \"release/mac-arm64\"",
     "pack:win": "npm run icon && npm run build && electron-builder --win --dir",
     "dist:win": "npm run icon && npm run build && electron-builder --win",
     "build:web": "tsc -p tsconfig.json && vite build --mode web",
@@ -66,8 +66,8 @@
     "vitest": "^3.2.7"
   },
   "build": {
-    "appId": "com.local.design-bar",
-    "productName": "Design Bar",
+    "appId": "com.local.solve-out-loud",
+    "productName": "Solve Out Loud",
     "directories": {
       "output": "release"
     },

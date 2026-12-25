@@ -11,7 +11,7 @@ const SERVER = path.resolve(FIXTURES, "..", "..", "server", "local-ai-server.mjs
 
 /** Start the server in its own process with this config, run `fn`, then stop it. */
 async function withServer(config, env, fn) {
-  const home = mkdtempSync(path.join(os.tmpdir(), "design-bar-e2e-"));
+  const home = mkdtempSync(path.join(os.tmpdir(), "solve-out-loud-e2e-"));
   const configFile = path.join(home, "config.json");
   writeFileSync(configFile, JSON.stringify(config));
   const port = 30000 + Math.floor(Math.random() * 5000);
@@ -21,7 +21,7 @@ async function withServer(config, env, fn) {
       ...process.env,
       HOME: home,
       PORT: String(port),
-      DESIGN_BAR_CONFIG: configFile,
+      SOLVE_OUT_LOUD_CONFIG: configFile,
       CLAUDE_BIN: path.join(FIXTURES, "fake-claude.mjs"),
       CODEX_BIN: path.join(FIXTURES, "fake-codex.mjs"),
       WHISPER_PYTHON: path.join(FIXTURES, "fake-python.mjs"),
@@ -68,12 +68,12 @@ describe("Codex backend", () => {
 
 describe("a config that can't work", () => {
   it("refuses to start with a broken config", () => {
-    const home = mkdtempSync(path.join(os.tmpdir(), "design-bar-bad-"));
+    const home = mkdtempSync(path.join(os.tmpdir(), "solve-out-loud-bad-"));
     const configFile = path.join(home, "config.json");
     writeFileSync(configFile, JSON.stringify({ ai: { backend: "nope" } }));
     let message = "";
     try {
-      execFileSync(process.execPath, [SERVER], { env: { ...process.env, HOME: home, DESIGN_BAR_CONFIG: configFile }, encoding: "utf8", stdio: "pipe" });
+      execFileSync(process.execPath, [SERVER], { env: { ...process.env, HOME: home, SOLVE_OUT_LOUD_CONFIG: configFile }, encoding: "utf8", stdio: "pipe" });
     } catch (err) {
       message = String(err.stderr);
     }

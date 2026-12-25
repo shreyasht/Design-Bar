@@ -2130,27 +2130,6 @@ select.ui-input {
 }
 
 .settings-toggle {
-  flex-direction: row-reverse;
-  justify-content: space-between;
-  width: 100%;
-  min-height: 40px;
-  height: auto;
-  padding: 8px 12px;
-  border-radius: 0;
-  color: hsl(var(--foreground));
-  font-weight: 400;
-  text-align: left;
-}
-
-.settings-toggles .settings-toggle + .settings-toggle {
-  border-top: 1px solid hsl(var(--border) / 0.5);
-}
-
-.settings-toggles .settings-toggle:focus-visible {
-  outline-offset: -2px;
-}
-
-.settings-toggle {
   display: inline-flex;
   align-items: center;
   gap: 8px;

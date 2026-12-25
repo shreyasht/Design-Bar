@@ -59,7 +59,7 @@ npm run local
 
 (On Windows, if PowerShell says that running scripts is disabled, type `npm.cmd` instead of `npm`.)
 
-Open **http://127.0.0.1:5180**, allow the microphone and pick a question. Next time, just run those two
+Open **http://127.0.0.1:5180**, pick a question, press **Start interview** and allow the microphone. Next time, just run those two
 commands again.
 
 ## Quick start with Codex

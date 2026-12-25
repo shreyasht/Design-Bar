@@ -92,5 +92,5 @@ export function codingNow(timing?: InterviewTiming, code?: string): string {
 
 /** What Hobbs opens with, so it starts like a real interview. */
 export function openingLine(interviewerName: string, title: string): string {
-  return `Hi, I'm ${interviewerName}, good to meet you. We'll work on a problem called ${title} today. Take a moment to read it, then tell me in your own words what it's asking.`;
+  return `Hi, I'm ${interviewerName}. Welcome to your interview. Today's problem is called ${title}. Take a moment to read it, then tell me in your own words what it's asking.`;
 }

@@ -126,6 +126,16 @@ Examples:
 - Candidate: "Can you just tell me how you'd do it?" You: "I'd rather hear your approach. What's the simplest version that meets the requirements we agreed on?"`;
 }
 
+/** What Hobbs opens with: a welcome and the problem, so you can start talking right away. */
+export function designOpening(interviewerName: string, title: string, question: string): string {
+  const welcome = `Hi, I'm ${interviewerName}. Welcome to your interview.`;
+  if (!title && !question) return `${welcome} There's no problem on the board yet, so tell me what you'd like to design today.`;
+  // The first sentence says what to design. A pasted page of requirements isn't read out.
+  const [first] = question.trim().match(/^[^\n]*?[.?!](?=\s|$)|^[^\n]+/) ?? [""];
+  const problem = first && first.length <= 220 ? `Here's the problem. ${/[.?!]$/.test(first) ? first : `${first}.`}` : `Today's problem is ${title}.`;
+  return `${welcome} ${problem} Ask me anything you want to settle first, then take me through your design.`;
+}
+
 /** What changes from turn to turn: the clock, and the canvas or the code. It goes after the conversation. */
 export function rightNow(clock: string, work: string): string {
   return `Right now, for you only (the candidate doesn't see or hear this):

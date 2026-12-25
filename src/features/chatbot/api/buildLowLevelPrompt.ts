@@ -118,5 +118,5 @@ export function lowLevelNow(timing?: InterviewTiming, code?: string): string {
 
 /** What Hobbs opens with, so it starts like a real interview. */
 export function lowLevelOpening(interviewerName: string, title: string): string {
-  return `Hi, I'm ${interviewerName}, good to meet you. Today you'll design and build a small system, the ${title}. Take a moment to read the brief, then ask me anything you want to settle before you start.`;
+  return `Hi, I'm ${interviewerName}. Welcome to your interview. Today you'll design and build a small system, the ${title}. Take a moment to read the brief, then ask me anything you want to settle before you start.`;
 }

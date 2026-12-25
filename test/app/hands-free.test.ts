@@ -200,3 +200,87 @@ describe("things he says on his own", () => {
     ]);
   });
 });
+
+describe("the interview", () => {
+  const WELCOME = "Hi, I'm Hobbs. Welcome to your interview. Here's the problem. Design a URL shortener.";
+
+  it("starts with Hobbs talking, and then he listens", async () => {
+    room = await openRoom({}, { welcome: WELCOME });
+    await room.untilHeard();
+    expect(room.messages).toEqual([`hobbs: ${WELCOME}`]);
+    expect(room.log).toMatchObject([{ action: "interviewer_response", text: WELCOME }]);
+    expect(room.chat.chatbotState.conversationOn).toBe(true);
+    await room.pass(8000);
+    await room.speak("How many links a day?");
+    await room.untilHeard();
+    expect(room.messages).toEqual([`hobbs: ${WELCOME}`, "you: How many links a day?", `hobbs: ${REPLY}`]);
+  });
+
+  it("leaves you time to read: he doesn't ask again after the welcome", async () => {
+    room = await openRoom({}, { welcome: WELCOME });
+    await room.pass(60_000);
+    expect(room.requests.chat).toHaveLength(0);
+  });
+
+  it("still starts when the microphone is blocked, and opens the chat to type in", async () => {
+    room = await openRoom({}, { welcome: WELCOME, micBlocked: true });
+    expect(await room.untilHeard()).toBeDefined();
+    expect(room.chat.chatbotState).toMatchObject({ isOpen: true, error: expect.stringContaining("blocked") });
+    expect(room.chat.chatbotState.conversationOn).toBeFalsy();
+  });
+
+  it("shows the welcome when spoken replies are off", async () => {
+    room = await openRoom({ speakReplies: false }, { welcome: WELCOME });
+    await room.pass(3000);
+    expect(room.sounds).toHaveLength(0);
+    expect(room.messages).toEqual([`hobbs: ${WELCOME}`]);
+    expect(room.chat.chatbotState.conversationOn).toBe(true);
+  });
+
+  it("stops him mid-word when it's paused, and he goes on from there", async () => {
+    room = await openRoom({}, { welcome: WELCOME });
+    await room.untilHeard();
+    await room.pass(1000);
+    await room.pause(true);
+    await room.pass(200);
+    expect(room.audible).toBe(false);
+    expect(room.chat.chatbotState.conversationPhase).toBe("paused");
+    const before = room.sounds.length;
+    await room.speak("This isn't for him.");
+    await room.pass(30_000);
+    expect(room.sounds).toHaveLength(before);
+    expect(room.requests.transcribe + room.requests.chat.length).toBe(0);
+    await room.pause(false);
+    await room.pass(100);
+    expect(room.audible).toBe(true);
+    const spokenFor = room.sounds.reduce((all, s) => all + s.to - s.from, 0);
+    expect(spokenFor).toBeLessThan(2000);
+  });
+
+  it("holds a reply that was on its way when it was paused", async () => {
+    room = await openRoom();
+    await room.speak(ANSWER);
+    await room.pass(2100);
+    await room.pause(true);
+    await room.pass(10_000);
+    expect(room.sounds).toHaveLength(0);
+    await room.pause(false);
+    await room.pass(500);
+    expect(room.sounds).toHaveLength(1);
+  });
+
+  it("silences him when it ends, whatever was still on its way", async () => {
+    room = await openRoom({}, { welcome: WELCOME });
+    await room.pass(8000);
+    await room.speak(ANSWER);
+    await room.pass(2100);
+    room.chat.endInterview();
+    const before = room.sounds.length;
+    room.chat.addInterviewerMessage("One more thing.", "interviewer_nudge");
+    await room.chat.handleSend("Are you there?", "text");
+    await room.pass(30_000);
+    expect(room.sounds).toHaveLength(before);
+    expect(room.chat.chatbotState.conversationOn).toBe(false);
+    expect(room.messages).toEqual([`hobbs: ${WELCOME}`, `you: ${ANSWER}`]);
+  });
+});

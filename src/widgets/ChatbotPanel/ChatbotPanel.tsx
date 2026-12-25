@@ -7,6 +7,9 @@ import { ScrollArea } from "../../shared/components/ui/scroll-area";
 
 type ChatbotPanelProps = {
   state: ChatbotState;
+  /** The interview is on. Before it there's no Hobbs; after it only the transcript is left. */
+  running: boolean;
+  paused: boolean;
   onSend: (text: string) => void;
   onStartListening: () => void;
   onStopListening: () => void;
@@ -54,6 +57,8 @@ function TypingIndicator() {
 
 export function ChatbotPanel({
   state,
+  running,
+  paused,
   onSend,
   onStartListening,
   onStopListening,
@@ -87,11 +92,13 @@ export function ChatbotPanel({
     }
   }
 
+  if (!running && state.messages.length === 0) return null;
+
   if (!state.isOpen) {
     // Collapsed: a slim tab on the right edge keeps the canvas clear.
     return (
       <div className="chatbot-tab" role="group" aria-label="Interviewer">
-        {onToggleConversation && !conversationOn && (
+        {running && onToggleConversation && !conversationOn && (
           <button
             type="button"
             className="chatbot-tab-button chatbot-tab-button--talk"
@@ -123,7 +130,7 @@ export function ChatbotPanel({
       <div className="chatbot-header">
         <div className="chatbot-header-title">{interviewerName} · Transcript</div>
         <div className="chatbot-header-actions">
-          {onToggleConversation && (
+          {running && onToggleConversation && (
             <Button
               type="button"
               variant={conversationOn ? "default" : "ghost"}
@@ -200,38 +207,40 @@ export function ChatbotPanel({
 
       {state.error && <div className="chatbot-error">{state.error}</div>}
 
-      <div className="chatbot-input-row">
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className={`chatbot-mic-button ${state.isListening ? "chatbot-mic-button--listening" : ""} ${state.isTranscribing ? "chatbot-mic-button--transcribing" : ""}`}
-          aria-label={state.isListening ? "Stop listening" : state.isTranscribing ? "Transcribing..." : "Start voice input"}
-          onClick={state.isListening ? onStopListening : onStartListening}
-          disabled={state.isTranscribing}
-        >
-          {state.isListening ? <Square size={14} /> : state.isTranscribing ? <Loader2 size={16} className="chatbot-spinner" /> : <Mic size={16} />}
-        </Button>
-        <Input
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={handleKeyDown}
-          placeholder="Type a question..."
-          className="chatbot-text-input"
-          disabled={state.isThinking}
-        />
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="chatbot-send-button"
-          aria-label="Send"
-          disabled={!input.trim() || state.isThinking}
-          onClick={handleSend}
-        >
-          <SendHorizontal size={16} />
-        </Button>
-      </div>
+      {running && (
+        <div className="chatbot-input-row">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className={`chatbot-mic-button ${state.isListening ? "chatbot-mic-button--listening" : ""} ${state.isTranscribing ? "chatbot-mic-button--transcribing" : ""}`}
+            aria-label={state.isListening ? "Stop listening" : state.isTranscribing ? "Transcribing..." : "Start voice input"}
+            onClick={state.isListening ? onStopListening : onStartListening}
+            disabled={state.isTranscribing || (paused && !state.isListening)}
+          >
+            {state.isListening ? <Square size={14} /> : state.isTranscribing ? <Loader2 size={16} className="chatbot-spinner" /> : <Mic size={16} />}
+          </Button>
+          <Input
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder={paused ? "The interview is paused" : "Type a question..."}
+            className="chatbot-text-input"
+            disabled={state.isThinking || paused}
+          />
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="chatbot-send-button"
+            aria-label="Send"
+            disabled={!input.trim() || state.isThinking}
+            onClick={handleSend}
+          >
+            <SendHorizontal size={16} />
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

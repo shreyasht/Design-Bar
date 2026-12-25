@@ -195,6 +195,8 @@ export function useRecordingProcess(options: RecordingProcessOptions) {
 
   const startRecording = useCallback(
     async (canvasId: string, canvasName: string, scene: SceneState, coding?: CodingRecord) => {
+      // Pressed again while the browser was still asking for the microphone.
+      if (recorderRef.current.sessionId) return;
       await recorderRef.current.start(
         canvasId,
         canvasName,

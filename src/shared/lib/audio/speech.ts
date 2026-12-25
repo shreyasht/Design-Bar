@@ -73,6 +73,7 @@ function splitIntoChunks(text: string, maxLength = 220): string[] {
 // ---- What's being said right now, and how much of it was heard ----
 let playToken = 0;
 let paused = false;
+let onHold = false;
 let whenResumed: Promise<void> = Promise.resolve();
 let markResumed: () => void = () => undefined;
 /** Pieces said out loud from start to end in the current reply. */
@@ -116,11 +117,25 @@ export function pauseSpeaking(): void {
 }
 
 export function resumeSpeaking(): void {
-  if (!paused) return;
+  if (!paused || onHold) return;
   paused = false;
   markResumed();
   void audioCtx?.resume().catch(() => undefined);
   if (browserSpeechSupported()) window.speechSynthesis.resume();
+}
+
+/** While the interview is paused nothing is heard. What he was saying, or says meanwhile, comes when it goes on. */
+export function holdSpeech(on: boolean): void {
+  onHold = on;
+  if (on) pauseSpeaking();
+  else resumeSpeaking();
+}
+
+/** Browsers only allow sound after a click, and he starts talking a moment later. So call this in the click. */
+export function unlockSpeech(): void {
+  if (!kokoroAvailable()) return;
+  audioCtx = audioCtx ?? new AudioContext();
+  void audioCtx.resume().catch(() => undefined);
 }
 
 type SpeechHooks = {

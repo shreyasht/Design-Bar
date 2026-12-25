@@ -529,7 +529,10 @@ export class Recorder {
     }
     this.keepCode();
 
-    if (this.activeSession.events.length === 0) {
+    // Nothing happened, or it was started by mistake: in the first minute only Hobbs said something.
+    const startedByMistake =
+      this.activeDurationMs < 60_000 && this.activeSession.events.every((e) => e.action === "interviewer_response");
+    if (startedByMistake || this.activeSession.events.length === 0) {
       const { canvasId, sessionId } = this.activeSession;
       if (this.audioRecorder.isRecording || this.audioRecorder.isPaused) {
         await this.audioRecorder.stop();

@@ -830,15 +830,6 @@ button {
   color: hsl(var(--foreground));
 }
 
-.record-button {
-  color: hsl(var(--bad));
-}
-
-.record-button:hover {
-  color: hsl(var(--bad));
-  background: hsl(var(--bad) / 0.14);
-}
-
 .recording-active-button {
   color: hsl(var(--muted-foreground));
 }
@@ -3485,7 +3476,7 @@ select.ui-input {
   overflow-wrap: anywhere;
 }
 .recording-detail .recording-code-section { flex-shrink: 0; min-height: auto; }
-.toolbar .record-button.ui-button--size-sm { display: inline-flex; gap: 6px; }
+.toolbar .record-button { display: inline-flex; gap: 6px; }
 
 .event-log-item--code_changed { --event-accent: #69db7c; }
 .event-log-item--code_run { --event-accent: #ffd43b; }

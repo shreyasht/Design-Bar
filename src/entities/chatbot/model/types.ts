@@ -24,4 +24,5 @@ export type ConversationPhase =
   | "transcribing"
   | "thinking"
   | "speaking"
-  | "muted";
+  | "muted"
+  | "paused";

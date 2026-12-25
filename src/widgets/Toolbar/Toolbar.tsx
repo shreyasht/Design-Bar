@@ -18,6 +18,8 @@ type ToolbarProps = {
   hasRecording: boolean;
   onThemeChange: (theme: CanvasTheme) => void;
   onStart: () => void;
+  /** The problem isn't there yet. */
+  startDisabled?: boolean;
   onPause: () => void;
   onResume: () => void;
   onStop: () => void;
@@ -27,8 +29,6 @@ type ToolbarProps = {
   onGenerateQuestion?: () => void;
   questionGenStatus?: QuestionGenStatus;
   enableQuestionGen?: boolean;
-  /** Words for the start button, and with it for the judge button; icons alone when left out. */
-  startLabel?: string;
 };
 
 export function Toolbar({
@@ -43,6 +43,7 @@ export function Toolbar({
   hasRecording,
   onThemeChange,
   onStart,
+  startDisabled,
   onPause,
   onResume,
   onStop,
@@ -52,7 +53,6 @@ export function Toolbar({
   onGenerateQuestion,
   questionGenStatus,
   enableQuestionGen,
-  startLabel,
 }: ToolbarProps) {
   return (
     <div className="toolbar" role="group" aria-label="Canvas controls">
@@ -168,22 +168,21 @@ export function Toolbar({
           ) : (
             <Button
               type="button"
-              variant="ghost"
-              size={startLabel ? "sm" : "icon"}
+              size="sm"
               onClick={onStart}
-              aria-label={startLabel ?? "Start recording"}
-              title={startLabel ? "Starts the clock and the recording" : "Start recording"}
+              disabled={startDisabled}
+              title="Starts the clock, the recording and your interviewer"
               className="record-button"
             >
               <Circle aria-hidden="true" size={12} fill="currentColor" />
-              {startLabel}
+              Start interview
             </Button>
           )}
           {!isRecording && hasRecording && enableJudge && (
             <Button
               type="button"
               variant="secondary"
-              size={startLabel ? "sm" : "icon"}
+              size="sm"
               disabled={judgeStatus.state === "running"}
               onClick={onJudge}
               className={judgeStatus.state === "running" ? "judge-button-running" : ""}
@@ -195,7 +194,7 @@ export function Toolbar({
               ) : (
                 <Scale aria-hidden="true" size={14} />
               )}
-              {startLabel ? (judgeStatus.state === "running" ? judgeStatus.step ?? "Judging" : "Get feedback") : null}
+              {judgeStatus.state === "running" ? judgeStatus.step ?? "Judging" : "Get feedback"}
             </Button>
           )}
         </div>

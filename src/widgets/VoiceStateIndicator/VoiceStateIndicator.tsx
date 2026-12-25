@@ -41,6 +41,8 @@ function label(phase: ConversationPhase, name: string): string {
       return `${name} is speaking`;
     case "muted":
       return "Muted";
+    case "paused":
+      return "Interview paused";
   }
 }
 
@@ -161,7 +163,7 @@ export function VoiceStateIndicator({
           <Volume2 size={16} />
         ) : phase === "thinking" || phase === "transcribing" ? (
           <Loader2 size={16} className="voice-indicator-spin" />
-        ) : phase === "muted" ? (
+        ) : phase === "muted" || phase === "paused" ? (
           <MicOff size={16} />
         ) : (
           <Mic size={16} />

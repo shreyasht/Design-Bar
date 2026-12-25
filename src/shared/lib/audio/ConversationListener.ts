@@ -64,10 +64,11 @@ export class ConversationListener {
 
   async start(): Promise<void> {
     const ctx = await ensureSharedCtx();
-    if (ctx.state === "suspended") await ctx.resume();
     this.stream = await navigator.mediaDevices.getUserMedia({
       audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
     });
+    // Only now: without a click, Safari starts audio only on a page that's using the microphone.
+    if (ctx.state === "suspended") await ctx.resume();
     this.source = ctx.createMediaStreamSource(this.stream);
     this.node = new AudioWorkletNode(ctx, "pcm-processor");
     this.node.port.onmessage = (event) => this.onFrame(event.data.audio as Float32Array);

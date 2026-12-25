@@ -62,6 +62,14 @@ The same picture in plain text:
                                              └──────────────────────────┘
 ```
 
+## Starting and stopping
+
+`useInterviewer.ts` ties Hobbs to the recording, on every interview page. **Start interview** starts the recording;
+once it runs, `openInterview` says his welcome and opens the mic, and when it stops, `endInterview` silences him and
+closes it. Resuming an unfinished interview works the same way, with a short "Welcome back". Browsers play sound only
+after a click, so the click itself calls `unlockSpeech`. If the mic is blocked he still talks, and the transcript opens
+so you can type. An interview that's stopped in its first minute, when only Hobbs has said something, isn't kept or scored.
+
 ## One interview turn, hands-free
 
 Hobbs gets a head start while you're still quiet, so the steps below overlap instead of waiting for

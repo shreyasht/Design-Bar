@@ -25,14 +25,14 @@ import { targetLevelLabels, type TargetLevel } from "../../entities/settings/mod
 import { isSpeechSupported } from "../../shared/lib/audio/speech";
 import { UnfinishedRecordingDialog } from "../../widgets/UnfinishedRecordingDialog";
 import { VoiceStateIndicator } from "../../widgets/VoiceStateIndicator";
-import { generateCurveball, type InterviewTiming } from "../../features/chatbot";
+import { designOpening, generateCurveball, type InterviewTiming } from "../../features/chatbot";
 import { EXTENSION_MINUTES, MAX_EXTENSIONS, interviewLimitMs } from "../../entities/recording/model/types";
 import { LOCAL_AI } from "../../shared/lib/ai/localMode";
 import type { ChatbotState } from "../../entities/chatbot";
 import { useRecordingProcess } from "../../processes/recording";
 import { useCanvasProcess } from "../../processes/canvas";
 import { useCanvasNudge, useChatbotProcess } from "../../processes/chatbot";
-import { DESIGN_PACING, useErrorToasts, useInterviewClock, useLeaveInterview, useScorecards } from "../../processes/interview";
+import { DESIGN_PACING, useErrorToasts, useInterviewClock, useInterviewer, useLeaveInterview, useScorecards } from "../../processes/interview";
 import type { BackHandler } from "../../shared/lib/backButton";
 import { buildSceneGraph, sceneGraphText } from "../../shared/lib/canvas/sceneGraph";
 import type { ExcalidrawElementData } from "../../shared/types";
@@ -143,6 +143,7 @@ export function EditorPage({ onGoHome, onOpenSettings, backRef }: EditorPageProp
     startedAtMs: recording.startedAtMs,
     getTiming,
     readCanvas,
+    paused: recording.isPaused,
     canvasId: canvas.activeCanvasId,
     onRecordCustomEvent: (action, summary) => {
       if (recording.isRecording) {
@@ -183,6 +184,16 @@ export function EditorPage({ onGoHome, onOpenSettings, backRef }: EditorPageProp
       void checkForUnfinishedRecording(canvas.activeCanvasId);
     }
   }, [canvas.activeCanvasId, canvas.loading, checkForUnfinishedRecording]);
+
+  const interviewer = useInterviewer({
+    recording,
+    chatbot,
+    enabled: settings.enableChatbot,
+    welcome: () => {
+      const { interviewQuestion, interviewQuestionFull } = chatbotStateRef.current;
+      return designOpening(settings.interviewerName || "Hobbs", interviewQuestion, interviewQuestionFull);
+    },
+  });
 
   useInterviewClock({
     recording,
@@ -265,7 +276,7 @@ export function EditorPage({ onGoHome, onOpenSettings, backRef }: EditorPageProp
         { domain, context },
       );
 
-      const textElement = createTextElement({ text: full, x: 100, y: 60, fontSize: 28, theme: canvas.activeTheme });
+      const textElement = await createTextElement({ text: full, x: 100, y: 90, fontSize: 28, theme: canvas.activeTheme });
       const currentElements = excalidrawApiRef.current?.getSceneElements() ?? [];
       excalidrawApiRef.current?.updateScene({
         elements: [...currentElements, textElement],
@@ -302,6 +313,7 @@ export function EditorPage({ onGoHome, onOpenSettings, backRef }: EditorPageProp
 
   // A question picked on the Problems page: write it on the canvas and give it to the interviewer.
   const pendingQuestionRef = useRef(takePendingQuestion());
+  const [questionPending, setQuestionPending] = useState(Boolean(pendingQuestionRef.current));
   useEffect(() => {
     if (!pendingQuestionRef.current) return undefined;
     const timer = window.setInterval(() => {
@@ -312,13 +324,17 @@ export function EditorPage({ onGoHome, onOpenSettings, backRef }: EditorPageProp
       pendingQuestionRef.current = null;
       window.clearInterval(timer);
       // Give the blank canvas a moment to finish loading so it doesn't replace the text.
-      window.setTimeout(() => {
-        const textElement = createTextElement({ text: q.full, x: 100, y: 60, fontSize: 28, theme: canvas.activeTheme });
+      window.setTimeout(async () => {
+        const textElement = await createTextElement({ text: q.full, x: 100, y: 90, fontSize: 28, theme: canvas.activeTheme });
         api.updateScene({ elements: [...api.getSceneElements(), textElement] });
         chatbot.setQuestion(q.full, q.title);
+        setQuestionPending(false);
       }, 600);
     }, 200);
-    const stop = window.setTimeout(() => window.clearInterval(timer), 15_000);
+    const stop = window.setTimeout(() => {
+      window.clearInterval(timer);
+      setQuestionPending(false);
+    }, 15_000);
     return () => {
       window.clearInterval(timer);
       window.clearTimeout(stop);
@@ -403,9 +419,11 @@ export function EditorPage({ onGoHome, onOpenSettings, backRef }: EditorPageProp
           onThemeChange={handleThemeChange}
           onStart={() => {
             if (canvas.activeCanvas) {
+              interviewer.start();
               void recording.startRecording(canvas.activeCanvas.id, canvas.activeCanvas.name, canvas.sceneRef.current);
             }
           }}
+          startDisabled={questionPending || canvas.loading}
           onPause={recording.pauseRecording}
           onResume={recording.resumeRecording}
           onStop={() => void recording.stopRecording(canvas.sceneRef.current)}
@@ -469,6 +487,8 @@ export function EditorPage({ onGoHome, onOpenSettings, backRef }: EditorPageProp
           {settings.enableChatbot && (
             <ChatbotPanel
               state={chatbot.chatbotState}
+              running={recording.isRecording}
+              paused={recording.isPaused}
               onSend={(text) => void chatbot.handleSend(text, "text")}
               onStartListening={chatbot.handleStartListening}
               onStopListening={() => void chatbot.handleStopListening()}
@@ -506,7 +526,10 @@ export function EditorPage({ onGoHome, onOpenSettings, backRef }: EditorPageProp
       {recording.unfinishedDraft && !recording.isRecording && canvas.activeCanvasId === recording.unfinishedDraft.canvasId ? (
         <UnfinishedRecordingDialog
           draft={recording.unfinishedDraft}
-          onResume={() => void recording.resumeUnfinishedRecording(canvas.sceneRef.current)}
+          onResume={() => {
+            interviewer.resume();
+            void recording.resumeUnfinishedRecording(canvas.sceneRef.current);
+          }}
           onSave={() => void recording.finishUnfinishedRecording(canvas.sceneRef.current)}
           onDiscard={() => void recording.discardUnfinishedRecording()}
         />

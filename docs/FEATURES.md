@@ -14,7 +14,9 @@ The AI is **[Claude Code](https://code.claude.com)**, signed in with your own Cl
 
 - **A realistic interviewer.** Hobbs stays in character, never hands you the design, asks follow-ups,
   pushes back on trade-offs, and gives small, graduated hints only when you're stuck.
-- **Hands-free voice.** Turn on hands-free mode and just talk: your mic stays open, a two-second pause
+- **One button starts it.** Read the problem, then press **Start interview**. Hobbs welcomes you, says the problem and
+  listens; there's no way to start him before that, and he stops when you stop. Pausing the interview pauses him too.
+- **Hands-free voice.** Just talk: your mic stays open, a two-second pause
   ends your turn (trailing off on "um" or "and" keeps him listening), and Hobbs answers in a natural
   voice. He prepares his reply while you pause, and starts over if you go on. Talk over him and he stops. Say "let me think" and he gives you quiet time, checking in once after two minutes; stay silent
   after a question and he asks it once more in other words. All three timings are in Settings. A pill on the canvas shows listening, thinking, speaking

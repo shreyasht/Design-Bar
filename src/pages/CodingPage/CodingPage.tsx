@@ -28,7 +28,7 @@ import { RecordingDetail, listRecordings, loadRecording } from "../../features/r
 import type { RecordingSession, RecordingSummary } from "../../features/recorder";
 import { useCanvasProcess } from "../../processes/canvas";
 import { useCanvasNudge, useChatbotProcess } from "../../processes/chatbot";
-import { CODING_PACING, LOW_LEVEL_PACING, useErrorToasts, useInterviewClock, useLeaveInterview, useScorecards } from "../../processes/interview";
+import { CODING_PACING, LOW_LEVEL_PACING, useErrorToasts, useInterviewClock, useInterviewer, useLeaveInterview, useScorecards } from "../../processes/interview";
 import { usePartner } from "../../processes/partner";
 import { useRecordingProcess } from "../../processes/recording";
 import { ConfirmDialog } from "../../shared/components/ConfirmDialog";
@@ -266,6 +266,8 @@ export function CodingPage({ kind, onGoHome, onOpenSettings, backRef }: CodingPa
 
   // ---- Hobbs ----
 
+  const interviewerName = settings.interviewerName || "Hobbs";
+
   const getTiming = useCallback((): InterviewTiming | undefined => {
     if (!recording.isRecording || !recording.interview) return undefined;
     return {
@@ -300,6 +302,7 @@ export function CodingPage({ kind, onGoHome, onOpenSettings, backRef }: CodingPa
     partner: partnerOn,
     // Waiting for the AI partner counts as being busy, too.
     lastTypedAt: () => (partner.isBusy() ? Date.now() : lastTypedRef.current),
+    paused: recording.isPaused,
     canvasId: sessionId,
     onRecordCustomEvent: (action, summary) => {
       if (recording.isRecording) recording.recordCustomEvent(action, summary);
@@ -344,16 +347,12 @@ export function CodingPage({ kind, onGoHome, onOpenSettings, backRef }: CodingPa
     },
   });
 
-  // Hobbs opens the interview once the recording is running, so his words are on it.
-  const openingDueRef = useRef(false);
-  useEffect(() => {
-    if (!recording.isRecording || !openingDueRef.current) return;
-    openingDueRef.current = false;
-    if (settings.enableChatbot && problem) {
-      chatbot.addInterviewerMessage((lowLevel ? lowLevelOpening : openingLine)(settings.interviewerName || "Hobbs", problem.title), "interviewer_response");
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [recording.isRecording]);
+  const interviewer = useInterviewer({
+    recording,
+    chatbot,
+    enabled: settings.enableChatbot,
+    welcome: () => (lowLevel ? lowLevelOpening : openingLine)(interviewerName, baseProblem?.title ?? ""),
+  });
 
   // ---- session ----
 
@@ -400,7 +399,7 @@ export function CodingPage({ kind, onGoHome, onOpenSettings, backRef }: CodingPa
     }
     if (partnerOn) partner.clear();
     solvedAtRef.current = undefined;
-    openingDueRef.current = true;
+    interviewer.start();
     void recording.startRecording(session.activeCanvas.id, session.activeCanvas.name, session.sceneRef.current, toRecord(baseProblem, session.sceneRef.current.coding ?? coding, canRun, partnerOn));
   }
 
@@ -431,7 +430,6 @@ export function CodingPage({ kind, onGoHome, onOpenSettings, backRef }: CodingPa
   }
 
   const params = problem?.call?.kind === "method" ? problem.call.params : [];
-  const interviewer = settings.interviewerName || "Hobbs";
 
   return (
     <div className="app-shell">
@@ -470,7 +468,6 @@ export function CodingPage({ kind, onGoHome, onOpenSettings, backRef }: CodingPa
           </div>
         </div>
         <Toolbar
-          startLabel="Start interview"
           isRecording={recording.isRecording}
           isPaused={recording.isPaused}
           durationMs={recording.durationMs}
@@ -533,7 +530,7 @@ export function CodingPage({ kind, onGoHome, onOpenSettings, backRef }: CodingPa
                       writing={partner.writing}
                       error={partner.error}
                       model={partner.model}
-                      interviewerName={interviewer}
+                      interviewerName={interviewerName}
                       onAsk={partner.ask}
                       onStop={partner.stop}
                       onUndo={partner.undo}
@@ -678,7 +675,7 @@ export function CodingPage({ kind, onGoHome, onOpenSettings, backRef }: CodingPa
               getLevel={chatbot.getConversationLevel}
               onToggleMute={chatbot.toggleConversationMute}
               onEnd={chatbot.stopConversation}
-              interviewerName={interviewer}
+              interviewerName={interviewerName}
               caption={
                 !chatbot.chatbotState.isOpen && chatbot.chatbotState.conversationPhase === "speaking"
                   ? [...chatbot.chatbotState.messages].reverse().find((m) => m.role === "assistant")?.text
@@ -690,6 +687,8 @@ export function CodingPage({ kind, onGoHome, onOpenSettings, backRef }: CodingPa
           {settings.enableChatbot && (
             <ChatbotPanel
               state={chatbot.chatbotState}
+              running={recording.isRecording}
+              paused={recording.isPaused}
               onSend={(text) => void chatbot.handleSend(text, "text")}
               onStartListening={chatbot.handleStartListening}
               onStopListening={() => void chatbot.handleStopListening()}
@@ -699,7 +698,7 @@ export function CodingPage({ kind, onGoHome, onOpenSettings, backRef }: CodingPa
               onToggleSpeak={() => updateSettings({ speakReplies: !settings.speakReplies })}
               conversationOn={Boolean(chatbot.chatbotState.conversationOn)}
               onToggleConversation={chatbot.toggleConversation}
-              interviewerName={interviewer}
+              interviewerName={interviewerName}
               emptyHint={words.chatHint}
             />
           )}
@@ -719,7 +718,10 @@ export function CodingPage({ kind, onGoHome, onOpenSettings, backRef }: CodingPa
       {recording.unfinishedDraft && !recording.isRecording && sessionId === recording.unfinishedDraft.canvasId ? (
         <UnfinishedRecordingDialog
           draft={recording.unfinishedDraft}
-          onResume={() => void recording.resumeUnfinishedRecording(session.sceneRef.current)}
+          onResume={() => {
+            interviewer.resume();
+            void recording.resumeUnfinishedRecording(session.sceneRef.current);
+          }}
           onSave={() => void recording.finishUnfinishedRecording(session.sceneRef.current)}
           onDiscard={() => void recording.discardUnfinishedRecording()}
         />

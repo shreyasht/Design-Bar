@@ -93,7 +93,8 @@ const later = <T,>(ms: number, value: () => T | Promise<T>, signal?: AbortSignal
     });
   });
 
-export async function openRoom(settings: Partial<Settings> = {}) {
+/** With a `welcome`, the interview starts the way the Start button does it; otherwise only the mic opens. */
+export async function openRoom(settings: Partial<Settings> = {}, start: { welcome?: string; micBlocked?: boolean } = {}) {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "Date"] });
   const startedAt = Date.now();
   const now = () => Date.now() - startedAt;
@@ -112,7 +113,15 @@ export async function openRoom(settings: Partial<Settings> = {}) {
   };
   Object.defineProperty(globalThis, "navigator", {
     configurable: true,
-    value: { userAgent: "node", mediaDevices: { getUserMedia: async () => ({ getTracks: () => [] }) } },
+    value: {
+      userAgent: "node",
+      mediaDevices: {
+        getUserMedia: async () => {
+          if (start.micBlocked) throw new DOMException("No", "NotAllowedError");
+          return { getTracks: () => [] };
+        },
+      },
+    },
   });
 
   // Each phrase gets its own loudness, so the pretend Whisper can tell which phrases are in a clip.
@@ -177,8 +186,8 @@ export async function openRoom(settings: Partial<Settings> = {}) {
   let chat!: ReturnType<typeof useChatbotProcess>;
   const all: Settings = { ...defaultSettings, openRouterApiKey: "local", geminiApiKey: "local", ...settings };
   const record = (action: string, text: string) => log.push({ at: now(), action, text });
-  const App = () => {
-    chat = useChatbotProcess({ settings: all, chatbotStateRef: stateRef, onRecordCustomEvent: record as never });
+  const App = ({ paused }: { paused?: boolean }) => {
+    chat = useChatbotProcess({ settings: all, paused, chatbotStateRef: stateRef, onRecordCustomEvent: record as never });
     return null;
   };
   // Just enough of a page for React to run a component that draws nothing.
@@ -219,10 +228,15 @@ export async function openRoom(settings: Partial<Settings> = {}) {
     return sounds.length > count ? sounds[sounds.length - 1].from : undefined;
   };
   await pass(50);
-  chat.toggleConversation();
+  if (start.welcome) chat.openInterview(start.welcome);
+  else chat.toggleConversation();
   await pass(200);
   return {
     pass,
+    pause: async (paused: boolean) => {
+      root.render(createElement(App, { paused }));
+      await pass(STEP_MS);
+    },
     speak,
     untilHeard,
     now,

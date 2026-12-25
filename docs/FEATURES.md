@@ -35,7 +35,7 @@ The AI is **[Claude Code](https://code.claude.com)**, signed in with your own Cl
   gives you a change to the requirements, with new tests, and you build that too. He never suggests a class
   or a pattern. Since tests can't tell a good design from a bad one,
   [the rubric](../src/features/judge/model/lowLevelRubric.ts) looks at what each class is in charge of, who
-  may change what, and how many places the change touched. There's one problem so far, Parking Lot.
+  may change what, and how many places the change touched. There are five problems: Parking Lot, Vending Machine, Library, Request Quota and Elevators.
 - **An AI partner that doesn't do the thinking.** As in the AI-assisted rounds some companies run now, you
   have an AI in the editor in low-level design interviews. It writes code only as you guide it: if you leave
   something open, it asks before it writes. What it writes goes into your code with an Undo button, and if you

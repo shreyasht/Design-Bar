@@ -112,3 +112,54 @@ describe.runIf(hasJava)("the parking lot catches", () => {
     expect(failed).toMatchObject({ name: "example 2", expected: "40", output: '20 from call 2, leave("KA-01", 70)' });
   });
 });
+
+// In the plain one-class design, before the change or after it.
+const MISTAKES: Record<string, [what: string, stage: "before" | "after", right: string, wrong: string, test: string][]> = {
+  "vending-machine": [
+    ["change from the machine's own coins only", "before", "after[i] = have[i] + in[i];", "after[i] = have[i];", "the coins just put in can be used as change"],
+    ["a refused sale that keeps the money", "before", 'if (back > 0) return "NO CHANGE";', 'if (back > 0) { in = new int[4]; return "NO CHANGE"; }', "no exact change leaves the money and the product where they are"],
+    ["change that never leaves the machine", "before", "after[i]--;", "", "a coin that went out as change is gone"],
+    ["a cancel that pays out twice", "before", "in = new int[4];\n        return text.trim();", "return text.trim();", "cancelling gives the same coins back, once"],
+    ["checking the money before the slot", "before", 'return "SOLD OUT";', 'return paidIn() == 0 ? "NOT ENOUGH" : "SOLD OUT";', "sold out comes before not enough"],
+    ["a card that keeps paying", "after", "card = false;\n            counts", "counts", "coins fall through while a card is waiting"],
+    ["a card that outlives a cancel", "after", 'String text = "";\n        card = false;', 'String text = "";', "cancelling lets go of the card"],
+    ["a card on top of coins", "after", 'money.equals("card") && paidIn() == 0', 'money.equals("card")', "a card is ignored when coins are in"],
+  ],
+  library: [
+    ["a returned copy that anyone can take", "before", "if (waiting.isEmpty())", "if (true)", "a returned copy is kept for the first in the queue"],
+    ["new copies that skip the queue", "before", "for (int i = 0; i < copies; i++) next(title);", "queue.computeIfAbsent(title, t -> new ArrayList<>());\n        free.merge(title, copies, Integer::sum);", "new copies go to the queue first"],
+    ["a second place in the queue", "before", "if (!waiting.contains(member)) waiting.add(member);\n                return \"WAITING \" + (waiting.indexOf(member) + 1);", "waiting.add(member);\n                return \"WAITING \" + waiting.size();", "asking again keeps your place"],
+    ["a fee on the last day", "before", "day - until)", "day - until + 1)", "a day late on a standard card, and right on time"],
+    ["a card that changes when someone joins again", "before", "if (cards.containsKey(member)) return false;", "if (cards.put(member, card) != null) return false;", "joining twice changes nothing"],
+    ["a visitor in the queue", "after", 'if (card.equals("visitor")) return "NONE FREE";', 'if (card.equals("visitor")) { queue.get(title).add(member); return "NONE FREE"; }', "a visitor who was turned away isn't in the queue"],
+    ["everyone at the old fee", "after", 'card.equals("student") ? 2 :', 'card.equals("student") ? 5 :', "a student's days and fee"],
+  ],
+  "request-quota": [
+    ["a refused call that counts for everyone", "before", "if (left(customer, second) <= 0) return false;", "if (left(customer, second) <= 0) { all++; return false; }", "a call its own limit refuses takes nothing from the shared one"],
+    ["a shared limit that never starts again", "before", "all = 0;\n", "\n", "the shared limit stops everyone"],
+    ["periods that start with the first call", "before", "if (second / seconds != period) {\n            period = second / seconds;", "if (all == 0) period = second;\n        if (second - period >= seconds) {\n            period = second;", "everyone starts again with the next period"],
+    ["a call that counts a second too long", "after", "at + seconds <= second", "at + seconds < second", "calls drop out one by one"],
+    ["refused calls that are remembered", "after", "if (left(customer, second) <= 0) return false;", "if (left(customer, second) <= 0) {\n            if (calls.containsKey(customer)) calls.get(customer).add(second);\n            return false;\n        }", "a refused call doesn't count against them later"],
+    ["everyone counted the new way", "after", "if (calls.containsKey(customer)) calls.get(customer).add(second);\n        else", "limits.putIfAbsent(customer, per);\n        calls.computeIfAbsent(customer, c -> new ArrayList<>());\n        if (calls.containsKey(customer)) calls.get(customer).add(second);\n        else", "the others still start again with the period"],
+  ],
+  elevators: [
+    ["only looking at the distance", "before", "steps += Math.abs(stop - floor) + 1;\n                floor = stop;", "", "work that's still to do counts"],
+    ["stops that take no time to plan with", "before", "Math.abs(stop - floor) + 1", "Math.abs(stop - floor)", "rides are finished one after the other"],
+    ["the highest number when it makes no difference", "before", "steps < least", "steps <= least", "the lowest number when it makes no difference"],
+    ["a ride that's done when the person gets in", "before", "(todo.size() + 1) / 2", "todo.size() / 2", "a stop takes one step, and so does each floor"],
+    ["an express that goes past its stop", "after", "Math.max(-most, Math.min(most, far))", "Integer.signum(far) * most", "one floor in the last step before a stop"],
+    ["an express that only checks where it starts", "after", " || to > 0 && to < 10", "", "floors 1 to 9 are for the others, also when the express is nearer"],
+    ["planning the express at the old speed", "after", "express ? 2 : 1", "1", "its rides are counted at its own speed"],
+  ],
+};
+
+describe.runIf(hasJava).each(Object.entries(MISTAKES))("%s catches", (id, mistakes) => {
+  const problem = DESIGN_PROBLEMS.find((p) => p.id === id)!;
+
+  it.each(mistakes)("%s", async (_what, stage, right, wrong, test) => {
+    const code = design(id, stage === "before" ? "one-class" : "one-class.changed");
+    expect(code).toContain(right);
+    const failed = await failures(stage === "before" ? problem : (withChange(problem) as DesignProblem), code.replace(right, wrong));
+    expect(failed.map((t) => t.name)).toContain(test);
+  });
+});

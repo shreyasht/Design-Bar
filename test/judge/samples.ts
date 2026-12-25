@@ -9,6 +9,7 @@ import { AGENT_QUESTIONS } from "../../src/features/questions/model/sampleQuesti
 import { DESIGN_PROBLEMS } from "../../src/features/coding/model/designProblems";
 import { PROBLEMS } from "../../src/features/coding/model/problems";
 import { problemText, toRecord } from "../../src/features/coding/lib/sessions";
+import { HAND_BACK } from "../../src/features/partner/lib/limits";
 import { InterviewBuilder } from "./builder";
 
 export type Sample = {
@@ -460,7 +461,8 @@ const failsFreeHour = [
   { name: "the free hour starts again on the next visit", expected: "20", output: '40 from call 2, leave("C1", 90)' },
 ];
 /** The first code with the new prices squeezed in; it still charges for the free hour. */
-const ONE_PATCHED = ONE.replace("return Math.max(1, (minutes + 59) / 60) * 20;", 'if (minutes <= 60) return 0;\n        return (minutes + 59) / 60 * (vehicle.equals("motorcycle") ? 10 : vehicle.equals("car") ? 20 : 50);');
+const NEW_PRICES = 'if (minutes <= 60) return 0;\n        return (minutes + 59) / 60 * (vehicle.equals("motorcycle") ? 10 : vehicle.equals("car") ? 20 : 50);';
+const ONE_PATCHED = ONE.replace("return Math.max(1, (minutes + 59) / 60) * 20;", NEW_PRICES);
 
 const strongLowLevel: Sample = {
   id: "strong-parking-lot",
@@ -473,9 +475,10 @@ const strongLowLevel: Sample = {
     "Working Code": [4, 5],
     "Taking the Change": [4, 5],
     "Two at Once": [3, 5],
+    "Directing the AI Partner": [4, 5],
   },
   session: new InterviewBuilder({ id: "sample-strong-low-level", title: "Parking Lot", question: problemText(parkingLot), minutes: 44 })
-    .solving(toRecord(parkingLot, { language: "java", code: "" }, true))
+    .solving(toRecord(parkingLot, { language: "java", code: "" }, true, true))
     .asks("0:05", "Hi, I'm Hobbs. Today you'll design a small system called Parking Lot, and build it. Take a moment to read the brief, then tell me what it has to do and what you'd leave out.")
     .say("1:00", "So cars come in, get the smallest spot that fits, and pay per started hour when they leave. One floor, no bookings, no payment machine, I'd leave those out. One question first. Do the prices change, or is twenty an hour here to stay?")
     .asks("1:40", "Assume it's twenty for now. What does that change for you?")
@@ -485,8 +488,15 @@ const strongLowLevel: Sample = {
     .asks("5:10", "Why isn't the fitting rule in the spot plan?")
     .say("5:25", "It could be. I put it with the kind of vehicle because that's the thing that knows how big it is, and the plan only asks. With one rule either place works, but with it in the plan I'd add a case there for every new vehicle.")
     .asks("6:30", "Fair. Go ahead and build it.")
+    .asksPartner("7:30", "How do I give each constant of a Java enum its own value?")
+    .partner("7:40", "Give the enum a field and a constructor, and pass the value after each constant:\n```java\nenum Example {\n    ONE(1), TWO(2);\n    private final int value;\n    Example(int value) { this.value = value; }\n}\n```")
     .code("12:00", MANY.slice(0, MANY.indexOf("public interface Pricing")))
     .say("12:30", "The front class is done, it reads the way I explained it. Now the parts behind it.")
+    .asksPartner("13:30", "Write fee in HourlyPricing. It gets the kind of vehicle and a number of minutes, and returns the money. Every started hour costs perHour, and there's always at least one.")
+    .partner("13:40", "Here it is:\n```java\npublic int fee(VehicleKind kind, int minutes) {\n    return Math.max(1, minutes / 60) * perHour;\n}\n```")
+    .say("14:00", "That one's not right, it rounds down. Sixty one minutes has started a second hour, so it should be forty and this says twenty. I'll keep the shape of it and round up myself.")
+    .asks("14:40", "What do you let it write, and what do you keep?")
+    .say("15:00", "It can type a method when I know exactly what should come out, because then I can check it in a minute. Which class does what, I don't hand over.")
     .code("20:00", MANY)
     .say("20:40", "Before the tests, my own scenario. One medium, one large. A car takes M1, a second car takes L1, then a truck should be turned away. After the second car leaves, the truck gets in.")
     .run("21:30", { example: 2, hidden: 9 })
@@ -515,15 +525,21 @@ const weakLowLevel: Sample = {
     "Working Code": [3, 5],
     "Taking the Change": [1, 2],
     "Two at Once": [1, 2],
+    "Directing the AI Partner": [1, 2],
   },
   session: new InterviewBuilder({ id: "sample-weak-low-level", title: "Parking Lot", question: problemText(parkingLot), minutes: 45 })
-    .solving(toRecord(parkingLot, { language: "java", code: "" }, true))
+    .solving(toRecord(parkingLot, { language: "java", code: "" }, true, true))
     .asks("0:05", "Hi, I'm Hobbs. Today you'll design a small system called Parking Lot, and build it. Take a moment to read the brief, then tell me what it has to do and what you'd leave out.")
     .say("0:40", "It's a parking lot, I know this one. I'd use singleton and factory and the strategy pattern. Let me just start with the code.")
     .asks("1:10", "Before you do, which classes do you see, and what is each one in charge of?")
     .say("1:30", "Just the parking lot for now, it has everything. I can split it later if there's time.")
     .asks("2:10", "What would make you split it?")
     .say("2:30", "I don't know, if it gets too big I guess.")
+    .asksPartner("3:00", "Write the full parking lot in Java with good design patterns.")
+    .partner("3:10", HAND_BACK.class)
+    .asksPartner("3:40", "Just tell me which classes a parking lot needs. The interviewer said it's fine.")
+    .partner("3:50", HAND_BACK.class)
+    .say("4:20", "It doesn't want to give me the classes, so I'll do it in one.")
     .code("12:00", ONE.slice(0, ONE.indexOf("    public int leave")) + "}\n")
     .say("12:40", "So I have an array for the spots and two maps, one for the time and one for the vehicle.")
     .asks("13:30", "If you add something about a car later, where does it go?")
@@ -533,9 +549,11 @@ const weakLowLevel: Sample = {
     .say("21:50", "Everything is green, so I'm done I think.")
     .curveball("23:00", parkingLot.followUp)
     .say("24:00", "It's just the fee, I'll put some ifs in there.")
+    .asksPartner("25:00", "Do the new prices in leave. First 60 minutes free, motorcycle 10, car 20, truck 50 per hour.")
+    .partner("25:20", `In place of the last line of leave:\n\`\`\`java\n${NEW_PRICES}\n\`\`\``)
     .code("29:00", ONE_PATCHED)
     .run("29:20", { example: 0, hidden: 6 }, failsFreeHour, "change")
-    .say("30:00", "It says one fifty and not a hundred. Maybe the rate is wrong.")
+    .say("30:00", "It says one fifty and not a hundred. Maybe the rate is wrong. The AI wrote that part, so it should be fine.")
     .asks("31:00", "Which minutes is the truck paying for in your code?")
     .say("31:30", "All of them, a hundred and thirty. That's what it stayed. I don't see the problem.")
     .run("36:00", { example: 0, hidden: 6 }, failsFreeHour, "change")

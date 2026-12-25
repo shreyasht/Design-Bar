@@ -13,7 +13,7 @@ import {
 } from "../api/buildChatbotPrompt";
 
 /** Set in interviews where you write code. */
-export type CodeRound = { kind: Exclude<SessionKind, "system-design">; level: TargetLevel };
+export type CodeRound = { kind: Exclude<SessionKind, "system-design">; level: TargetLevel; partner?: boolean };
 
 export async function askChatbot(
   apiKey: string,
@@ -32,7 +32,7 @@ export async function askChatbot(
 ): Promise<string> {
   const lowLevel = round?.kind === "low-level-design";
   const systemPrompt = round
-    ? (lowLevel ? buildLowLevelSystemPrompt : buildCodingSystemPrompt)(interviewQuestion, levelLabel, interviewerName, round.level)
+    ? (lowLevel ? buildLowLevelSystemPrompt : buildCodingSystemPrompt)(interviewQuestion, levelLabel, interviewerName, round.level, round.partner)
     : buildChatbotSystemPrompt(interviewQuestion, levelLabel, interviewerName);
   const now = (lowLevel ? lowLevelNow : round ? codingNow : designNow)(timing, canvas);
   const messages = buildChatbotMessages(systemPrompt, history, question, now);

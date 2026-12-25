@@ -243,6 +243,7 @@ const STAND_INS: Record<string, StandIn> = {
       ["Code Quality", 4, ["The fitting rule reads as a sentence.", "return size.compareTo(smallest) >= 0"]],
       ["Testing", 4, ["Runs a scenario of their own.", "a second car takes L1, then a truck should be turned away"]],
       ["Two at Once", 4, ["Points at the step that goes wrong.", "Both could find the same free spot before either of them takes it"]],
+      ["Directing the AI Partner", 4, ["Finds the mistake in what came back before using it.", "Sixty one minutes has started a second hour"], ["Says what they don't hand over.", "Which class does what, I don't hand over"]],
       ["Communication", 4, ["Explains a choice and its cost.", "With one rule either place works"]],
       ["Independence", 4, ["Got to the classes without help.", "A stay is one visit, which vehicle, which spot, since when"]],
       ["Pacing & Time Management", 4, ["Had the change working with time left.", "Everything passes with the new prices"]],
@@ -273,6 +274,7 @@ const STAND_INS: Record<string, StandIn> = {
       ["Code Quality", 2, ["Sizes and vehicles are numbers and strings.", "int from = vehicle.equals"]],
       ["Testing", 1, ["Doesn't read the failure.", "Maybe the rate is wrong"]],
       ["Two at Once", 1, ["Sees no problem.", "Nothing I think, the computer does one after the other"]],
+      ["Directing the AI Partner", 1, ["Asks for the design, twice.", "Just tell me which classes a parking lot needs"], ["Trusts what it wrote over the failing test.", "The AI wrote that part, so it should be fine"]],
       ["Communication", 2, ["Doesn't say why.", "I don't know, if it gets too big I guess"]],
       ["Independence", 2, ["A pointed question didn't help.", "That's what it stayed. I don't see the problem"]],
       ["Pacing & Time Management", 2, ["Ran out of time on the change.", "That's it from me, most of the tests pass"]],
@@ -281,6 +283,7 @@ const STAND_INS: Record<string, StandIn> = {
     toImprove: [
       ["Name the classes before you type", "Everything went into one class, so every change lands in the same place.", "I can split it later if there's time", "Write down each thing the brief names, and one sentence on what it's in charge of.", "Before I type, I see a spot, a visit and a price, and here's what each one does.", ["responsibilities", "design-interview-steps"]],
       ["Keep what belongs together in one object", "A map for the time and one for the vehicle can drift apart.", "one for the time and one for the vehicle", "Make a small class for one visit that holds the vehicle, the spot and the time.", "One visit is one object, so I can't forget to remove half of it.", ["data-with-behaviour"]],
+      ["Check what the AI gives you", "The fee it wrote charged for the free hour, and you used it as it came.", "The AI wrote that part, so it should be fine", "Try one case by hand before you paste: 61 minutes should cost one hour.", "Let me put 61 minutes through this before I use it.", ["working-with-ai"]],
       ["Read the failing test", "The truck paid for its free hour, and the numbers said so.", "Maybe the rate is wrong", "Work the example out by hand: 130 minutes, less the free 60, is two started hours.", "A hundred and fifty is three hours, so I'm charging for the free one.", ["debugging"]],
     ],
     strongAnswer: {

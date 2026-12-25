@@ -105,11 +105,11 @@ describe("an interview", () => {
 });
 
 describe("codexStatus", () => {
-  const defaults = { interviewer: "sol", judge: "astra" };
+  const defaults = { interviewer: "sol", judge: "astra", partner: "luna" };
   it("names the models it will use", async () => {
     expect(await codex.codexStatus(defaults)).toEqual({
       ok: true,
-      detail: "Codex 0.180.0, signed in (interviewer gpt-6.2-sol, judge gpt-6.3-astra)",
+      detail: "Codex 0.180.0, signed in (interviewer gpt-6.2-sol, judge gpt-6.3-astra, AI partner gpt-6-luna)",
     });
   });
   it.each([
@@ -126,6 +126,19 @@ describe("codexStatus", () => {
     vi.resetModules();
     codex = await import("../../server/codex.mjs");
     expect(await codex.codexStatus(defaults)).toEqual({ ok: false, detail: expect.stringContaining("no-such-codex") });
+  });
+});
+
+describe("the AI partner", () => {
+  it("stops when Codex switches to another model", async () => {
+    await expect(ask([system, user("send me elsewhere")], { model: "luna", only: "luna" })).rejects.toThrow("switched to gpt-6.3-astra");
+  });
+
+  it("is in the setup's report when there's no model for it", async () => {
+    vi.stubEnv("FAKE_CODEX_NO_LUNA", "1");
+    vi.resetModules();
+    codex = await import("../../server/codex.mjs");
+    expect(await codex.codexStatus({ interviewer: "sol", judge: "astra", partner: "luna" })).toMatchObject({ ok: true, detail: expect.stringContaining("AI partner none, because your account has no luna") });
   });
 });
 

@@ -143,11 +143,24 @@ export function pickCodexModel(wanted, models) {
   return (newest || models.find((m) => m.isDefault) || models[0])?.model;
 }
 
+/** The model's full name when only this family will do. */
+function onlyFamily(family, models) {
+  const name = pickCodexModel(family, models);
+  if (name?.endsWith(`-${family}`)) return name;
+  throw new Error(`Your Codex account has no ${family[0].toUpperCase()}${family.slice(1)}, the smallest model.`);
+}
+
 /** Whether Codex can answer, for the setup and the health check. */
-export async function codexStatus({ interviewer, judge }) {
+export async function codexStatus({ interviewer, judge, partner }) {
   try {
     const { version, models } = await running();
-    const names = `interviewer ${pickCodexModel(interviewer, models)}, judge ${pickCodexModel(judge, models)}`;
+    let helper = "";
+    try {
+      helper = onlyFamily(partner, models);
+    } catch {
+      helper = `none, because your account has no ${partner}`;
+    }
+    const names = `interviewer ${pickCodexModel(interviewer, models)}, judge ${pickCodexModel(judge, models)}, AI partner ${helper}`;
     return { ok: true, detail: `Codex ${version}, signed in (${names})` };
   } catch (err) {
     return { ok: false, detail: err.message.trim() };
@@ -205,7 +218,7 @@ function newPieces({ sent, reply }, parts) {
 }
 
 /** One turn in a thread; `onDelta` receives the reply as it streams. */
-async function runTurn(state, talk, input, { effort, onDelta, onUsage, timeoutMs, signal }) {
+async function runTurn(state, talk, input, { effort, only, onDelta, onUsage, timeoutMs, signal }) {
   let full = "";
   let usage = null;
   const asides = new Set(); // messages about its work, not part of the reply
@@ -219,6 +232,8 @@ async function runTurn(state, talk, input, { effort, onDelta, onUsage, timeoutMs
       if (!signal?.aborted) onDelta?.(params.delta);
     } else if (method === "thread/tokenUsage/updated") {
       usage = params.tokenUsage.last;
+    } else if (method === "model/rerouted" && only) {
+      ended({ status: "failed", error: { message: `it switched to ${params.toModel}` } });
     } else if (method === "turn/completed") {
       ended(params.turn);
     } else if (method === "stopped") {
@@ -258,11 +273,11 @@ async function runTurn(state, talk, input, { effort, onDelta, onUsage, timeoutMs
   }
 }
 
-/** Ask Codex. `onUsage` is told what the request read, reused and wrote. */
-export async function askCodex(messages, { model = "", judge = false, onDelta, onUsage, picture, timeoutMs, signal } = {}) {
+/** Ask Codex. `onUsage` is told what the request read, reused and wrote. With `only`, no other family than `model` may answer. */
+export async function askCodex(messages, { model = "", only = false, judge = false, onDelta, onUsage, picture, timeoutMs, signal } = {}) {
   const state = await running();
   const { system, prompt, parts, rest } = buildPrompt(messages);
-  const name = pickCodexModel(model, state.models);
+  const name = only ? onlyFamily(model, state.models) : pickCodexModel(model, state.models);
   const drop = (talk) => {
     state.talks = state.talks.filter((t) => t !== talk);
     state.request("thread/unsubscribe", { threadId: talk.threadId }).catch(() => {});
@@ -286,7 +301,7 @@ export async function askCodex(messages, { model = "", judge = false, onDelta, o
   if (parts) talk.sent = parts;
   talk.stopping = false;
 
-  const turn = runTurn(state, talk, input, { effort: judge ? "medium" : "low", onDelta, onUsage, timeoutMs, signal });
+  const turn = runTurn(state, talk, input, { effort: judge ? "medium" : "low", only, onDelta, onUsage, timeoutMs, signal });
   talk.turn = turn
     .catch(() => {})
     .finally(() => (talk.turn = null));

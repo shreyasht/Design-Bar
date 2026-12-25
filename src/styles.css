@@ -3335,6 +3335,65 @@ select.ui-input {
 .problem-difficulty--medium { color: hsl(var(--warn)); }
 .problem-difficulty--hard { color: hsl(var(--bad)); }
 
+/* Low-level design: the brief and the AI partner share the column beside the editor */
+.coding-side {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  border-right: 1px solid hsl(var(--border) / 0.6);
+}
+.coding-tabs { display: flex; gap: 4px; padding: 8px 12px; border-bottom: 1px solid hsl(var(--border) / 0.6); }
+.coding-tabs button {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: transparent;
+  color: hsl(var(--muted-foreground));
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.coding-tabs button:hover { color: hsl(var(--foreground)); }
+.coding-tabs button[aria-selected="true"] { background: hsl(var(--accent)); color: hsl(var(--foreground)); }
+.coding-tab { display: grid; min-width: 0; min-height: 0; }
+.coding-tab[hidden] { display: none; }
+.coding-side .problem-panel { border-right: 0; }
+.partner-panel { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-width: 0; min-height: 0; font-size: 13.5px; line-height: 1.5; }
+.partner-messages { overflow-y: auto; padding: 16px 20px; }
+.partner-messages p { margin: 0 0 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.partner-hint,
+.partner-messages .partner-waiting { color: hsl(var(--muted-foreground)); }
+.partner-messages .partner-error { color: hsl(var(--bad)); }
+.partner-messages .partner-ask {
+  width: fit-content;
+  max-width: 88%;
+  margin: 0 0 14px auto;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: hsl(var(--accent));
+}
+.partner-reply { margin-bottom: 20px; }
+.partner-reply p code { padding: 1px 5px; border-radius: 4px; background: hsl(var(--muted)); font-family: var(--font-code); font-size: 12.5px; }
+.partner-code { position: relative; margin: 0 0 10px; border-radius: 8px; background: hsl(var(--muted)); }
+.partner-code pre { margin: 0; padding: 32px 12px 12px; overflow-x: auto; font-family: var(--font-code); font-size: 12.5px; line-height: 1.5; }
+.partner-code .ui-button { position: absolute; top: 3px; right: 4px; gap: 5px; }
+.partner-input { display: flex; align-items: flex-end; gap: 8px; padding: 10px 12px; border-top: 1px solid hsl(var(--border) / 0.6); }
+.partner-input textarea {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 8px 10px;
+  resize: none;
+  border: 1px solid hsl(var(--border));
+  border-radius: 8px;
+  background: hsl(var(--field));
+  color: hsl(var(--foreground));
+  font: inherit;
+}
+.partner-input textarea:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 1px; }
+/* The voice pill starts in the bottom left corner. Here that's where you write, so it starts above it. */
+.coding-side ~ .voice-indicator:not(.voice-indicator--placed) { bottom: 108px; }
+
 .coding-work { display: grid; grid-template-rows: auto minmax(0, 1fr) minmax(120px, 34%); min-width: 0; min-height: 0; }
 .coding-bar {
   display: flex;
@@ -3401,12 +3460,18 @@ select.ui-input {
 
 .event-log-item--code_changed { --event-accent: #69db7c; }
 .event-log-item--code_run { --event-accent: #ffd43b; }
+.event-log-item--partner_asked,
+.event-log-item--partner_replied { --event-accent: #b197fc; }
 :root[data-theme="light"] .event-log-item--code_changed { --event-accent: #2b8a3e; }
 :root[data-theme="light"] .event-log-item--code_run { --event-accent: #e67700; }
+:root[data-theme="light"] .event-log-item--partner_asked,
+:root[data-theme="light"] .event-log-item--partner_replied { --event-accent: #7048e8; }
 
 @media (max-width: 920px) {
   .coding-host { grid-template-columns: minmax(0, 1fr); grid-template-rows: 40% minmax(0, 1fr); }
   .coding-host--chat { padding-right: 0; }
   .problem-panel { border-right: 0; border-bottom: 1px solid hsl(var(--border) / 0.6); }
+  .coding-side { border-right: 0; border-bottom: 1px solid hsl(var(--border) / 0.6); }
+  .coding-side .problem-panel { border-bottom: 0; }
 }
 .judge-question--asked { white-space: pre-line; }

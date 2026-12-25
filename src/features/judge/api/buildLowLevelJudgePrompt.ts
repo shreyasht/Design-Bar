@@ -11,6 +11,15 @@ import { clock, clockText, interviewText, rubricText, scoringRules, strongAnswer
 
 const changeOf = (coding: CodingRecord | undefined): string => coding?.problem.change?.statement.replace(/`/g, "") ?? "";
 
+const ABOUT_PARTNER = `About the AI partner:
+- An AI assistant beside the editor, which they were allowed to use. "Candidate to AI partner" lines are what they typed to it, "AI partner" lines what it wrote back. It can't change the code itself. When lines were put in just as it wrote them, the "Code" line says how many.
+- It was told to answer questions about Java and to write small pieces they had already described, and to hand every design decision back. So a reply that hands one back means they had asked for it.
+- Asking about Java, or for a piece they described well, is normal and costs nothing. How much they typed themselves doesn't matter; what they decided does.
+- Give credit for an idea only if they had it before the partner did. The partner's words are never proof of what the candidate knows, but you may quote them to show what they accepted, corrected or turned down.
+- They answer for all code in the editor, whoever wrote it: a mistake they took over from the partner counts as theirs.
+
+`;
+
 export function buildLowLevelJudgePrompt(
   session: RecordingSession,
   interview: Interview,
@@ -22,6 +31,7 @@ export function buildLowLevelJudgePrompt(
   const areas = rubricFor(level, session);
   const canRun = session.coding?.canRun;
   const changeGiven = Boolean(session.interview?.curveball);
+  const usedPartner = areas.some((a) => a.name === "Directing the AI Partner");
 
   const systemMessage = `You are a senior engineer scoring a candidate's live low-level design interview from its full record. They designed a small system in Java and built it. The brief fixed one front class and its methods; every class behind it was their decision.
 
@@ -43,13 +53,13 @@ ${
     : "- The interview ended before a change to the requirements was given. Don't count that against them, and don't guess how one would have gone."
 }
 
-About the runs: ${
+${usedPartner ? ABOUT_PARTNER : ""}About the runs: ${
     canRun
       ? "the candidate could run the code at any time, with the tests or with a main method of their own. They saw the examples in full. Of the hidden tests they only saw how many passed; you also see which failed, so use that to judge what works, not to blame them for something they couldn't see. Tests make one call at a time, so they say nothing about two people at once. If they never ran the code, trace it yourself."
       : "running code was turned off for this interview, as some companies do. Never count that against them. Judge what works by tracing the final code yourself, and don't mark down small slips a compiler would have caught."
   }
 
-Score each area against the written rubric, for this level, not on an absolute scale. Whole numbers from 1 to 5. Start from 3 and ask whether the "meets the bar" text is met: if it is, it's at least 3; if a real part of it isn't, it's 2 or less. Only give 4 or 5 for what the "above the bar" text describes. Count each gap once, in the area it fits best. For the overall score, "Classes & Responsibilities", "Boundaries" and "Taking the Change" matter most, then "Working Code".
+Score each area against the written rubric, for this level, not on an absolute scale. Whole numbers from 1 to 5. Start from 3 and ask whether the "meets the bar" text is met: if it is, it's at least 3; if a real part of it isn't, it's 2 or less. Only give 4 or 5 for what the "above the bar" text describes. Count each gap once, in the area it fits best. For the overall score, "Classes & Responsibilities", "Boundaries" and "Taking the Change" matter most, then "Working Code".${usedPartner ? ' Someone who kept asking the partner for the design has not shown that they can make one, so take that into account in those areas too.' : ""}
 
 The rubric:
 
@@ -63,6 +73,7 @@ When the design was weak, "how" may name the class or the split you'd make and s
 - Target level: ${levelLabel}
 - Length: ${clock(session.durationMs)}
 - Running code: ${canRun ? "allowed" : "turned off"}
+- AI partner: ${usedPartner ? "used" : session.coding?.partner ? "there, but not used; that counts neither for nor against them" : "not part of this interview; don't mention it"}
 ${clockText(session, "Change")}
 
 ## The brief

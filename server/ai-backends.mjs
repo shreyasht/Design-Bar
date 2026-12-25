@@ -14,10 +14,11 @@ export function isSafeModel(value) {
   return typeof value === "string" && /^[A-Za-z0-9][A-Za-z0-9._\-/:@[\]]{0,119}$/.test(value);
 }
 
-// Both tools take a family name for the newest model of its kind.
+// Both tools take a family name for the newest model of its kind. The AI partner in low-level
+// design always gets the smallest family there is, and never a bigger one: no setting changes it.
 const BACKENDS = {
-  claude: { label: "Claude Code", defaults: { interviewer: "sonnet", judge: "opus" }, notItsModels: /^(gpt|sol|astra|terra|luna)\b/i },
-  codex: { label: "Codex", defaults: { interviewer: "sol", judge: "astra" }, notItsModels: /^(claude|sonnet|opus|haiku|fable)\b/i },
+  claude: { label: "Claude Code", defaults: { interviewer: "sonnet", judge: "opus", partner: "haiku" }, notItsModels: /^(gpt|sol|astra|terra|luna)\b/i },
+  codex: { label: "Codex", defaults: { interviewer: "sol", judge: "astra", partner: "luna" }, notItsModels: /^(claude|sonnet|opus|haiku|fable)\b/i },
 };
 
 /**
@@ -79,6 +80,7 @@ export function buildPrompt(messages) {
  * A name still set for the other tool ("sonnet" after a switch to Codex) doesn't count.
  */
 export function modelFor(backend, role, requested) {
+  if (role === "partner") return backend.defaults.partner;
   if (isSafeModel(requested) && !BACKENDS[backend.name].notItsModels.test(requested)) return requested;
   return backend.defaults[role === "judge" ? "judge" : "interviewer"];
 }

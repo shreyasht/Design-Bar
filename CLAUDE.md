@@ -83,6 +83,7 @@ npm run dev          # Start dev server + Electron
 npm run build        # TypeScript compile + Vite build
 npm run local        # Local mode: build + start server at http://127.0.0.1:5180 (see LOCAL_SETUP.md)
 npm run build:web    # Plain web build (keys in Settings)
+npm run partner:check # Tries to talk the real AI partner round its limits (16 short requests)
 npm run judge:check  # Sample interviews against the real judge (uses the plan: 36 judge calls)
 npm run dist:mac     # Build + package for macOS
 npm run dist:linux   # Build + package for Linux
@@ -99,6 +100,7 @@ npm run dist:linux   # Build + package for Linux
 - Problems about building AI agents are system design interviews whose question says "AI agent" (`src/shared/lib/agentQuestion.ts`). They add probes and curveballs for Hobbs, two rubric areas and `agent-reading-list.json`; prompts for classic questions stay as they are
 - Coding interviews: `src/pages/CodingPage`, `src/features/coding`, `src/entities/coding`; saved as a canvas with `kind: "coding"`. The runner is `server/code-runner.mjs`: keep its limits and the request checks, and see "Running your code" in `docs/ARCHITECTURE.md`. Problems are written for this app; never copy text, examples or tests from LeetCode or similar sites
 - Low-level design interviews use the same page and runner, with `kind: "low-level-design"`; a problem with a `change` is one (`isLowLevelDesign`). Problems are in `designProblems.ts`, prompts in `buildLowLevelPrompt.ts` and `buildLowLevelJudgePrompt.ts`, the rubric in `lowLevelRubric.ts`. Hobbs must never hear that a change is coming or see the judge's notes. The coding screen and its prompts stay as they are
+- The AI partner in low-level design (`src/features/partner`, `src/processes/partner`) must never do the candidate's thinking: Java help and small described pieces only, checked again in `lib/limits.ts`. It always runs on the smallest model (`onlyFamily`, `checkFamily` in the server) with no setting to change that and no quiet switch to a bigger one. After changing its prompt or limits, `npm run partner:check` tries it for real
 - The chatbot prompt is in `src/chatbot/buildChatbotPrompt.ts` — it keeps the AI in character as a human interviewer: it probes and pushes back, gives graduated hints when the candidate is stuck, never reveals the solution, and keeps replies short and plain because they're read aloud (browser speech, `src/shared/lib/audio/speech.ts`)
 
 ## Common Tasks

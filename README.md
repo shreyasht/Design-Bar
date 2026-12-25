@@ -111,8 +111,8 @@ After pulling an update, run `npm run setup` again. Options and troubleshooting 
 ## What it does
 
 - **Three kinds of interview:** system design on an [Excalidraw](https://excalidraw.com) canvas, coding
-  in Java with tests you can run, and low-level design, where you design the classes, build them and
-  take a change to the requirements.
+  in Java with tests you can run, and low-level design, where you design the classes, build them beside
+  an AI partner you direct, and take a change to the requirements.
 - **A realistic interviewer:** Hobbs talks with you hands-free, follows your drawing or code, throws in a
   curveball and gives small hints, never the answer.
 - **Scores you can check:** graded for the level you're interviewing for, with quotes from what you said
@@ -193,6 +193,9 @@ defaults. You can also set them in the config file, as `"interviewerModel"` and 
 |---|---|---|---|
 | Claude Code | `sonnet` | `opus` | `haiku`, or a full model name |
 | Codex | `sol` | `astra` | `terra`, `luna`, or a full model name |
+
+The AI partner in low-level design interviews always uses the smallest model, Haiku or Luna, and nothing sets it to a bigger one.
+If your plan doesn't have it, the partner says so and doesn't answer.
 
 Each short name means the newest model of that kind. If your ChatGPT plan has no model of that kind, Codex's own default is used.
 

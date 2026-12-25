@@ -136,6 +136,10 @@ try {
   assert.ok(words(asked.at(-1)).flat().some((c) => c.type === "input_image"));
   console.log("ok: the judge gets the picture");
 
+  const helped = await chat([system, user("How does an enum work?"), now("Code: none")], { role: "partner", aiModel: "astra" });
+  assert.match(helped.content ?? "", /^Reply from gpt-\S+-luna\.$/, JSON.stringify(helped));
+  console.log("ok: the AI partner gets the smallest model, whatever is asked for");
+
   assert.doesNotMatch(JSON.stringify(asked), /PERSONAL/);
   for (const request of asked) {
     assert.ok(!request.tools?.length && !request.input.some((i) => i.type === "additional_tools"), "Codex offered the AI tools");

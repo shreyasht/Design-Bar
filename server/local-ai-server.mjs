@@ -92,10 +92,10 @@ function onGone(signal, stop) {
   else signal?.addEventListener("abort", stop);
 }
 
-function run(cmd, args, { input, cwd, timeoutMs, signal }) {
+function run(cmd, args, { input, cwd, timeoutMs, signal, env = process.env }) {
   return new Promise((resolve, reject) => {
     const start = forSpawn(cmd, args);
-    const child = spawn(start.cmd, start.args, { cwd, shell: start.shell, windowsHide: true });
+    const child = spawn(start.cmd, start.args, { cwd, env, shell: start.shell, windowsHide: true });
     let stdout = "";
     let stderr = "";
     const timer = setTimeout(() => {
@@ -187,6 +187,15 @@ const CLAUDE_ENV = {
   DISABLE_PROMPT_CACHING: "1", // only Claude Code's own marks; ours still count
   CLAUDE_CODE_DISABLE_CLAUDE_MDS: "1", // your personal CLAUDE.md isn't meant for the interviewer
 };
+/** For the AI partner: Claude Code would otherwise go on with your default model when it can't use the one asked for. */
+const ONLY_THIS_MODEL = { CLAUDE_CODE_DISABLE_MODEL_ACCESS_FALLBACK: "1" };
+
+/** Throws unless every model that answered is of this family. `names` comes from Claude Code itself. */
+function checkFamily(only, names) {
+  const other = only && names.find((name) => name && !name.toLowerCase().includes(only));
+  if (other) throw Object.assign(new Error(`Claude Code answered with ${other} instead`), { wrongModel: true });
+}
+
 /** An hour, because you can draw or code for a long time without saying anything. */
 const KEEP_AN_HOUR = { type: "ephemeral", ttl: "1h" };
 /** Five minutes (the default) cost less, and the judge's runs start together. */
@@ -253,7 +262,7 @@ async function ensureWarmDir() {
   return warmDir;
 }
 
-function spawnWarm(model, dir) {
+function spawnWarm(model, dir, only) {
   const args = [
     "-p",
     "--input-format",
@@ -275,7 +284,7 @@ function spawnWarm(model, dir) {
   const start = forSpawn(CLAUDE_BIN, args);
   const child = spawn(start.cmd, start.args, {
     cwd: dir,
-    env: CLAUDE_ENV,
+    env: only ? { ...CLAUDE_ENV, ...ONLY_THIS_MODEL } : CLAUDE_ENV,
     shell: start.shell,
     windowsHide: true,
   });
@@ -302,17 +311,18 @@ function spawnWarm(model, dir) {
   return proc;
 }
 
-async function takeWarm(model, keepNext = true) {
+async function takeWarm(model, keepNext = true, only = "") {
   const dir = await ensureWarmDir();
-  let proc = warmPool.get(model);
-  warmPool.delete(model);
+  const key = only ? `only ${model}` : model;
+  let proc = warmPool.get(key);
+  warmPool.delete(key);
   // A warm process older than 20 minutes is replaced, in case its sign-in went stale.
   if (!proc || proc.exited || Date.now() - proc.startedAt > 20 * 60_000) {
     if (proc && !proc.exited) stopProgram(proc.child);
-    proc = spawnWarm(model, dir);
+    proc = spawnWarm(model, dir, only);
   }
   // Start the next one now, so it's ready by the next turn (the judge runs once, so it skips this).
-  if (keepNext) warmPool.set(model, spawnWarm(model, dir));
+  if (keepNext) warmPool.set(key, spawnWarm(model, dir, only));
   return proc;
 }
 
@@ -324,9 +334,9 @@ function prewarm(model) {
 }
 
 /** Ask the kept-ready Claude Code process; `onDelta` receives the reply as it streams. */
-async function askClaudeWarm(messages, { model = "", onDelta, judge = false, picture, timeoutMs = CHAT_TIMEOUT_MS, signal } = {}) {
+async function askClaudeWarm(messages, { model = "", only = "", onDelta, judge = false, picture, timeoutMs = CHAT_TIMEOUT_MS, signal } = {}) {
   const content = promptPieces(messages, { judge, picture });
-  const proc = await takeWarm(model || CLAUDE_MODEL, !judge);
+  const proc = await takeWarm(model || CLAUDE_MODEL, !judge, only);
   const wasRead = judge ? await waitForFirstRead(`${model} ${JSON.stringify(content)}`) : () => {};
   return new Promise((resolve, reject) => {
     let full = "";
@@ -352,6 +362,12 @@ async function askClaudeWarm(messages, { model = "", onDelta, judge = false, pic
       }
       if (msg.type === "stream_event" && msg.event?.type === "message_start") {
         wasRead();
+        try {
+          checkFamily(only, [msg.event.message?.model]);
+        } catch (err) {
+          finish(err);
+          return;
+        }
         // Counted here, so a reply you talk over counts too.
         if (msg.event.message?.usage) countRead(msg.event.message.usage);
       } else if (msg.type === "stream_event" && msg.event?.type === "content_block_delta" && msg.event.delta?.type === "text_delta") {
@@ -379,7 +395,7 @@ async function askClaudeWarm(messages, { model = "", onDelta, judge = false, pic
 }
 
 /** One-off `claude -p` run, used if the kept-ready process can't answer. */
-async function askClaudeCold(messages, { model = "", timeoutMs = CHAT_TIMEOUT_MS, signal } = {}) {
+async function askClaudeCold(messages, { model = "", only = "", timeoutMs = CHAT_TIMEOUT_MS, signal } = {}) {
   const { system, prompt } = buildPrompt(messages);
   // An empty temporary folder with all tools off: Claude Code only answers the prompt.
   const dir = await mkdtemp(path.join(os.tmpdir(), "solve-out-loud-claude-"));
@@ -391,7 +407,13 @@ async function askClaudeCold(messages, { model = "", timeoutMs = CHAT_TIMEOUT_MS
       args.push("--system-prompt-file", systemFile);
     }
     if (model || CLAUDE_MODEL) args.push("--model", model || CLAUDE_MODEL);
-    const { code, stdout, stderr } = await run(CLAUDE_BIN, args, { input: prompt, cwd: dir, timeoutMs, signal });
+    const { code, stdout, stderr } = await run(CLAUDE_BIN, args, {
+      input: prompt,
+      cwd: dir,
+      timeoutMs,
+      signal,
+      env: only ? { ...process.env, ...ONLY_THIS_MODEL } : process.env,
+    });
     let parsed;
     try {
       parsed = JSON.parse(stdout.trim().split("\n").filter(Boolean).pop() || "");
@@ -401,6 +423,7 @@ async function askClaudeCold(messages, { model = "", timeoutMs = CHAT_TIMEOUT_MS
     if (parsed.is_error || typeof parsed.result !== "string") {
       throw new Error(`Claude Code reported an error: ${parsed.result || parsed.subtype || stderr.trim()}`.slice(0, 2000));
     }
+    checkFamily(only, Object.keys(parsed.modelUsage || {}));
     return parsed.result;
   } finally {
     await rm(dir, { recursive: true, force: true, maxRetries: 5 }); // Windows keeps it busy until the tool is gone
@@ -413,12 +436,13 @@ let warmBroken = false;
  * Ask Claude Code. Streams through `onDelta` when the kept-ready process works.
  * A picture only fits that process's input; a one-off run answers from the text alone.
  */
-async function askClaude(messages, { model = "", onDelta, judge = false, picture, timeoutMs, signal } = {}) {
+async function askClaude(messages, { model = "", only = "", onDelta, judge = false, picture, timeoutMs, signal } = {}) {
   if (!warmBroken) {
     let streamed = false;
     try {
       return await askClaudeWarm(messages, {
         model,
+        only,
         judge,
         picture,
         timeoutMs,
@@ -429,8 +453,8 @@ async function askClaude(messages, { model = "", onDelta, judge = false, picture
         },
       });
     } catch (err) {
-      // If part of the reply already went out, don't answer twice.
-      if (streamed || signal?.aborted) throw err;
+      // If part of the reply already went out, don't answer twice. Another model would answer again, too.
+      if (streamed || signal?.aborted || err.wrongModel) throw err;
       console.warn(`[chat] kept-ready Claude Code failed (${err.message}); using a one-off run`);
       if (/unknown option|unrecognized|invalid.*(input-format|output-format)/i.test(err.message)) {
         // This Claude Code can't be kept ready; stop trying and clear the pool.
@@ -440,7 +464,7 @@ async function askClaude(messages, { model = "", onDelta, judge = false, picture
       }
     }
   }
-  const reply = await askClaudeCold(messages, { model, timeoutMs, signal });
+  const reply = await askClaudeCold(messages, { model, only, timeoutMs, signal });
   onDelta?.(reply);
   return reply;
 }
@@ -449,10 +473,17 @@ async function askClaude(messages, { model = "", onDelta, judge = false, picture
 async function askAI(messages, { role = "interviewer", model: requested = "", onDelta, picture, signal } = {}) {
   const model = modelFor(BACKEND, role, requested);
   const judge = role === "judge";
-  const options = { model, onDelta, judge, picture, timeoutMs: judge ? JUDGE_TIMEOUT_MS : CHAT_TIMEOUT_MS, signal };
-  const content =
-    BACKEND.name === "codex" ? await askCodex(messages, { ...options, onUsage: countTokens }) : await askClaude(messages, options);
-  return { model, content };
+  // The AI partner's model is the smallest there is; if that can't answer, nothing bigger does.
+  const only = role === "partner" ? model : "";
+  const options = { model, only, onDelta, judge, picture, timeoutMs: judge ? JUDGE_TIMEOUT_MS : CHAT_TIMEOUT_MS, signal };
+  try {
+    const content =
+      BACKEND.name === "codex" ? await askCodex(messages, { ...options, onUsage: countTokens }) : await askClaude(messages, options);
+    return { model, content };
+  } catch (err) {
+    if (!only || signal?.aborted) throw err;
+    throw new Error(`Your AI partner only runs on ${only[0].toUpperCase()}${only.slice(1)}, the smallest ${BACKEND.label} model, and that didn't work: ${err.message}`);
+  }
 }
 
 /** A picture sent with a prompt: one PNG or JPEG as base64. */
@@ -1154,7 +1185,7 @@ const server = http.createServer(async (req, res) => {
         return;
       }
       const requested = typeof body.aiModel === "string" ? body.aiModel : typeof body.claudeModel === "string" ? body.claudeModel : "";
-      const role = body.role === "judge" ? "judge" : "interviewer";
+      const role = ["judge", "partner"].includes(body.role) ? body.role : "interviewer";
       const started = Date.now();
       let firstAt = 0;
       let used = "";
@@ -1291,7 +1322,7 @@ if (isMain) {
   await startServer();
   console.log(`Solve Out Loud is running at http://${HOST}:${PORT}`);
   console.log(
-    `AI: ${BACKEND.label} (interviewer: ${BACKEND.defaults.interviewer}, judge: ${BACKEND.defaults.judge}). ` +
+    `AI: ${BACKEND.label} (interviewer: ${BACKEND.defaults.interviewer}, judge: ${BACKEND.defaults.judge}, AI partner: ${BACKEND.defaults.partner}). ` +
       "Transcription: local Whisper. Press Ctrl+C to stop.",
   );
 }

@@ -8,7 +8,7 @@ export type { ChatbotMessage, TranscriptionSegment };
 export type JudgeObservation = {
   note: string;
   quote?: string;
-  source?: "candidate" | "interviewer" | "canvas" | "code" | "tests";
+  source?: "candidate" | "interviewer" | "canvas" | "code" | "tests" | "partner";
   /** When it was said or drawn, on the interview clock. */
   atMs?: number;
 };
@@ -92,7 +92,9 @@ export type RecordedAction =
   | "recording_left"
   | "recording_resumed"
   | "code_changed"
-  | "code_run";
+  | "code_run"
+  | "partner_asked"
+  | "partner_replied";
 
 export type EventChanges = Record<string, { from: unknown; to: unknown }>;
 

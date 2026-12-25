@@ -2,7 +2,7 @@ import { FlaskConical, Home, PanelLeftClose, PanelLeftOpen, Play, RotateCcw, Set
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { useSettings } from "../../app/providers/SettingsProvider";
 import type { ChatbotState } from "../../entities/chatbot";
-import { allPassed, runForInterviewer, runSummary, type CodeRun, type CodingTest, type SessionKind } from "../../entities/coding";
+import { allPassed, partnerForInterviewer, runForInterviewer, runSummary, type CodeRun, type CodingTest, type SessionKind } from "../../entities/coding";
 import { EXTENSION_MINUTES, MAX_EXTENSIONS, interviewLimitMs } from "../../entities/recording/model/types";
 import { askForCodeNudge, askForDesignNudge, generateFollowUp, lowLevelOpening, openingLine, type InterviewTiming } from "../../features/chatbot";
 import {
@@ -22,12 +22,14 @@ import {
   type RunInfo,
 } from "../../features/coding";
 import { JudgeReportDialog } from "../../features/judge";
+import { PartnerPanel } from "../../features/partner";
 import { RecordingDetail, listRecordings, loadRecording } from "../../features/recorder";
 import type { RecordingSession, RecordingSummary } from "../../features/recorder";
 import { SettingsDialog } from "../../features/settings";
 import { useCanvasProcess } from "../../processes/canvas";
 import { useCanvasNudge, useChatbotProcess } from "../../processes/chatbot";
 import { CODING_PACING, LOW_LEVEL_PACING, useErrorToasts, useInterviewClock, useLeaveInterview, useScorecards } from "../../processes/interview";
+import { usePartner } from "../../processes/partner";
 import { useRecordingProcess } from "../../processes/recording";
 import { ConfirmDialog } from "../../shared/components/ConfirmDialog";
 import { NameDialog } from "../../shared/components/NameDialog";
@@ -201,6 +203,46 @@ export function CodingPage({ kind, onGoHome, backRef }: CodingPageProps) {
     }
   }
 
+  /** The editor and the last run, for Hobbs and for the AI partner. */
+  const readCode = () => {
+    const code = currentCode();
+    const last = lastRunRef.current;
+    const ran = !canRun
+      ? "Code can't be run in this interview, so they can only talk it through."
+      : last
+        ? `Their last run${last.code === code ? "" : " (the code has changed since)"}: ${runForInterviewer(last.run)}`
+        : "They haven't run it yet.";
+    return { code, ran };
+  };
+
+  // ---- the AI partner (low-level design) ----
+
+  const partnerOn = lowLevel && settings.enableAiPartner;
+  const [showPartner, setShowPartner] = useState(false);
+  const partner = usePartner({
+    settings,
+    sessionId,
+    saved: file?.partner,
+    save: (messages) => session.handleCodingChange({ partner: messages }),
+    read: () => {
+      const { code, ran } = readCode();
+      const change = givenChange();
+      return {
+        brief: chatbotStateRef.current.interviewQuestionFull,
+        code,
+        now: [code, ran, change ? `The brief has changed since:\n${change}` : ""].filter(Boolean).join("\n\n"),
+      };
+    },
+    record: recording.recordCustomEvent,
+  });
+  /** What passed between them, for Hobbs. */
+  const partnerNotes = () => (partnerOn ? partnerForInterviewer(partner.messagesRef.current) : "");
+
+  // The change stands on top of the brief, so that's what has to be on screen.
+  useEffect(() => {
+    if (changed) setShowPartner(false);
+  }, [changed]);
+
   // ---- Hobbs ----
 
   const getTiming = useCallback((): InterviewTiming | undefined => {
@@ -218,16 +260,12 @@ export function CodingPage({ kind, onGoHome, backRef }: CodingPageProps) {
 
   /** The editor and the last run as text, for Hobbs. */
   const readEditor = () => {
-    const code = currentCode();
-    const last = lastRunRef.current;
-    const ran = !canRun
-      ? "Code can't be run in this interview, so they can only talk it through."
-      : last
-        ? `Their last run${last.code === code ? "" : " (the code has changed since)"}: ${runForInterviewer(last.run)}`
-        : "They haven't run it yet.";
+    const { code, ran } = readCode();
     const change = givenChange();
-    if (change) return `${code}\n\n${ran}\n\nYou gave them this change to the requirements. It's on their screen, and the tests now check it:\n${change}`;
-    return `${isUntouched() ? "(only the starter code so far)\n" : ""}${code}\n\n${ran}`;
+    const notes = partnerNotes();
+    const rest = `${ran}${notes ? `\n\n${notes}` : ""}`;
+    if (change) return `${code}\n\n${rest}\n\nYou gave them this change to the requirements. It's on their screen, and the tests now check it:\n${change}`;
+    return `${isUntouched() ? "(only the starter code so far)\n" : ""}${code}\n\n${rest}`;
   };
 
   const chatbot = useChatbotProcess({
@@ -237,7 +275,9 @@ export function CodingPage({ kind, onGoHome, backRef }: CodingPageProps) {
     getTiming,
     readCanvas: readEditor,
     kind,
-    lastTypedAt: () => lastTypedRef.current,
+    partner: partnerOn,
+    // Waiting for the AI partner counts as being busy, too.
+    lastTypedAt: () => (partner.isBusy() ? Date.now() : lastTypedRef.current),
     canvasId: sessionId,
     onRecordCustomEvent: (action, summary) => {
       if (recording.isRecording) recording.recordCustomEvent(action, summary);
@@ -252,7 +292,8 @@ export function CodingPage({ kind, onGoHome, backRef }: CodingPageProps) {
     readCanvas: () => {
       if (isUntouched()) return "";
       const change = givenChange();
-      return change ? `(The brief has changed since: ${change})\n\n${currentCode()}` : currentCode();
+      const notes = partnerNotes();
+      return [change ? `(The brief has changed since: ${change})` : "", currentCode(), notes].filter(Boolean).join("\n\n");
     },
     ask: lowLevel ? askForDesignNudge : askForCodeNudge,
     chatbotStateRef,
@@ -335,9 +376,10 @@ export function CodingPage({ kind, onGoHome, backRef }: CodingPageProps) {
       handleCodeChange(starterCode(baseProblem));
       setResets((n) => n + 1);
     }
+    if (partnerOn) partner.clear();
     solvedAtRef.current = undefined;
     openingDueRef.current = true;
-    void recording.startRecording(session.activeCanvas.id, session.activeCanvas.name, session.sceneRef.current, toRecord(baseProblem, session.sceneRef.current.coding ?? coding, canRun));
+    void recording.startRecording(session.activeCanvas.id, session.activeCanvas.name, session.sceneRef.current, toRecord(baseProblem, session.sceneRef.current.coding ?? coding, canRun, partnerOn));
   }
 
   function handleExtendTime() {
@@ -448,7 +490,36 @@ export function CodingPage({ kind, onGoHome, backRef }: CodingPageProps) {
           ) : null}
           {file && problem && sessionId ? (
             <>
-              <ProblemPanel problem={problem} changed={changed && lowLevel} />
+              {partnerOn ? (
+                <div className="coding-side">
+                  <div className="coding-tabs" role="tablist" aria-label="Brief or AI partner">
+                    <button type="button" role="tab" aria-selected={!showPartner} onClick={() => setShowPartner(false)}>
+                      Brief
+                    </button>
+                    <button type="button" role="tab" aria-selected={showPartner} onClick={() => setShowPartner(true)}>
+                      AI partner
+                    </button>
+                  </div>
+                  <div className="coding-tab" role="tabpanel" hidden={showPartner}>
+                    <ProblemPanel problem={problem} changed={changed} />
+                  </div>
+                  <div className="coding-tab" role="tabpanel" hidden={!showPartner}>
+                    <PartnerPanel
+                      key={sessionId}
+                      messages={partner.messages}
+                      writing={partner.writing}
+                      error={partner.error}
+                      model={partner.model}
+                      interviewerName={interviewer}
+                      onAsk={partner.ask}
+                      onStop={partner.stop}
+                      onTyping={() => (lastTypedRef.current = Date.now())}
+                    />
+                  </div>
+                </div>
+              ) : (
+                <ProblemPanel problem={problem} changed={changed && lowLevel} />
+              )}
               <div className="coding-work">
                 <div className="coding-bar">
                   <span className="coding-language">Java</span>
@@ -471,6 +542,23 @@ export function CodingPage({ kind, onGoHome, backRef }: CodingPageProps) {
                     <span className="settings-toggle-dot" />
                     Running code allowed
                   </button>
+                  {lowLevel ? (
+                    <button
+                      type="button"
+                      className={`settings-toggle ${settings.enableAiPartner ? "settings-toggle--on" : ""}`}
+                      aria-pressed={settings.enableAiPartner}
+                      disabled={recording.isRecording}
+                      title={
+                        recording.isRecording
+                          ? "This can't change during the interview"
+                          : "Many companies still run this round without AI. Turn this off to practise that."
+                      }
+                      onClick={() => updateSettings({ enableAiPartner: !settings.enableAiPartner })}
+                    >
+                      <span className="settings-toggle-dot" />
+                      AI partner allowed
+                    </button>
+                  ) : null}
                   {canRun && params.length > 0 ? (
                     <Button
                       type="button"

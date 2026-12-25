@@ -362,7 +362,7 @@ export function HomePage({ onOpenSession, onNewSession, onStartSample, onStartCo
           <Blocks size={20} aria-hidden="true" />
           <span>
             <strong>Low-level design</strong>
-            Design the classes, build them in Java, then take a change
+            Design the classes, build them in Java beside an AI partner, then take a change
           </span>
         </button>
       </div>
@@ -389,7 +389,7 @@ export function HomePage({ onOpenSession, onNewSession, onStartSample, onStartCo
       ) : kind === "low-level-design" ? (
         <section className="home-card">
           <h2>Start a low-level design interview</h2>
-          <p className="home-hint">You decide which classes there are. The tests only use one of them, and partway through the requirements change.</p>
+          <p className="home-hint">You decide which classes there are. The tests only use one of them, and partway through the requirements change.{settings.enableAiPartner ? " Your AI partner writes small pieces you describe, but leaves the design to you." : ""}</p>
           <div className="home-samples">
             {DESIGN_PROBLEMS.map((p) => (
               <button key={p.id} type="button" className="home-sample" onClick={() => void onStartCoding(p)}>

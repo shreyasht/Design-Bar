@@ -9,7 +9,7 @@ import { isAgentQuestion } from "../../../shared/lib/agentQuestion";
 import { codeLines, finalCodeLines } from "./codeLines";
 import { sharedInOrder, words } from "./textMatch";
 
-export type LineSource = "candidate" | "interviewer" | "canvas" | "code" | "tests";
+export type LineSource = "candidate" | "interviewer" | "canvas" | "code" | "tests" | "partner";
 
 export type Line = {
   /** "L12" for the interview, "D3" for the final diagram, "C5" for the final code. */
@@ -60,6 +60,8 @@ function talkLines(session: RecordingSession): { before: Draft[]; lines: Draft[]
     if (who) lines.push({ atMs, source: "interviewer", who, text });
     else if (e.action === "recording_left" || e.action === "recording_resumed") lines.push({ atMs, source: "interviewer", who: "Clock", text });
     else if (e.action === "speech") speech.push({ atMs, text });
+    else if (e.action === "partner_asked") lines.push({ atMs, source: "candidate", who: "Candidate to AI partner", text });
+    else if (e.action === "partner_replied") lines.push({ atMs, source: "partner", who: "AI partner", text: text.replace(/\s*\n\s*/g, " | ") });
     else if (e.action === "candidate_question") {
       const [, how, said] = text.match(/^\[(voice|text)\]\s*([\s\S]*)$/) ?? [null, "text", text];
       if (how === "voice") spoken.push({ atMs, source: "candidate", who: "Candidate", text: said });

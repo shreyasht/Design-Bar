@@ -71,6 +71,9 @@ export type CodeRun = {
   of?: "change" | "main";
 };
 
+/** One message to or from the AI partner in a low-level design interview. */
+export type PartnerMessage = { from: "you" | "partner"; text: string };
+
 /** The coding part of a saved session file (see ExcalidrawFile). */
 export type CodingFile = {
   language: CodeLanguage;
@@ -80,6 +83,8 @@ export type CodingFile = {
   problem?: CodingProblem;
   /** The change to a low-level design problem has been given. */
   changed?: boolean;
+  /** What you and your AI partner wrote to each other. */
+  partner?: PartnerMessage[];
 };
 
 /** The coding part of a recording. */
@@ -91,6 +96,8 @@ export type CodingRecord = {
   code: string;
   /** Whether running code was allowed. */
   canRun: boolean;
+  /** Low-level design: whether there was an AI partner to work with. */
+  partner?: boolean;
 };
 
 /** A low-level design interview: you design the classes yourself, and build one change to the requirements. */

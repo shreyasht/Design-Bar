@@ -11,34 +11,17 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { runJudge } from "../../src/features/judge/lib/runJudge";
 import { configureLocalModels } from "../../src/shared/lib/ai/localMode";
 import { AGENT_SAMPLES, CODING_SAMPLES, LOW_LEVEL_SAMPLES, SAMPLES } from "./samples";
+import { startRealAi } from "../real-ai";
 import { promptHash, saveRecording } from "./recorded";
 
-const PORT = 20000 + Math.floor(Math.random() * 5000);
-const realFetch = globalThis.fetch;
-let bridge: { stopWorkers(): void; server: { close(done: () => void): void }; BACKEND: { label: string; defaults: { judge: string } } };
+let ai: Awaited<ReturnType<typeof startRealAi>>;
 let replies: string[] = [];
 
 beforeAll(async () => {
-  process.env.PORT = String(PORT);
-  // @ts-expect-error plain JavaScript, no types
-  bridge = await import("../../server/local-ai-server.mjs");
-  await (bridge as never as { startServer(o: object): Promise<void> }).startServer({ port: PORT, warm: false });
+  ai = await startRealAi((reply) => replies.push(reply));
   configureLocalModels({ fastId: "fast", smartId: "smart" });
-  // The app calls "/api/..." on its own address; outside a browser that has to be spelled out.
-  globalThis.fetch = async (input, init) => {
-    const base = `http://127.0.0.1:${PORT}`;
-    const response = await realFetch(`${base}${String(input)}`, { ...init, headers: { ...init?.headers, Origin: base } });
-    const data = (await response.clone().json().catch(() => ({}))) as { content?: string };
-    if (data.content) replies.push(data.content);
-    return response;
-  };
 });
-
-afterAll(async () => {
-  globalThis.fetch = realFetch;
-  bridge?.stopWorkers();
-  await new Promise<void>((resolve) => (bridge ? bridge.server.close(resolve) : resolve()));
-});
+afterAll(() => ai?.stop());
 
 describe("your judge on interviews with known scores", () => {
   it.each([...SAMPLES, ...AGENT_SAMPLES, ...CODING_SAMPLES, ...LOW_LEVEL_SAMPLES].map((s) => [s.id, s] as const))("%s", async (_id, sample) => {
@@ -59,7 +42,7 @@ describe("your judge on interviews with known scores", () => {
 
     console.log(
       [
-        `\n${sample.id} (${bridge.BACKEND.label}, ${bridge.BACKEND.defaults.judge || "its default model"}, ${minutes} min)`,
+        `\n${sample.id} (${ai.bridge.BACKEND.label}, ${ai.bridge.BACKEND.defaults.judge || "its default model"}, ${minutes} min)`,
         `  Overall ${report.overallScore} from runs ${report.runScores?.join(", ")}. ${report.levelVerdict ?? ""}`,
         `  ${report.dimensions.map((d) => `${d.name} ${d.score} (${d.runScores?.join(", ")})`).join("\n  ")}`,
         `  Claims thrown out because they weren't in the recording: ${report.removedClaims}`,
@@ -68,7 +51,7 @@ describe("your judge on interviews with known scores", () => {
     );
     expect(wrong).toEqual([]);
     if (replies.length === 4) {
-      const judge = `${bridge.BACKEND.label} ${bridge.BACKEND.defaults.judge}`.trim();
+      const judge = `${ai.bridge.BACKEND.label} ${ai.bridge.BACKEND.defaults.judge}`.trim();
       // The list of what a strong answer covers is asked for first, so it's the first reply.
       console.log(`  Saved to ${saveRecording(sample.id, { promptHash: promptHash(sample), judge, replies })}`);
     }

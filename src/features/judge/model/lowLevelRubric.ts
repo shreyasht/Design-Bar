@@ -25,6 +25,8 @@ const fromCoding = (name: string): RubricArea => {
 /** The clock's last question, about two people at once, was put to them. */
 const wasAskedAboutTwoAtOnce = ({ interview }: RecordingSession) => Boolean(interview?.nudges.some((n) => n.startsWith("five-left")));
 
+const askedThePartner = ({ events }: RecordingSession) => events.some((e) => e.action === "partner_asked");
+
 export const LOW_LEVEL_RUBRIC: RubricArea[] = [
   {
     name: "Scope & Questions",
@@ -123,6 +125,22 @@ export const LOW_LEVEL_RUBRIC: RubricArea[] = [
     },
     above: "4: compares two ways to fix it. 5: also says how they'd test for it.",
     when: (_level, session) => wasAskedAboutTwoAtOnce(session),
+  },
+  {
+    name: "Directing the AI Partner",
+    covers:
+      "Working with the AI partner beside the editor: whether the thinking stays theirs, how clearly they say what they want, and whether they check what comes back. How often they ask doesn't matter. Neither does clever wording.",
+    below:
+      "1: asks it for the design or the whole answer, more than once, or puts its code in without understanding it. 2: asks it for one decision that was theirs to make, or gives it vague requests, or uses its code without looking at it and only finds out from a failing test.",
+    bar: {
+      senior: "Decides first, then hands over small pieces with what goes in, what comes out and the rule. Reads what comes back before using it.",
+      staff: "Decides first, and hands over only what's quick to check. Can explain every line of it as their own.",
+      principal: "Hands over typing, never a decision, and says how they know that what came back is right.",
+      em: "The decisions are theirs, each request is clear enough for a new team member, and they check the answer as they'd review someone's work.",
+      "senior-em": "The decisions are theirs, and they say what they'd hand to it, what they wouldn't, and how they'd check it.",
+    },
+    above: "4: finds something wrong in an answer, or turns one down, and says why. 5: also says what they kept for themselves and why, or tries its code on the case most likely to break it.",
+    when: (_level, session) => askedThePartner(session),
   },
   fromCoding("Communication"),
   fromCoding("Independence"),

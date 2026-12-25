@@ -192,6 +192,15 @@ editor, runner and recording. It's told apart by its problem, which has a `chang
 - **The judge** has its own rubric (`model/lowLevelRubric.ts`), instructions (`api/buildLowLevelJudgePrompt.ts`)
   and reading list. It's told that one big class passes the tests too, and that tests failing right after
   the change are expected. The problem's notes go only into the list of what a strong answer covers.
+- **The AI partner** (`src/features/partner/`, `src/processes/partner/`) sees the brief, the editor and the last
+  run, never the change before it's given or the problem's notes. It leaves the design to you in two ways: its
+  instructions say so (`api/askPartner.ts`), and plain code checks each answer before you see it
+  (`lib/limits.ts`). An answer that brings up a class or a pattern you haven't named, or more than 25 lines of
+  code, is swapped for a line that hands the decision back. That can't catch everything: a hint in ordinary
+  words gets through. What you ask and what it answers are in the recording, so Hobbs sees the last few
+  requests, and the judge sees all of them and how many lines of code came straight from it.
+- **The partner's model** is always the smallest: Haiku with Claude Code, Luna with Codex. No setting changes
+  it. The server checks which model really answered, and gives an error if it was another one.
 
 ### Running your code
 

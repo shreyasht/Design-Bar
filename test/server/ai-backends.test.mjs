@@ -15,25 +15,25 @@ describe("resolveBackend", () => {
     expect(resolveBackend()).toEqual({
       name: "claude",
       label: "Claude Code",
-      defaults: { interviewer: "sonnet", judge: "opus" },
+      defaults: { interviewer: "sonnet", judge: "opus", partner: "haiku" },
     });
   });
 
   it("takes models from the config and CLAUDE_MODEL from the environment", () => {
-    expect(resolveBackend({ ai: { judgeModel: "haiku" } }).defaults).toEqual({ interviewer: "sonnet", judge: "haiku" });
-    expect(resolveBackend({}, { CLAUDE_MODEL: "haiku" }).defaults).toEqual({ interviewer: "haiku", judge: "haiku" });
+    expect(resolveBackend({ ai: { judgeModel: "haiku" } }).defaults).toEqual({ interviewer: "sonnet", judge: "haiku", partner: "haiku" });
+    expect(resolveBackend({}, { CLAUDE_MODEL: "haiku" }).defaults).toEqual({ interviewer: "haiku", judge: "haiku", partner: "haiku" });
   });
 
   it("uses Codex with Sol and Astra when asked, in the config or the environment", () => {
-    const codex = { name: "codex", label: "Codex", defaults: { interviewer: "sol", judge: "astra" } };
+    const codex = { name: "codex", label: "Codex", defaults: { interviewer: "sol", judge: "astra", partner: "luna" } };
     expect(resolveBackend({ ai: { backend: "codex" } })).toEqual(codex);
     expect(resolveBackend({}, { SOLVE_OUT_LOUD_BACKEND: "Codex" })).toEqual(codex);
   });
 
   it("skips model names left over from the other tool", () => {
     const ai = { interviewerModel: "sonnet", judgeModel: "gpt-6.2-sol" };
-    expect(resolveBackend({ ai: { ...ai, backend: "codex" } }).defaults).toEqual({ interviewer: "sol", judge: "gpt-6.2-sol" });
-    expect(resolveBackend({ ai }).defaults).toEqual({ interviewer: "sonnet", judge: "opus" });
+    expect(resolveBackend({ ai: { ...ai, backend: "codex" } }).defaults).toEqual({ interviewer: "sol", judge: "gpt-6.2-sol", partner: "luna" });
+    expect(resolveBackend({ ai }).defaults).toEqual({ interviewer: "sonnet", judge: "opus", partner: "haiku" });
   });
 
   it.each([
@@ -77,6 +77,11 @@ describe("modelFor", () => {
     expect(modelFor(backend, "judge", "haiku")).toBe("haiku");
     expect(modelFor(backend, "judge", "-x")).toBe("opus");
     expect(modelFor(backend, "interviewer", "")).toBe("sonnet");
+  });
+  it("gives the AI partner the smallest model, whatever is set", () => {
+    const set = resolveBackend({ ai: { interviewerModel: "opus", judgeModel: "opus", partnerModel: "opus" } }, { CLAUDE_MODEL: "opus" });
+    expect(modelFor(set, "partner", "opus")).toBe("haiku");
+    expect(modelFor(resolveBackend({ ai: { backend: "codex" } }), "partner", "sol")).toBe("luna");
   });
   it("doesn't ask one tool for the other's models", () => {
     expect(modelFor(backend, "interviewer", "gpt-6.2-sol")).toBe("sonnet");

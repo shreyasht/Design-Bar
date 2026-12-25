@@ -30,5 +30,12 @@
   "two-at-once": {
     "about": "What goes wrong when two threads use the same objects, and how Java keeps them apart",
     "links": [{ "title": "Synchronization", "source": "The Java Tutorials", "url": "https://docs.oracle.com/javase/tutorial/essential/concurrency/sync.html" }]
+  },
+  "working-with-ai": {
+    "about": "Directing an AI assistant in an interview: keeping the decisions, asking for clear pieces, and checking what it writes",
+    "links": [
+      { "title": "AI interview success: an interviewer's inside guide", "source": "Canva", "url": "https://www.canva.dev/blog/engineering/ai-interview-success/" },
+      { "title": "Introduction to AI-enabled coding interviews", "source": "Hello Interview", "url": "https://www.hellointerview.com/learn/ai-coding/overview/introduction" }
+    ]
   }
 }

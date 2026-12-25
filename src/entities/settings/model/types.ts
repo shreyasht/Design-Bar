@@ -37,6 +37,8 @@ export type Settings = {
   enableCanvasNudges: boolean;
   /** Coding interviews: your code may be run against tests on this computer. */
   enableCodeRunning: boolean;
+  /** Low-level design interviews: an AI partner writes the code you ask for. */
+  enableAiPartner: boolean;
   /** Conversation mode: how long (ms) you have to be quiet before Hobbs may start talking. He prepares his reply meanwhile. */
   conversationSilenceMs: number;
   /** Conversation mode: seconds of silence after Hobbs asks something before he asks again once (0 = never). */
@@ -91,6 +93,7 @@ export const defaultSettings: Settings = {
   enableCurveballs: true,
   enableCanvasNudges: true,
   enableCodeRunning: true,
+  enableAiPartner: true,
   conversationSilenceMs: 2000,
   conversationReaskSeconds: 20,
   conversationThinkingSeconds: 120,

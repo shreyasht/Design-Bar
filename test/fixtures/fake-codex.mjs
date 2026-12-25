@@ -11,7 +11,9 @@ if (process.argv[2] === "--version") {
 const send = (message) => console.log(JSON.stringify(message));
 const log = (entry) => FAKE_CODEX_LOG && appendFileSync(FAKE_CODEX_LOG, `${JSON.stringify(entry)}\n`);
 const listed = (model, isDefault = false) => ({ id: model, model, isDefault });
-const models = [listed("gpt-6.3-astra", true), listed("gpt-6.2-sol"), listed("gpt-6.1-sol"), listed("gpt-6-luna")];
+const models = [listed("gpt-6.3-astra", true), listed("gpt-6.2-sol"), listed("gpt-6.1-sol"), listed("gpt-6-luna"), listed("gpt-5.6-luna")].filter(
+  (m) => !process.env.FAKE_CODEX_NO_LUNA || !m.model.endsWith("luna"),
+);
 const threads = new Map();
 
 function startTurn(id, { threadId, input, effort }) {
@@ -24,6 +26,11 @@ function startTurn(id, { threadId, input, effort }) {
   const text = input.find((i) => i.type === "text").text;
   if (text.includes("write forever")) {
     tell("item/agentMessage/delta", { itemId: "a", delta: "Well " });
+    thread.interrupt = () => end("interrupted");
+    return;
+  }
+  if (text.includes("send me elsewhere")) {
+    tell("model/rerouted", { fromModel: thread.model, toModel: "gpt-6.3-astra", reason: "other" });
     thread.interrupt = () => end("interrupted");
     return;
   }

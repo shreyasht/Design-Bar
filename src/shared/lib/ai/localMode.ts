@@ -49,7 +49,11 @@ export function configureLocalModels(next: Partial<typeof models>): void {
   Object.assign(models, next);
 }
 
-function routeFor(model: string): { role: "interviewer" | "judge"; aiModel: string } {
+/** The AI partner's model id. The server always gives it the smallest model there is, whatever is set. */
+export const PARTNER_MODEL = "partner";
+
+function routeFor(model: string): { role: "interviewer" | "judge" | "partner"; aiModel: string } {
+  if (model === PARTNER_MODEL) return { role: "partner", aiModel: "" };
   const judge = Boolean(model) && model === models.smartId && models.smartId !== models.fastId;
   return judge ? { role: "judge", aiModel: models.judge } : { role: "interviewer", aiModel: models.interviewer };
 }
@@ -59,7 +63,7 @@ export function localModelName(model: string): string {
   return routeFor(model).aiModel || "default model";
 }
 
-export type LocalAiInfo = { backend: string; label: string; models: { interviewer: string; judge: string } };
+export type LocalAiInfo = { backend: string; label: string; models: { interviewer: string; judge: string; partner: string } };
 
 /** Which AI tool the local server uses and its default models. */
 export async function fetchLocalAiInfo(): Promise<LocalAiInfo | null> {

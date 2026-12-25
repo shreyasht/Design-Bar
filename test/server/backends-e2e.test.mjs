@@ -57,7 +57,7 @@ const messages = [
 describe("Codex backend", () => {
   it("answers as Hobbs and as the judge, who gets the picture", async () => {
     await withServer({ ai: { backend: "codex" } }, {}, async (chat, log) => {
-      expect(log()).toContain("AI: Codex (interviewer: sol, judge: astra)");
+      expect(log()).toContain("AI: Codex (interviewer: sol, judge: astra, AI partner: luna)");
       expect((await chat({ messages })).content).toBe("Reply 1 from gpt-6.2-sol (low).");
       const picture = { mediaType: "image/png", data: "iVBORw0KGgo=" };
       expect((await chat({ role: "judge", messages, picture })).content).toBe("Reply 1 from gpt-6.3-astra (medium). Saw data:image/png.");
@@ -78,6 +78,39 @@ describe("a config that can't work", () => {
       message = String(err.stderr);
     }
     expect(message).toContain('Unknown AI backend "nope"');
+  });
+});
+
+describe("the AI partner's model", () => {
+  const partner = { role: "partner", messages };
+
+  it("says so when Claude Code answers with a bigger one, and doesn't ask again", async () => {
+    await withServer({}, { FAKE_CLAUDE_ANSWERS_AS: "sonnet" }, async (chat, log) => {
+      const { error, content } = await chat(partner);
+      expect(content).toBeUndefined();
+      expect(error).toBe("Your AI partner only runs on Haiku, the smallest Claude Code model, and that didn't work: Claude Code answered with claude-sonnet-9 instead");
+      expect(log()).not.toContain("one-off run");
+      expect((await chat({ messages })).content).toContain("Reply from sonnet.");
+    });
+  });
+
+  it("is checked in a one-off run too", async () => {
+    await withServer({}, { FAKE_CLAUDE_FAIL: "1", FAKE_CLAUDE_ANSWERS_AS: "opus" }, async (chat) => {
+      expect((await chat(partner)).error).toContain("claude-opus-9 instead");
+    });
+    await withServer({}, { FAKE_CLAUDE_FAIL: "1" }, async (chat) => {
+      expect((await chat(partner)).content).toMatch(/^one-off haiku/);
+    });
+  });
+
+  it("is Luna with Codex, or nothing", async () => {
+    await withServer({ ai: { backend: "codex", interviewerModel: "astra" } }, {}, async (chat) => {
+      expect((await chat(partner)).content).toContain("from gpt-6-luna");
+    });
+    await withServer({ ai: { backend: "codex" } }, { FAKE_CODEX_NO_LUNA: "1" }, async (chat) => {
+      expect((await chat(partner)).error).toContain("Your Codex account has no Luna");
+      expect((await chat({ messages })).content).toContain("from gpt-6.2-sol");
+    });
   });
 });
 

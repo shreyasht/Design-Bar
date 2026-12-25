@@ -124,7 +124,7 @@ export function useCanvasProcess(options?: CanvasProcessOptions) {
   );
 
   const handleCodingChange = useCallback(
-    (change: Partial<Pick<CodingFile, "code" | "changed">>) => {
+    (change: Partial<Pick<CodingFile, "code" | "changed" | "partner">>) => {
       const { coding } = sceneRef.current;
       if (!coding) return;
       sceneRef.current = { ...sceneRef.current, coding: { ...coding, ...change } };

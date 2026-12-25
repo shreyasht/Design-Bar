@@ -36,6 +36,12 @@ The AI is **[Claude Code](https://code.claude.com)**, signed in with your own Cl
   or a pattern. Since tests can't tell a good design from a bad one,
   [the rubric](../src/features/judge/model/lowLevelRubric.ts) looks at what each class is in charge of, who
   may change what, and how many places the change touched. There's one problem so far, Parking Lot.
+- **An AI partner that doesn't do the thinking.** As in the AI-assisted rounds some companies run now, you
+  have an AI beside the editor in low-level design interviews. It answers Java questions and writes small
+  pieces you describe. It won't choose your classes, solve the problem or tell you if you're right, and it
+  can't change your code: you decide what goes in. It always runs on the smallest model your plan has
+  (Haiku with Claude Code, Luna with Codex). Hobbs reads along and asks about it, and the scorecard says how
+  well you directed it and checked its work. Not using it costs nothing, and you can turn it off.
 - **An interview clock.** 45 minutes by default, with pacing nudges near the end and up to two
   45-minute extensions (which the judge notices).
 - **A curveball.** Halfway through, Hobbs changes something that matters: 10x traffic, a region outage,

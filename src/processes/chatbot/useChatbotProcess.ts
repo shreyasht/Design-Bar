@@ -59,6 +59,8 @@ type ChatbotProcessOptions = {
   readCanvas?: () => string;
   /** Which interview this is; decides how Hobbs behaves. */
   kind?: SessionKind;
+  /** Low-level design: the candidate works with an AI partner. */
+  partner?: boolean;
   /** When you last typed in the editor (Date.now()). Typing counts as being busy, so he waits. */
   lastTypedAt?: () => number | undefined;
   /** The open canvas; the chat is saved and restored per canvas. */
@@ -67,9 +69,9 @@ type ChatbotProcessOptions = {
 };
 
 export function useChatbotProcess(options: ChatbotProcessOptions) {
-  const { settings, chatbotStateRef, startedAtMs, getTiming, readCanvas, kind, lastTypedAt, canvasId, onRecordCustomEvent } = options;
+  const { settings, chatbotStateRef, startedAtMs, getTiming, readCanvas, kind, partner, lastTypedAt, canvasId, onRecordCustomEvent } = options;
   const level = normalizeTargetLevel(settings.targetLevel);
-  const round = useMemo<CodeRound | undefined>(() => (kind && kind !== "system-design" ? { kind, level } : undefined), [kind, level]);
+  const round = useMemo<CodeRound | undefined>(() => (kind && kind !== "system-design" ? { kind, level, partner } : undefined), [kind, level, partner]);
   const [chatbotState, setChatbotState] = useState<ChatbotState>(defaultChatbotState);
   const voiceInputRef = useRef<VoiceInput>();
   const loadedCanvasRef = useRef<string>();

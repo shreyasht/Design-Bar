@@ -1,7 +1,7 @@
 // How the code came about, as lines on the interview clock: what was written and
 // removed about every half minute, and what each test run gave back.
 
-import { runForJudge } from "../../../entities/coding";
+import { replyParts, runForJudge } from "../../../entities/coding";
 import type { RecordingSession } from "../../../entities/recording";
 import { lineDiff } from "../../../shared/utils/lineDiff";
 import type { Draft } from "./timeline";
@@ -13,6 +13,8 @@ export function codeLines(session: RecordingSession): Draft[] {
   if (!coding) return [];
   const lines: Draft[] = [];
   let told = coding.startCode;
+  /** What the AI partner had written by then, line by line. */
+  const fromPartner = new Set<string>();
   let latest: { code: string; atMs: number; bucket: number } | undefined;
   /** Puts what changed since the last telling on the timeline. */
   const tell = () => {
@@ -20,7 +22,10 @@ export function codeLines(session: RecordingSession): Draft[] {
     const { added, removed } = lineDiff(told, latest.code);
     const parts = [added.length ? `wrote ${added.join(" | ")}` : "", removed.length ? `took out ${removed.join(" | ")}` : ""];
     const text = parts.filter(Boolean).join("; and ");
-    if (text) lines.push({ atMs: latest.atMs, source: "code", who: "Code", text });
+    const own = added.filter(saysSomething);
+    const taken = own.filter((l) => fromPartner.has(l.trim())).length;
+    const who = taken ? `Code (${taken} of ${own.length} written lines just as the AI partner gave them)` : "Code";
+    if (text) lines.push({ atMs: latest.atMs, source: "code", who, text });
     told = latest.code;
   };
   for (const e of events) {
@@ -29,6 +34,9 @@ export function codeLines(session: RecordingSession): Draft[] {
       const bucket = Math.floor(atMs / BUCKET_MS);
       if (latest && latest.bucket !== bucket) tell();
       latest = { code: e.code, atMs, bucket };
+    } else if (e.action === "partner_replied") {
+      tell(); // so only what comes after it can be from it
+      for (const part of replyParts(e.summary)) if (part.code) for (const line of part.text.split("\n")) if (saysSomething(line)) fromPartner.add(line.trim());
     } else if (e.action === "code_run" && e.run) {
       tell(); // so the run comes after the code it ran
       lines.push({ atMs, source: "tests", who: "Test run", text: runForJudge(e.run) });

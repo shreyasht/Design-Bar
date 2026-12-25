@@ -45,7 +45,7 @@ function ScoreBar({ score }: { score: number }) {
   );
 }
 
-const SPEAKER = { candidate: "You", interviewer: "Interviewer", canvas: "Canvas", code: "Code", tests: "Test run" };
+const SPEAKER = { candidate: "You", interviewer: "Interviewer", canvas: "Canvas", code: "Code", tests: "Test run", partner: "AI partner" };
 
 /** The words from the recording behind a claim, with who said them and when. */
 function Quote({ of: { quote, source, atMs } }: { of: JudgeObservation }) {

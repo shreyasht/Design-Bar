@@ -233,6 +233,14 @@ export function SettingsDialog({
               <span className="settings-toggle-dot" />
               Let me run my code in coding and low-level design interviews
             </button>
+            <button
+              type="button"
+              className={`settings-toggle ${form.enableAiPartner ? "settings-toggle--on" : ""}`}
+              onClick={() => patch("enableAiPartner", !form.enableAiPartner)}
+            >
+              <span className="settings-toggle-dot" />
+              Give me an AI partner in low-level design interviews
+            </button>
           </div>
         </section>
 

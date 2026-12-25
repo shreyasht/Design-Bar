@@ -20,9 +20,9 @@ export class EvidenceChecker {
 
   constructor(interview: Interview) {
     this.lines = allLines(interview);
-    // Test results aren't the candidate's words. Code runs words together ("isEmpty"), so those are split.
+    // Test results and the AI partner's answers aren't the candidate's words. Code runs words together ("isEmpty"), so those are split.
     const own = this.lines
-      .filter((l) => l.source !== "interviewer" && l.source !== "tests")
+      .filter((l) => l.source !== "interviewer" && l.source !== "tests" && l.source !== "partner")
       .flatMap((l) => words(l.source === "code" ? `${l.text} ${l.text.replace(/([a-z])([A-Z])/g, "$1 $2")}` : l.text));
     this.saidOrDrawn = ` ${own.join(" ")} `;
   }

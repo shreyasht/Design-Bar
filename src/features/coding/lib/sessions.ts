@@ -39,7 +39,7 @@ export async function createCodingSession(problem: CodingProblem): Promise<Exclu
 }
 
 /** What a recording keeps about the coding part. */
-export function toRecord(problem: CodingProblem, file: CodingFile, canRun: boolean): CodingRecord {
+export function toRecord(problem: CodingProblem, file: CodingFile, canRun: boolean, partner = false): CodingRecord {
   // Hidden tests stay out of it.
   const { id, title, difficulty, statement, examples, constraints, call, order, followUp, change, judgeNotes } = problem;
   return {
@@ -51,6 +51,7 @@ export function toRecord(problem: CodingProblem, file: CodingFile, canRun: boole
     startCode: starterCode(problem),
     code: file.code,
     canRun,
+    ...(partner && { partner }),
   };
 }
 

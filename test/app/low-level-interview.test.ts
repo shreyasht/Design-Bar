@@ -11,9 +11,11 @@ import { changeIsDue, changeText, createCodingSession, problemText, toRecord } f
 import { DESIGN_PROBLEMS, withChange } from "../../src/features/coding/model/designProblems";
 import { PROBLEMS } from "../../src/features/coding/model/problems";
 import { buildJudgePrompt, buildStrongAnswerPrompt } from "../../src/features/judge/api/buildJudgePrompt";
+import { EvidenceChecker } from "../../src/features/judge/lib/evidence";
 import { buildScorecard } from "../../src/features/judge/lib/scorecard";
 import { allLines, readInterview } from "../../src/features/judge/lib/timeline";
 import { rubricFor } from "../../src/features/judge/model/rubric";
+import { overstep } from "../../src/features/partner/lib/limits";
 import { targetLevelLabels, type TargetLevel } from "../../src/entities/settings/model/types";
 import { CODING_SAMPLES, LOW_LEVEL_SAMPLES, SAMPLES } from "../judge/samples";
 // @ts-expect-error plain JavaScript, no types
@@ -149,6 +151,59 @@ describe("the judge in a low-level design interview", () => {
     expect(list).toContain(note);
     expect(list).toContain("The first 60 minutes are free");
     expect(prompt(strong)).not.toContain(note);
+  });
+
+  it("sees what was asked of the AI partner, and takes none of its words for the candidate's", () => {
+    const lines = allLines(readInterview(strong));
+    expect(lines.find((l) => l.who === "Candidate to AI partner")).toMatchObject({ source: "candidate" });
+    const reply = lines.find((l) => l.source === "partner" && l.text.includes("Math.max(1, minutes / 60)"))!;
+    expect(reply.text).toContain(" | ");
+    // "field and a constructor" were its words, "round up" was the candidate's.
+    const check = new EvidenceChecker(readInterview(strong));
+    expect(check.neverMentioned(["field and a constructor"])).toBe(true);
+    expect(check.neverMentioned(["round up"])).toBe(false);
+    expect(check.check({ note: "It gets the rounding wrong.", quote: "Math.max(1, minutes / 60)" })).toMatchObject({ source: "partner" });
+  });
+
+  it("is told which code came straight from the partner", () => {
+    const code = allLines(readInterview(weak)).filter((l) => l.source === "code" && l.atMs !== undefined && l.ref.startsWith("L"));
+    expect(code.map((l) => l.who)).toEqual(["Code", "Code", "Code (2 of 2 written lines just as the AI partner gave them)"]);
+    // They kept the first line of the partner's method and wrote the rest themselves.
+    expect(allLines(readInterview(strong)).filter((l) => l.who.startsWith("Code (")).map((l) => l.who)).toEqual(["Code (1 of 48 written lines just as the AI partner gave them)"]);
+  });
+
+  it("scores the work with the partner only when there was some", () => {
+    const area = "Directing the AI Partner";
+    const alone: RecordingSession = { ...strong, events: strong.events.filter((e) => !e.action.startsWith("partner_")) };
+    const none: RecordingSession = { ...alone, coding: { ...alone.coding!, partner: undefined } };
+    expect(names(strong)).toContain(area);
+    expect(prompt(strong)).toContain("a reply that hands one back means they had asked for it");
+    for (const s of [alone, none]) {
+      expect(names(s)).not.toContain(area);
+      expect(prompt(s)).not.toContain("About the AI partner");
+    }
+    expect(prompt(alone)).toContain("not used; that counts neither for nor against them");
+    expect(prompt(none)).toContain("not part of this interview");
+    expect(names(CODING_SAMPLES[0].session)).not.toContain(area);
+    expect(prompt(CODING_SAMPLES[0].session)).not.toContain("AI partner");
+  });
+
+  it("only has answers in the samples that the partner may really give", () => {
+    for (const session of [strong, weak]) {
+      const asks: string[] = [];
+      let code = session.coding!.startCode;
+      for (const e of session.events) {
+        if (e.code !== undefined) code = e.code;
+        if (e.action === "partner_asked") asks.push(e.summary);
+        if (e.action === "partner_replied") expect(overstep(e.summary, { asks: asks.join("\n"), code }), e.summary).toBeUndefined();
+      }
+    }
+  });
+
+  it("lists on the scorecard what they asked it", () => {
+    const card = buildScorecard(weak, { overallScore: 2, dimensions: [] } as unknown as Parameters<typeof buildScorecard>[1], "Parking Lot");
+    expect(card).toContain("You asked your AI partner 3 things:");
+    expect(card).toContain("- (03:00) Write the full parking lot in Java with good design patterns.");
   });
 
   it("puts the change on the scorecard", () => {

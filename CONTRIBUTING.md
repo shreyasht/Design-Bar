@@ -91,6 +91,14 @@ coding interviews have `codingRubric.ts` and `buildCodingJudgePrompt.ts`, low-le
 aren't fair. It uses your plan, 36 judge calls in all; `npm run judge:check -- -t weak-gift-card` runs one. Sample interviews must
 be made up, never someone's real session.
 
+## Changing the AI partner
+
+Its instructions are in `src/features/partner/api/askPartner.ts`, and the check on its answers in
+`src/features/partner/lib/limits.ts`. After changing either, run `npm run partner:check`: it tries twelve ways
+to get the design out of your real partner, and four things it should help with. That's 16 short requests on
+the smallest model. Read the answers it prints too. If you find a way round the limits, add it to
+`test/partner/attempts.ts`.
+
 ## Tests and checks
 
 ```bash

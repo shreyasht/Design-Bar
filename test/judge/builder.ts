@@ -71,6 +71,17 @@ export class InterviewBuilder {
     return this;
   }
 
+  /** What they typed to their AI partner. */
+  asksPartner(at: string, words: string): this {
+    this.event(at, "partner_asked", words);
+    return this;
+  }
+
+  partner(at: string, words: string): this {
+    this.event(at, "partner_replied", words);
+    return this;
+  }
+
   curveball(at: string, words: string): this {
     this.curveballAt = { atMs: ms(at), text: words };
     this.event(at, "interviewer_curveball", words);

@@ -40,6 +40,12 @@ export function scorecardFileName(session: RecordingSession, title: string): str
   return `${date}-${slug(title)}-${session.sessionId.slice(0, 8)}.md`;
 }
 
+/** On one line, without what a long pasted request would do to a list. */
+function shorten(text: string): string {
+  const line = text.replace(/\s+/g, " ").trim();
+  return line.length > 200 ? `${line.slice(0, 200)}…` : line;
+}
+
 /** ` "the words" (12:30)`, or nothing when a claim has no quote. */
 function quoted({ quote, atMs }: JudgeObservation): string {
   return quote ? ` "${quote}"${atMs !== undefined ? ` (${formatDuration(atMs)})` : ""}` : "";
@@ -85,6 +91,12 @@ export function buildScorecard(
   if (session.coding) {
     const lastRun = [...session.events].reverse().find((e) => e.run)?.run;
     lines.push("", "## Final code", "", "```java", session.coding.code.trimEnd(), "```", "");
+    const asked = session.events.filter((e) => e.action === "partner_asked");
+    if (asked.length) {
+      lines.push(`You asked your AI partner ${asked.length} ${asked.length === 1 ? "thing" : "things"}:`, "");
+      for (const e of asked) lines.push(`- ${e.elapsedMs !== undefined ? `(${formatDuration(e.elapsedMs)}) ` : ""}${shorten(e.summary)}`);
+      lines.push("");
+    }
     lines.push(lastRun ? `Last run: ${runSummary(lastRun)}.` : "The code wasn't run.");
   }
   if (report.wentWell?.length) {

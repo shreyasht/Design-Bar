@@ -100,7 +100,7 @@ describe("request checks", () => {
     expect(await res.json()).toEqual({
       backend: "claude",
       label: "Claude Code",
-      models: { interviewer: "sonnet", judge: "opus" },
+      models: { interviewer: "sonnet", judge: "opus", partner: "haiku" },
     });
   });
 
@@ -149,6 +149,18 @@ describe("chat", () => {
     expect((await ok.json()).content).toContain("Reply from haiku.");
     const bad = await fetch(`${base}/api/chat`, json({ role: "judge", aiModel: "--evil", messages }));
     expect((await bad.json()).content).toContain("Reply from opus.");
+  });
+
+  it("keeps the AI partner on Haiku, whatever is asked for", async () => {
+    for (const aiModel of ["", "opus", "claude-sonnet-9"]) {
+      const res = await fetch(`${base}/api/chat`, json({ role: "partner", aiModel, messages }));
+      expect((await res.json()).content).toContain("Reply from haiku.");
+    }
+    // Claude Code is told not to go on with another model by itself; for the others that stays as it was.
+    await fetch(`${base}/api/chat`, json({ role: "interviewer", messages }));
+    const asked = readFileSync(process.env.FAKE_CLAUDE_LOG, "utf8").trim().split("\n").map((l) => JSON.parse(l)).filter((l) => l.event === "asked");
+    expect(asked.at(-2).env.CLAUDE_CODE_DISABLE_MODEL_ACCESS_FALLBACK).toBe("1");
+    expect(asked.at(-1).env.CLAUDE_CODE_DISABLE_MODEL_ACCESS_FALLBACK).toBeUndefined();
   });
 
   it("passes a picture to Claude Code, and refuses anything that isn't one", async () => {

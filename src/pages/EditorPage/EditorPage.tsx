@@ -330,7 +330,9 @@ export function EditorPage({ onGoHome, backRef }: EditorPageProps = {}) {
     [handleSceneChange],
   );
 
-  const showCanvas = canvas.activeCanvasId && canvas.initialData;
+  // Excalidraw notes where it is on the page when it appears and not when it's moved, so it has to
+  // wait for "Loading..." to go. Otherwise shapes land a whole canvas above the pointer.
+  const showCanvas = !canvas.loading && canvas.activeCanvasId && canvas.initialData;
 
   return (
       <div className="app-shell">

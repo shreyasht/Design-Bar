@@ -88,7 +88,6 @@ function VoiceSection({ settings, set, name }: SectionProps) {
     <>
       <Group>
         <Switch label="Record audio" on={settings.enableAudioRecording} onChange={(on) => set("enableAudioRecording", on)} />
-        <Switch label="Write down what you say" on={settings.enableAudioTranscription} onChange={(on) => set("enableAudioTranscription", on)} />
         {isSpeechSupported() ? (
           <Switch label={`${name} speaks`} hint="When off, replies are text only." on={settings.speakReplies} onChange={(on) => set("speakReplies", on)} />
         ) : null}

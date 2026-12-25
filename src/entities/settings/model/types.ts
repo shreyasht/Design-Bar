@@ -24,7 +24,6 @@ export type Settings = {
   smartModel: string;
   fastModel: string;
   enableAudioRecording: boolean;
-  enableAudioTranscription: boolean;
   enableJudge: boolean;
   enableQuestionGen: boolean;
   enableChatbot: boolean;
@@ -87,7 +86,6 @@ export const defaultSettings: Settings = {
   smartModel: "nvidia/nemotron-3-ultra-550b-a55b:free",
   fastModel: "google/gemini-3.1-flash-lite",
   enableAudioRecording: true,
-  enableAudioTranscription: true,
   enableJudge: true,
   enableQuestionGen: true,
   enableChatbot: true,

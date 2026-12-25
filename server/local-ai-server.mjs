@@ -5,6 +5,8 @@
 // - POST /api/chat        -> asks your installed Claude Code (`claude -p`) or Codex (codex.mjs)
 // - POST /api/transcribe  -> runs local Whisper (server/transcribe.py, faster-whisper)
 // - POST /api/run         -> compiles and runs your code in a coding interview (code-runner.mjs)
+// - POST /api/interview   -> an interview was opened: loads the voice, Whisper and the AI tool
+// - GET  /api/interview   -> stays open while an interview runs, so they aren't stopped as idle
 // - POST /api/phone       -> switches scorecards on your phone on or off (phone-review.mjs)
 // - GET  /api/health      -> reports whether the AI tool and Whisper are ready
 //
@@ -58,6 +60,8 @@ const CHAT_TIMEOUT_MS = Number(process.env.CHAT_TIMEOUT_MS || 300_000);
 // The judge reads a whole interview and writes a long report, so it gets longer.
 const JUDGE_TIMEOUT_MS = Number(process.env.JUDGE_TIMEOUT_MS || 600_000);
 const TRANSCRIBE_TIMEOUT_MS = Number(process.env.TRANSCRIBE_TIMEOUT_MS || 900_000);
+// With no interview running for this long, the voice, Whisper and the AI tool are stopped to free their memory.
+const IDLE_MS = Number(process.env.IDLE_MS || 600_000);
 const MAX_CHAT_BYTES = 20 * 1024 * 1024;
 const MAX_PICTURE_CHARS = 5_000_000; // base64; far more than a canvas picture needs
 const MAX_AUDIO_BYTES = 500 * 1024 * 1024;
@@ -327,6 +331,7 @@ async function takeWarm(model, keepNext = true, only = "") {
 }
 
 function prewarm(model) {
+  if (warmBroken) return;
   void ensureWarmDir().then((dir) => {
     const existing = warmPool.get(model);
     if (!existing || existing.exited) warmPool.set(model, spawnWarm(model, dir));
@@ -703,6 +708,51 @@ async function synthesize(text, voice, speed, signal) {
   }
 }
 
+// ---------- freeing memory between interviews ----------
+// The voice, Whisper and the waiting AI tool hold several hundred MB. They stay while an
+// interview runs, however quiet it gets, and stop once nothing has needed them for a while.
+let inUse = 0; // requests that need them, and interviews that are running
+let idleTimer = null;
+
+/** Start whatever an interview needs and isn't running. */
+function loadForInterview() {
+  if (!worker || worker.failed) worker = startWorker();
+  if (!ttsWorker || ttsWorker.failed) ttsWorker = startTtsWorker();
+  if (BACKEND.name === "codex") prewarmCodex();
+  else prewarm(BACKEND.defaults.interviewer);
+}
+
+function stopLoaded() {
+  worker?.child.kill();
+  ttsWorker?.child.kill();
+  worker = null;
+  ttsWorker = null;
+  for (const proc of warmPool.values()) stopProgram(proc.child);
+  warmPool.clear();
+  stopCodex();
+}
+
+function stopWhenIdle() {
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => {
+    // Still loading: the first time that includes a long download, which would start over.
+    if ((worker && !worker.ready) || (ttsWorker && !ttsWorker.ready)) return stopWhenIdle();
+    stopLoaded();
+    console.log("[memory] no interview for a while, so the voice, Whisper and the AI tool are stopped until the next one");
+  }, IDLE_MS);
+  idleTimer.unref();
+}
+
+/** Nothing counts as idle until this request is over. */
+function keepLoaded(res) {
+  inUse += 1;
+  clearTimeout(idleTimer);
+  res.on("close", () => {
+    inUse -= 1;
+    if (!inUse) stopWhenIdle();
+  });
+}
+
 // ---------- disk backup (~/SolveOutLoud) ----------
 // Every canvas, chat, recording, audio file and scorecard is mirrored here as
 // plain files, so nothing is lost if the browser's storage is cleared.
@@ -1025,6 +1075,20 @@ const server = http.createServer(async (req, res) => {
       return;
     }
     const url = new URL(req.url, `http://${HOST}`);
+    if (/^\/api\/(interview|chat|transcribe|tts)(\/|$)/.test(url.pathname)) keepLoaded(res);
+
+    if (url.pathname === "/api/interview" && req.method === "POST") {
+      loadForInterview();
+      send(res, 200, { ok: true });
+      return;
+    }
+    if (url.pathname === "/api/interview" && req.method === "GET") {
+      loadForInterview();
+      // Never finished from here: the page closes it when the interview stops.
+      res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-store" });
+      res.write(": running\n\n");
+      return;
+    }
 
     if (url.pathname === "/api/config" && req.method === "GET") {
       const config = await readLocalConfig();
@@ -1272,13 +1336,8 @@ const server = http.createServer(async (req, res) => {
 export function stopWorkers() {
   stopRuns();
   stopPhoneReview();
-  worker?.child.kill();
-  ttsWorker?.child.kill();
-  for (const proc of warmPool.values()) stopProgram(proc.child);
-  warmPool.clear();
-  stopCodex();
-  worker = null;
-  ttsWorker = null;
+  clearTimeout(idleTimer);
+  stopLoaded();
 }
 
 /** Start listening. Tests pass port 0 and no warm-up. */
@@ -1286,12 +1345,9 @@ export function startServer({ port = PORT, warm = true } = {}) {
   return new Promise((resolve) => {
     server.listen(port, HOST, () => {
       if (warm) {
-        // Load the Whisper model in the background so the first voice turn is quick.
-        worker = startWorker();
-        ttsWorker = startTtsWorker();
-        // Have the AI tool started and waiting for the interviewer's first turn.
-        if (BACKEND.name === "codex") prewarmCodex();
-        else prewarm(BACKEND.defaults.interviewer);
+        // In the background, so the first voice turn and the interviewer's first reply are quick.
+        loadForInterview();
+        stopWhenIdle();
       }
       resolve(server.address().port);
     });

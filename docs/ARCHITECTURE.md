@@ -70,6 +70,11 @@ closes it. Resuming an unfinished interview works the same way, with a short "We
 after a click, so the click itself calls `unlockSpeech`. If the mic is blocked he still talks, and the transcript opens
 so you can type. An interview that's stopped in its first minute, when only Hobbs has said something, isn't kept or scored.
 
+The bridge keeps Kokoro, Whisper and the AI tool loaded while an interview runs: the page holds a
+connection to `/api/interview` open, so a long silence doesn't count as idle. After 10 minutes with no
+interview running and nothing asked of them, it stops all three to free their memory. Opening an interview
+starts them again (`useKeepAiLoaded.ts`).
+
 ## One interview turn, hands-free
 
 Hobbs gets a head start while you're still quiet, so the steps below overlap instead of waiting for

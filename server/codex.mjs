@@ -89,7 +89,7 @@ function connect(dir) {
   const stopped = (why) => {
     if (state.stopped) return;
     state.stopped = new Error(why);
-    app = null; // the next request starts it again
+    if (program === child) app = program = null; // the next request starts it again
     for (const job of state.waiting.values()) job.reject(state.stopped);
     for (const turn of state.turns.values()) turn("stopped", {});
     void rm(dir, { recursive: true, force: true, maxRetries: 5 }).catch(() => {}); // Windows keeps it busy for a moment
@@ -173,8 +173,9 @@ export function prewarmCodex() {
 }
 
 export function stopCodex() {
-  if (app) stopProgram(program);
-  app = null;
+  if (program) stopProgram(program);
+  // Cleared now, so its end, a moment later, isn't taken for the end of the next one.
+  app = program = null;
 }
 
 async function newTalk(state, model, system) {

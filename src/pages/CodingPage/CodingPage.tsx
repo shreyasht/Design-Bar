@@ -28,7 +28,7 @@ import { RecordingDetail, listRecordings, loadRecording } from "../../features/r
 import type { RecordingSession, RecordingSummary } from "../../features/recorder";
 import { useCanvasProcess } from "../../processes/canvas";
 import { useCanvasNudge, useChatbotProcess } from "../../processes/chatbot";
-import { CODING_PACING, LOW_LEVEL_PACING, useErrorToasts, useInterviewClock, useInterviewer, useLeaveInterview, useScorecards } from "../../processes/interview";
+import { CODING_PACING, LOW_LEVEL_PACING, useErrorToasts, useInterviewClock, useInterviewer, useKeepAiLoaded, useLeaveInterview, useScorecards } from "../../processes/interview";
 import { usePartner } from "../../processes/partner";
 import { useRecordingProcess } from "../../processes/recording";
 import { ConfirmDialog } from "../../shared/components/ConfirmDialog";
@@ -331,6 +331,8 @@ export function CodingPage({ kind, onGoHome, onOpenSettings, backRef }: CodingPa
     canSpeakUp: chatbot.canSpeakUp,
     say: chatbot.nudge,
   });
+
+  useKeepAiLoaded(recording.isRecording);
 
   useInterviewClock({
     recording,

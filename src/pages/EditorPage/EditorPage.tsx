@@ -32,7 +32,7 @@ import type { ChatbotState } from "../../entities/chatbot";
 import { useRecordingProcess } from "../../processes/recording";
 import { useCanvasProcess } from "../../processes/canvas";
 import { useCanvasNudge, useChatbotProcess } from "../../processes/chatbot";
-import { DESIGN_PACING, useErrorToasts, useInterviewClock, useInterviewer, useLeaveInterview, useScorecards } from "../../processes/interview";
+import { DESIGN_PACING, useErrorToasts, useInterviewClock, useInterviewer, useKeepAiLoaded, useLeaveInterview, useScorecards } from "../../processes/interview";
 import type { BackHandler } from "../../shared/lib/backButton";
 import { buildSceneGraph, sceneGraphText } from "../../shared/lib/canvas/sceneGraph";
 import type { ExcalidrawElementData } from "../../shared/types";
@@ -162,6 +162,8 @@ export function EditorPage({ onGoHome, onOpenSettings, backRef }: EditorPageProp
     canSpeakUp: chatbot.canSpeakUp,
     say: chatbot.nudge,
   });
+
+  useKeepAiLoaded(recording.isRecording);
 
   useEffect(() => {
     localStorage.setItem(storageKey, String(sidebarCollapsed));

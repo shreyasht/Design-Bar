@@ -57,7 +57,7 @@ const messages = [
 describe("Codex backend", () => {
   it("answers as Hobbs and as the judge, who gets the picture", async () => {
     await withServer({ ai: { backend: "codex" } }, {}, async (chat, log) => {
-      expect(log()).toContain("AI: Codex (interviewer: sol, judge: astra, AI partner: luna)");
+      await vi.waitFor(() => expect(log()).toContain("AI: Codex (interviewer: sol, judge: astra, AI partner: luna)"));
       expect((await chat({ messages })).content).toBe("Reply 1 from gpt-6.2-sol (low).");
       const picture = { mediaType: "image/png", data: "iVBORw0KGgo=" };
       expect((await chat({ role: "judge", messages, picture })).content).toBe("Reply 1 from gpt-6.3-astra (medium). Saw data:image/png.");

@@ -13,7 +13,7 @@ export function configureSpeech(next: Partial<SpeechConfig>): void {
   Object.assign(config, next);
 }
 
-export function kokoroAvailable(): boolean {
+function kokoroAvailable(): boolean {
   return LOCAL_AI && config.engine === "kokoro" && Date.now() > kokoroDownUntil;
 }
 

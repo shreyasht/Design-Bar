@@ -1,1 +1,1 @@
-export type { JudgeDimension, JudgeObservation, JudgeReport, JudgeStatus, StrongAnswerPoint, ToImprove, WentWell } from "../../../entities/recording";
+export type { JudgeObservation, JudgeReport, StrongAnswerPoint, ToImprove, WentWell } from "../../../entities/recording";

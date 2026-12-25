@@ -11,7 +11,7 @@ import { combineRuns, readRun, type JudgeRun } from "./combineRuns";
 import { readInterview } from "./timeline";
 
 /** The same interview is judged this many times, and the middle score wins. */
-export const JUDGE_RUNS = 3;
+const JUDGE_RUNS = 3;
 
 function parseJson(text: string): Record<string, unknown> {
   const fenceMatch = text.match(/```(?:json)?\s*\n?([\s\S]*?)\n?\s*```/);

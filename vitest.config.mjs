@@ -22,7 +22,7 @@ export default defineConfig({
         "src/features/questions/model/**/*.ts",
         "src/entities/**/*.ts",
       ],
-      exclude: ["**/*.d.ts", "**/index.ts", "**/model/types.ts", "src/shared/lib/ai/geminiLiveClient.ts"],
+      exclude: ["**/*.d.ts", "**/index.ts", "**/model/types.ts", "src/shared/lib/ai/GeminiLiveClient.ts"],
       reporter: ["text-summary", "text", "json-summary", "html"],
       reportsDirectory: "coverage",
     },

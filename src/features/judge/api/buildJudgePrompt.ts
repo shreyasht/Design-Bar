@@ -2,14 +2,14 @@ import type { ChatMessage } from "../../../shared/lib/ai/chatCompletion";
 import { isLowLevelDesign, type CodingRecord } from "../../../entities/coding";
 import type { RecordingSession } from "../../../entities/recording";
 import { normalizeTargetLevel, targetLevelLabels, type TargetLevel } from "../../../entities/settings/model/types";
-import { LEVEL_BARS, barFor, rubricFor } from "../model/rubric";
+import { LEVEL_BARS, rubricFor } from "../model/rubric";
 import { AGENT_READING_LIST, READING_LIST } from "../model/readingList";
 import { isAgentQuestion } from "../../../shared/lib/agentQuestion";
 import { buildCodingJudgePrompt, buildCodingStrongAnswerPrompt } from "./buildCodingJudgePrompt";
 import { buildLeadershipJudgePrompt } from "./buildLeadershipJudgePrompt";
 import { buildLowLevelJudgePrompt, buildLowLevelStrongAnswerPrompt } from "./buildLowLevelJudgePrompt";
 import { clock, clockText, interviewText, lineText, rubricText, scoringRules, strongAnswerText } from "./judgeText";
-import type { Interview, Line } from "../lib/timeline";
+import type { Interview } from "../lib/timeline";
 
 /** The answer key is written before the judge sees the interview, so it can't be bent to fit it. */
 const STRONG_ANSWER_POINTS = 8;

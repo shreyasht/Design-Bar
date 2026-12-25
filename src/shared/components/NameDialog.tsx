@@ -14,7 +14,6 @@ type NameDialogProps = {
   title: string;
   actionLabel: string;
   initialName?: string;
-  required?: boolean;
   onCancel?: () => void;
   onSubmit: (name: string) => void | Promise<void>;
 };
@@ -23,7 +22,6 @@ export function NameDialog({
   title,
   actionLabel,
   initialName = "",
-  required = true,
   onCancel,
   onSubmit,
 }: NameDialogProps) {
@@ -37,7 +35,7 @@ export function NameDialog({
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    if (required && !trimmed) {
+    if (!trimmed) {
       return;
     }
     setSubmitting(true);
@@ -82,7 +80,7 @@ export function NameDialog({
                 Cancel
               </Button>
             ) : null}
-            <Button type="submit" disabled={submitting || (required && !trimmed)}>
+            <Button type="submit" disabled={submitting || !trimmed}>
               {submitting ? "Saving..." : actionLabel}
             </Button>
           </DialogFooter>

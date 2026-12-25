@@ -9,7 +9,7 @@ import { isAgentQuestion } from "../../../shared/lib/agentQuestion";
 import { codeLines, finalCodeLines } from "./codeLines";
 import { sharedInOrder, words } from "./textMatch";
 
-export type LineSource = "candidate" | "interviewer" | "canvas" | "code" | "tests" | "partner";
+type LineSource = "candidate" | "interviewer" | "canvas" | "code" | "tests" | "partner";
 
 export type Line = {
   /** "L12" for the interview, "D3" for the final diagram, "C5" for the final code. */
@@ -22,7 +22,7 @@ export type Line = {
   text: string;
 };
 
-export type Phase = { title: string; startMs: number; endMs: number; lines: Line[] };
+type Phase = { title: string; startMs: number; endMs: number; lines: Line[] };
 
 export type Interview = {
   /** Chat from just before the recording started, if any. */

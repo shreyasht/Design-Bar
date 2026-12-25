@@ -24,11 +24,11 @@ ScrollArea.displayName = "ScrollArea";
 const ScrollBar = forwardRef<
   ElementRef<typeof ScrollAreaPrimitive.ScrollAreaScrollbar>,
   ComponentPropsWithoutRef<typeof ScrollAreaPrimitive.ScrollAreaScrollbar>
->(({ className, orientation = "vertical", ...props }, ref) => (
+>(({ className, ...props }, ref) => (
   <ScrollAreaPrimitive.ScrollAreaScrollbar
     ref={ref}
-    orientation={orientation}
-    className={cx(`ui-scroll-bar ui-scroll-bar--${orientation}`, className)}
+    orientation="vertical"
+    className={cx("ui-scroll-bar ui-scroll-bar--vertical", className)}
     {...props}
   >
     <ScrollAreaPrimitive.ScrollAreaThumb className="ui-scroll-thumb" />

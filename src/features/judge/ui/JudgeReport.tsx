@@ -25,12 +25,6 @@ type JudgeReportProps = {
   openInterview?: { label: string; onClick: () => void };
 };
 
-function scoreColor(score: number) {
-  if (score <= 2) return "#ff6b6b";
-  if (score === 3) return "#ffd43b";
-  return "#69db7c";
-}
-
 function ScoreBar({ score }: { score: number }) {
   return (
     <div className="judge-score-bar">

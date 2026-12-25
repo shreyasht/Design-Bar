@@ -1,6 +1,6 @@
 import type { JudgedInterview } from "../../processes/interview";
 
-export type AreaPoint = {
+type AreaPoint = {
   date: string;
   title: string;
   score: number;

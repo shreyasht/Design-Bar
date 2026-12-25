@@ -23,7 +23,7 @@ export type Theme = {
 };
 
 export const THEME_GROUPS = ["Your people", "Working with others", "Getting it done"] as const;
-export type ThemeGroup = (typeof THEME_GROUPS)[number];
+type ThemeGroup = (typeof THEME_GROUPS)[number];
 
 const THEME_IDS = [
   "low-performer",

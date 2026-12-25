@@ -3,7 +3,7 @@ import { unlockSpeech } from "../../shared/lib/audio/speech";
 import type { useChatbotProcess } from "../chatbot";
 import type { useRecordingProcess } from "../recording";
 
-export const WELCOME_BACK = "Welcome back. Let's pick up where you left off.";
+const WELCOME_BACK = "Welcome back. Let's pick up where you left off.";
 
 type InterviewerOptions = {
   recording: ReturnType<typeof useRecordingProcess>;

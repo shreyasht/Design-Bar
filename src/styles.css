@@ -654,7 +654,6 @@ button {
   --color-primary-darkest: hsl(var(--brand-hover));
   --color-primary-hover: hsl(var(--brand-hover));
   --color-primary-light: hsl(var(--brand) / 0.14);
-  --color-primary-light-darker: hsl(var(--brand) / 0.22);
   --color-surface-primary-container: hsl(216 81% 91%);
   --color-on-primary-container: hsl(var(--brand-text));
   --color-surface-low: hsl(var(--muted));
@@ -1029,13 +1028,6 @@ button {
   width: 10px;
   height: 100%;
   border-left: 1px solid transparent;
-  padding: 1px;
-}
-
-.ui-scroll-bar--horizontal {
-  height: 10px;
-  flex-direction: column;
-  border-top: 1px solid transparent;
   padding: 1px;
 }
 

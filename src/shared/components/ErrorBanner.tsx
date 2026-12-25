@@ -3,17 +3,16 @@ import { AlertCircle, ChevronDown, ChevronUp } from "lucide-react";
 
 type ErrorBannerProps = {
   message: string;
-  className?: string;
 };
 
-export function ErrorBanner({ message, className = "" }: ErrorBannerProps) {
+export function ErrorBanner({ message }: ErrorBannerProps) {
   const [expanded, setExpanded] = useState(false);
 
   const cleanMessage = message.replace(/[\r\n]+/g, " ").trim();
   const isLong = cleanMessage.length > 120;
 
   return (
-    <div className={`dialog-header-error-banner ${expanded ? "is-expanded" : ""} ${className}`} role="alert">
+    <div className={`dialog-header-error-banner ${expanded ? "is-expanded" : ""}`} role="alert">
       <AlertCircle size={13} strokeWidth={2} className="dialog-header-error-icon" />
       <div className={`dialog-header-error-text ${!expanded && isLong ? "is-clamp" : ""}`}>
         {cleanMessage}

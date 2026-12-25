@@ -22,7 +22,7 @@ export function runSummary(run: CodeRun): string {
 }
 
 /** What a test did, in words. */
-export function outcomeText(t: TestOutcome): string {
+function outcomeText(t: TestOutcome): string {
   if (t.status === "passed") return "passed";
   if (t.status === "error") return `stopped with ${t.error}`;
   if (t.status === "timeout") return "took too long";

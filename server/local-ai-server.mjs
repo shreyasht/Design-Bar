@@ -1248,7 +1248,7 @@ const server = http.createServer(async (req, res) => {
         send(res, 400, { error: "picture must be a base64 PNG or JPEG" });
         return;
       }
-      const requested = typeof body.aiModel === "string" ? body.aiModel : typeof body.claudeModel === "string" ? body.claudeModel : "";
+      const requested = typeof body.aiModel === "string" ? body.aiModel : "";
       const role = ["judge", "partner"].includes(body.role) ? body.role : "interviewer";
       const started = Date.now();
       let firstAt = 0;

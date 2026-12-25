@@ -1,8 +1,8 @@
-export { PROBLEMS, findProblem, hiddenTests, type BuiltInProblem } from "./model/problems";
+export { PROBLEMS, type BuiltInProblem } from "./model/problems";
 export { DESIGN_PROBLEMS, withChange } from "./model/designProblems";
 export { starterCode } from "./model/java";
 export { fetchRunInfo, readOwnTest, runTests, type RunInfo } from "./lib/runTests";
-export { changeIsDue, changeText, createCodingSession, followUpIsDue, problemOf, problemText, toRecord } from "./lib/sessions";
+export { changeIsDue, changeText, createCodingSession, followUpIsDue, problemOf, toRecord } from "./lib/sessions";
 export { setUpPasted } from "./api/setUpPasted";
 export { CodeEditor, type ChangeCode } from "./ui/CodeEditor";
 export { PasteQuestionDialog } from "./ui/PasteQuestionDialog";

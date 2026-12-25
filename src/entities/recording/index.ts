@@ -13,7 +13,4 @@ export type {
   TranscriptionSegment,
   RecordingSession,
   RecordingSummary,
-  ChatbotMessage,
-  InterviewMeta,
 } from "./model/types";
-export { EXTENSION_MINUTES, MAX_EXTENSIONS, interviewLimitMs } from "./model/types";

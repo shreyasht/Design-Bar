@@ -9,7 +9,6 @@ export { lowLevelOpening } from "./api/buildLowLevelPrompt";
 export { leadershipOpening } from "./api/buildLeadershipPrompt";
 export type { InterviewTiming } from "./api/buildChatbotPrompt";
 export { VoiceInput } from "../../shared/lib/audio";
-export type { ChatbotState } from "../../entities/chatbot";
 export { VoiceTurn } from "./lib/voiceTurn";
 export type { PreparedReply } from "./lib/voiceTurn";
 export { boxesAskedAbout, openQuestion } from "./lib/pointing";

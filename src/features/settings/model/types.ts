@@ -2,9 +2,8 @@ import type { Settings } from "../../../entities/settings/model/types";
 import { LOCAL_AI } from "../../../shared/lib/ai/localMode";
 
 export type { Settings } from "../../../entities/settings/model/types";
-export { defaultSettings } from "../../../entities/settings/model/types";
 
-export type SettingsValidationError = {
+type SettingsValidationError = {
   field: keyof Settings;
   message: string;
 };

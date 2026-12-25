@@ -5,7 +5,7 @@ import { spawn } from "node:child_process";
 const IS_WIN = process.platform === "win32";
 
 /** Puts quotes around an argument that cmd.exe would otherwise split up or read as its own syntax. */
-export function quoteForWindows(a) {
+function quoteForWindows(a) {
   return a === "" ? '""' : /[\s"&|<>^()]/.test(a) ? `"${a.replace(/"/g, '\\"')}"` : a;
 }
 

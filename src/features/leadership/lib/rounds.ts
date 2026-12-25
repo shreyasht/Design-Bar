@@ -4,7 +4,7 @@ import type { TargetLevel } from "../../../entities/settings/model/types";
 import { saveChatDraft } from "../../../shared/lib/storage/sessionDrafts";
 
 /** How long a round on one theme is; a round over several takes the length from Settings. */
-export const THEME_ROUND_MINUTES = 20;
+const THEME_ROUND_MINUTES = 20;
 
 export const roundMinutes = (questions: LeadershipQuestion[], usual: number) =>
   questions.length === 1 ? Math.min(THEME_ROUND_MINUTES, usual) : usual;

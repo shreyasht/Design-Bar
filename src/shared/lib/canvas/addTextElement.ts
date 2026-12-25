@@ -5,10 +5,7 @@ type AddTextOptions = {
   text: string;
   x?: number;
   y?: number;
-  width?: number;
   fontSize?: number;
-  fontFamily?: number;
-  theme?: "light" | "dark";
 };
 
 function wrapText(text: string, maxCharsPerLine: number): string {
@@ -44,7 +41,7 @@ async function fontReady(text: string): Promise<void> {
 export async function createTextElement(options: AddTextOptions): Promise<ExcalidrawElementData> {
   await fontReady(options.text);
   const fontSize = options.fontSize ?? 28;
-  const charsPerLine = Math.floor((options.width ?? 800) / (fontSize * 0.55));
+  const charsPerLine = Math.floor(800 / (fontSize * 0.55));
   const wrapped = wrapText(options.text, charsPerLine);
 
   const elements = convertToExcalidrawElements(
@@ -55,7 +52,7 @@ export async function createTextElement(options: AddTextOptions): Promise<Excali
         x: options.x ?? 100,
         y: options.y ?? 100,
         fontSize,
-        fontFamily: (options.fontFamily ?? 1) as 1 | 2 | 3 | 4,
+        fontFamily: 1,
         textAlign: "left",
         verticalAlign: "top",
         strokeColor: "hsl(0, 0%, 0%)",

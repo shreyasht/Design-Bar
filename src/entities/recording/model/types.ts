@@ -171,7 +171,6 @@ export type RecordingSession = {
     };
   };
   question?: string;
-  narrative?: string;
   hasAudio?: boolean;
   audioMimeType?: string;
   transcription?: TranscriptionSegment[];

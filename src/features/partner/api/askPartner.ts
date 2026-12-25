@@ -55,7 +55,7 @@ How you write:
 }
 
 /** What changes from turn to turn. It goes after the conversation. */
-export function partnerNow(editor: string): string {
+function partnerNow(editor: string): string {
   return `The candidate's editor right now. It replaces any code from earlier in the conversation:
 
 ${editor}
@@ -68,7 +68,7 @@ export type PartnerAnswer = { text: string; edits: CodeEdit[]; raw: string };
 const said = (messages: PartnerMessage[]) => messages.filter((m) => m.from === "you").map((m) => m.text).join("\n");
 
 /** What the candidate gets to see of a reply: the reply itself, a question, or a line that hands a decision back. */
-export function checkReply(raw: string, messages: PartnerMessage[], code: string): PartnerAnswer {
+function checkReply(raw: string, messages: PartnerMessage[], code: string): PartnerAnswer {
   const { text, guidedBy, open, edits } = readReply(raw);
   const only = (words: string): PartnerAnswer => ({ text: words, edits: [], raw });
   const asks = said(messages);

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Loader2, MessageCircle, Mic, SendHorizontal, Square, X, MessageCircleX, Volume2, VolumeX, Headphones, PanelRightClose } from "lucide-react";
+import { Loader2, MessageCircle, Mic, SendHorizontal, Square, MessageCircleX, Volume2, VolumeX, Headphones, PanelRightClose } from "lucide-react";
 import type { ChatbotMessage, ChatbotState } from "../../entities/chatbot";
 import { Button } from "../../shared/components/ui/button";
 import { Input } from "../../shared/components/ui/input";

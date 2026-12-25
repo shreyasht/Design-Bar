@@ -1,12 +1,9 @@
 import { serializeAsJSON } from "@excalidraw/excalidraw";
-import type { CanvasMeta, CanvasIndex, ExcalidrawFile, CanvasTheme } from "../../../entities/canvas";
+import type { ExcalidrawFile } from "../../../entities/canvas";
 import { normalizeCanvasTheme } from "../../../entities/canvas";
 import type { ExcalidrawElementData } from "../../../shared/types";
 import type { CodingFile, SessionKind } from "../../../entities/coding";
 import type { LeadershipFile } from "../../../entities/leadership";
-
-export type { CanvasMeta, CanvasIndex, ExcalidrawFile, CanvasTheme };
-export { normalizeCanvasTheme };
 
 function withTheme(appState: Record<string, unknown> | undefined) {
   return {

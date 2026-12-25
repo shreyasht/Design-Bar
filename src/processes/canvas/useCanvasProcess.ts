@@ -294,7 +294,6 @@ export function useCanvasProcess(options?: CanvasProcessOptions) {
     loading,
     sceneRef,
     refreshCanvases,
-    openCanvas,
     handleSceneChange,
     handleCodingChange,
     handleNotesChange,
@@ -305,6 +304,5 @@ export function useCanvasProcess(options?: CanvasProcessOptions) {
     requestCanvasSwitch,
     confirmSwitch,
     flushSave,
-    boot,
   };
 }

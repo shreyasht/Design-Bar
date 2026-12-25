@@ -286,7 +286,7 @@ export function EditorPage({ onGoHome, onOpenSettings, backRef }: EditorPageProp
         { domain, context },
       );
 
-      const textElement = await createTextElement({ text: full, x: 100, y: 90, fontSize: 28, theme: canvas.activeTheme });
+      const textElement = await createTextElement({ text: full, x: 100, y: 90, fontSize: 28 });
       const currentElements = excalidrawApiRef.current?.getSceneElements() ?? [];
       excalidrawApiRef.current?.updateScene({
         elements: [...currentElements, textElement],
@@ -343,7 +343,7 @@ export function EditorPage({ onGoHome, onOpenSettings, backRef }: EditorPageProp
       window.clearInterval(timer);
       // Give the blank canvas a moment to finish loading so it doesn't replace the text.
       window.setTimeout(async () => {
-        const textElement = await createTextElement({ text: q.full, x: 100, y: 90, fontSize: 28, theme: canvas.activeTheme });
+        const textElement = await createTextElement({ text: q.full, x: 100, y: 90, fontSize: 28 });
         api.updateScene({ elements: [...api.getSceneElements(), textElement] });
         chatbot.setQuestion(q.full, q.title);
         setQuestionPending(false);

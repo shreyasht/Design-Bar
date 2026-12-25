@@ -55,7 +55,7 @@ export class VoiceInput {
     if (this.activeMode === "live") {
       return this.stopLive();
     }
-    const { blob } = await this.audioRecorder.stop();
+    const blob = await this.audioRecorder.stop();
     if (blob.size === 0) {
       return "";
     }

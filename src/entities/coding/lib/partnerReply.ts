@@ -21,7 +21,7 @@ export function linesWritten({ wrote }: PartnerMessage): { added: string[]; remo
   return { added: diffs.flatMap((d) => d.added).filter(saysSomething), removed: diffs.flatMap((d) => d.removed).filter(saysSomething) };
 }
 
-export const PARTNER_MARK = " «AI»";
+const PARTNER_MARK = " «AI»";
 
 /** The code with a mark on the lines that stand as the partner wrote them, so the interviewer can tell whose is whose. */
 export function markPartnerLines(code: string, messages: PartnerMessage[]): string {

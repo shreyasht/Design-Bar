@@ -1,5 +1,5 @@
 import { rounded } from "../../../shared/utils/utils";
-import { AudioRecorder, type AudioChunk } from "../../../shared/lib/audio/AudioRecorder";
+import { AudioRecorder } from "../../../shared/lib/audio/AudioRecorder";
 import {
   coalesceInteractionEvents,
   diffSnapshots,
@@ -274,10 +274,6 @@ export class Recorder {
     return this.activeSession?.sessionId;
   }
 
-  get canvasId() {
-    return this.activeSession?.canvasId;
-  }
-
   /** Save the recording so far (events + new audio) so it survives a refresh or crash. */
   persist(): Promise<void> {
     this.persistChain = this.persistChain
@@ -431,11 +427,11 @@ export class Recorder {
     return this.activeSession;
   }
 
-  recordChange(scene: SceneInput) {
+  recordChange(scene: SceneInput): void {
     const currentSnapshot = snapshot(scene);
     if (!this.activeSession || this.activeSession.pausedAtMs) {
       this.previousSnapshot = currentSnapshot;
-      return [];
+      return;
     }
 
     const drafts = diffSnapshots(this.previousSnapshot, currentSnapshot);
@@ -452,7 +448,6 @@ export class Recorder {
       ...nextEvents,
     ]);
     this.previousSnapshot = currentSnapshot;
-    return this.activeSession.events;
   }
 
   pause(): void {
@@ -544,19 +539,12 @@ export class Recorder {
     }
 
     let audioBlob: Blob | undefined;
-    let audioChunks: AudioChunk[] | undefined;
     if (this.audioRecorder.isRecording || this.audioRecorder.isPaused) {
-      const result = await this.audioRecorder.stop();
-      audioBlob = result.blob;
-      audioChunks = result.chunks;
+      audioBlob = await this.audioRecorder.stop();
     }
     if (this.priorAudio.length > 0) {
       // Resumed recording: join the audio from before and after the resume.
-      const merged = await mergeAudioParts(audioBlob ? [...this.priorAudio, audioBlob] : this.priorAudio);
-      if (merged && merged !== audioBlob) {
-        audioBlob = merged;
-        audioChunks = undefined;
-      }
+      audioBlob = (await mergeAudioParts(audioBlob ? [...this.priorAudio, audioBlob] : this.priorAudio)) ?? audioBlob;
     }
     this.priorAudio = [];
 
@@ -566,7 +554,7 @@ export class Recorder {
       : 0;
     const totalPausedMs = this.activeSession.totalPausedMs + pausedMs;
     const events = compactEvents(this.activeSession.events);
-    const session: RecordingSession & { audioBlob?: Blob; audioChunks?: AudioChunk[] } = {
+    const session: RecordingSession & { audioBlob?: Blob } = {
       schemaVersion: RECORDING_SCHEMA_VERSION,
       app: "system-design-ai",
       sessionId: this.activeSession.sessionId,
@@ -597,16 +585,12 @@ export class Recorder {
     this.activeSession = undefined;
     this.previousSnapshot = snapshot(scene);
 
-    const { audioBlob: _blob, audioChunks: _chunks, ...sessionForSave } = session;
-    await saveRecording(session.canvasId, sessionForSave);
+    await saveRecording(session.canvasId, session);
     await this.persistChain;
     await clearRecordingDraft(session.canvasId, session.sessionId);
 
     if (audioBlob) {
       session.audioBlob = audioBlob;
-    }
-    if (audioChunks) {
-      session.audioChunks = audioChunks;
     }
     return session;
   }

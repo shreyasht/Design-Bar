@@ -13,7 +13,7 @@ export type SceneNode = {
   inside?: string;
 };
 
-export type SceneEdge = {
+type SceneEdge = {
   id: string;
   /** Node ids; missing when that end touches nothing. */
   from?: string;
@@ -24,7 +24,7 @@ export type SceneEdge = {
   guessed: boolean;
 };
 
-export type SceneNote = { id: string; text: string; inside?: string };
+type SceneNote = { id: string; text: string; inside?: string };
 
 export type SceneGraph = {
   nodes: SceneNode[];

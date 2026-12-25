@@ -57,33 +57,42 @@ function done<T>(request: IDBRequest<T>): Promise<T> {
   });
 }
 
+/**
+ * `done` for work that's a single request: closes it at once instead of when the answer has come. Safari
+ * freezes a page you leave, and work it still has open then keeps the storage locked for every page after it.
+ */
+function single<T>(request: IDBRequest<T>): Promise<T> {
+  request.transaction?.commit();
+  return done(request);
+}
+
 async function get<T>(key: string): Promise<T | undefined> {
   const db = await openDb();
-  return done(db.transaction(STORE, "readonly").objectStore(STORE).get(key)) as Promise<
+  return single(db.transaction(STORE, "readonly").objectStore(STORE).get(key)) as Promise<
     T | undefined
   >;
 }
 
 async function put(key: string, value: unknown): Promise<void> {
   const db = await openDb();
-  await done(db.transaction(STORE, "readwrite").objectStore(STORE).put(value, key));
+  await single(db.transaction(STORE, "readwrite").objectStore(STORE).put(value, key));
 }
 
 async function remove(key: string): Promise<void> {
   const db = await openDb();
-  await done(db.transaction(STORE, "readwrite").objectStore(STORE).delete(key));
+  await single(db.transaction(STORE, "readwrite").objectStore(STORE).delete(key));
 }
 
 async function getByPrefix<T>(prefix: string): Promise<T[]> {
   const db = await openDb();
   const range = IDBKeyRange.bound(prefix, `${prefix}\uffff`);
-  return done(db.transaction(STORE, "readonly").objectStore(STORE).getAll(range)) as Promise<T[]>;
+  return single(db.transaction(STORE, "readonly").objectStore(STORE).getAll(range)) as Promise<T[]>;
 }
 
 async function removeByPrefix(prefix: string): Promise<void> {
   const db = await openDb();
   const range = IDBKeyRange.bound(prefix, `${prefix}\uffff`);
-  await done(db.transaction(STORE, "readwrite").objectStore(STORE).delete(range));
+  await single(db.transaction(STORE, "readwrite").objectStore(STORE).delete(range));
 }
 
 // Store plain JSON copies, the same shape the desktop app writes to disk.

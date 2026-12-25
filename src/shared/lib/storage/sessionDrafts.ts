@@ -75,19 +75,28 @@ function done<T>(request: IDBRequest<T>): Promise<T> {
   });
 }
 
+/**
+ * `done` for work that's a single request: closes it at once instead of when the answer has come. Safari
+ * freezes a page you leave, and work it still has open then keeps the storage locked for every page after it.
+ */
+function single<T>(request: IDBRequest<T>): Promise<T> {
+  request.transaction?.commit();
+  return done(request);
+}
+
 async function get<T>(key: string): Promise<T | undefined> {
   const db = await openDb();
-  return (await done(db.transaction(STORE, "readonly").objectStore(STORE).get(key))) as T | undefined;
+  return (await single(db.transaction(STORE, "readonly").objectStore(STORE).get(key))) as T | undefined;
 }
 
 async function put(key: string, value: unknown): Promise<void> {
   const db = await openDb();
-  await done(db.transaction(STORE, "readwrite").objectStore(STORE).put(value, key));
+  await single(db.transaction(STORE, "readwrite").objectStore(STORE).put(value, key));
 }
 
 async function removeRange(prefix: string): Promise<void> {
   const db = await openDb();
-  await done(
+  await single(
     db
       .transaction(STORE, "readwrite")
       .objectStore(STORE)
@@ -97,7 +106,7 @@ async function removeRange(prefix: string): Promise<void> {
 
 async function remove(key: string): Promise<void> {
   const db = await openDb();
-  await done(db.transaction(STORE, "readwrite").objectStore(STORE).delete(key));
+  await single(db.transaction(STORE, "readwrite").objectStore(STORE).delete(key));
 }
 
 const chatKey = (canvasId: string) => `chat:${canvasId}`;

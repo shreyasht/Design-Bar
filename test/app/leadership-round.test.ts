@@ -238,8 +238,8 @@ describe("the story bank", () => {
     await saveStory({ ...written, id: "second" });
     await vi.advanceTimersByTimeAsync(2000);
     vi.useRealTimers();
-    const put = fetchCalls.find((c) => c.init?.method === "PUT")!;
-    expect(put.url).toContain("stories.json");
+    // An earlier test's list of interviews may be written at the same time.
+    const put = fetchCalls.find((c) => c.init?.method === "PUT" && c.url.includes("stories.json"))!;
     expect(JSON.parse(String(put.init!.body))).toHaveLength(2);
     // Only ever to this computer's own server.
     for (const { url } of fetchCalls) expect(url).toMatch(/^\/api\/backup\//);

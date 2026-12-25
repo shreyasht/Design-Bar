@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { Settings } from "../../entities/settings";
-import { defaultSettings, loadSettings, saveSettings } from "../../entities/settings";
+import { changeSettings, defaultSettings, loadSettings, saveSettings } from "../../entities/settings";
 import { configureSpeech } from "../../shared/lib/audio/speech";
 import { configureBackup } from "../../shared/lib/storage/diskBackup";
 import { LOCAL_AI, configureLocalModels } from "../../shared/lib/ai/localMode";
@@ -19,32 +19,12 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
   const [settings, setSettings] = useState<Settings>(defaultSettings);
 
   useEffect(() => {
-    void loadSettings().then(async (loaded) => {
-      setSettings(loaded);
-      // Local mode: personal defaults from solve-out-loud.config.json (not in git)
-      // fill in any setting that's still at its built-in default.
-      if (!LOCAL_AI) return;
-      try {
-        const response = await fetch("/api/config");
-        if (!response.ok) return;
-        const { settings: overrides } = (await response.json()) as { settings?: Partial<Settings> };
-        if (!overrides) return;
-        setSettings((current) => {
-          const next = { ...current };
-          for (const [key, value] of Object.entries(overrides) as [keyof Settings, never][]) {
-            if (key in defaultSettings && current[key] === defaultSettings[key]) next[key] = value;
-          }
-          return next;
-        });
-      } catch {
-        // no config; built-in defaults stay
-      }
-    });
+    void loadSettings().then(setSettings);
   }, []);
 
   const updateSettings = useCallback((patch: Partial<Settings>) => {
     setSettings((current) => {
-      const next = { ...current, ...patch };
+      const next = changeSettings(current, patch);
       void saveSettings(next);
       return next;
     });
@@ -54,10 +34,6 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     configureSpeech({ engine: settings.ttsEngine ?? "kokoro", kokoroVoice: settings.kokoroVoice || "bm_george" });
   }, [settings.ttsEngine, settings.kokoroVoice]);
-
-  useEffect(() => {
-    document.title = settings.appName || "Solve Out Loud";
-  }, [settings.appName]);
 
   // Disk backup follows the folder and switch in Settings.
   useEffect(() => {

@@ -213,8 +213,10 @@ To turn scorecards on, set the repo and folder in Settings, or put your personal
 
 ```bash
 cp solve-out-loud.config.example.json solve-out-loud.config.json
-# then edit feedbackRepoPath / feedbackFolder / appName to taste
+# then edit feedbackRepoPath / feedbackFolder to taste
 ```
+
+What you change in the app's Settings wins over this file.
 
 Use whatever git sign-in you already use (SSH key or credential helper); the app stores no tokens.
 To turn off running code from coding interviews for good, add `"allowCodeRunning": false` to that file

@@ -57,7 +57,6 @@ export function buildScorecard(
   session: RecordingSession,
   report: JudgeReport,
   title: string,
-  appName = "Solve Out Loud",
 ): string {
   const status = scorecardStatus(session);
   const meta = session.interview;
@@ -90,7 +89,7 @@ export function buildScorecard(
     for (const s of told) lines.push(`| ${s.themes.map((id) => themeOf(id).title).join(", ")} | ${s.strength}/5 |`);
     lines.push("", "## Scores", "", "| Area | Score |", "|---|---|");
     for (const d of report.dimensions) lines.push(`| ${d.name} | ${d.score}/5 |`);
-    lines.push("", "The stories, quotes and written feedback are only in Solve Out Loud, on your computer.", "", `_Saved by ${appName} on ${new Date().toLocaleString()}._`, "");
+    lines.push("", "The stories, quotes and written feedback are only in Solve Out Loud, on your computer.", "", `_Saved by Solve Out Loud on ${new Date().toLocaleString()}._`, "");
     return lines.join("\n");
   }
   if (session.question) {
@@ -167,7 +166,7 @@ export function buildScorecard(
     for (const s of report.improvements) lines.push(`- ${s}`);
   }
   lines.push("");
-  lines.push(`_Saved by ${appName} on ${new Date().toLocaleString()}._`);
+  lines.push(`_Saved by Solve Out Loud on ${new Date().toLocaleString()}._`);
   lines.push("");
   return lines.join("\n");
 }
@@ -178,7 +177,7 @@ export async function saveScorecardToRepo(
   session: RecordingSession,
   report: JudgeReport,
   title: string,
-  options: { repoPath: string; folder: string; appName?: string },
+  options: { repoPath: string; folder: string },
 ): Promise<ScorecardResult> {
   if (!LOCAL_AI) return { written: false, pushed: false, error: "Only available when running locally" };
   const status = scorecardStatus(session);
@@ -189,7 +188,7 @@ export async function saveScorecardToRepo(
       repoPath: options.repoPath,
       folder: options.folder,
       fileName: scorecardFileName(session, title),
-      markdown: buildScorecard(session, report, title, options.appName),
+      markdown: buildScorecard(session, report, title),
       message: `Interview feedback: ${title} (${status.completed ? "completed" : "not completed"}, ${report.overallScore}/5)`,
     }),
   });

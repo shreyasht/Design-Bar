@@ -76,7 +76,7 @@ export function HomePage({ onOpenScores, onOpenInterviews, onOpenSettings, onNew
     <div className="home-page" data-kind={kind}>
       <header className="home-header">
         <div>
-          <h1>{settings.appName || "Solve Out Loud"}</h1>
+          <h1>Solve Out Loud</h1>
           <p>Interview practice, graded for the level you pick.</p>
         </div>
         <div className="home-header-actions">

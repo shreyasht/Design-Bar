@@ -117,7 +117,7 @@ After pulling an update, run `npm run setup` again. Options and troubleshooting 
   curveball and gives small hints, never the answer.
 - **Scores you can check:** graded for the level you're interviewing for, with quotes from what you said
   and free articles on what to improve.
-- **Plenty to practice:** 32 system design problems, eight of them about AI agents, 14 coding problems
+- **Plenty to practice:** 32 system design problems, eight of them about AI agents, 30 coding problems
   and five low-level design problems, or bring your own.
 - **Progress over time:** a dashboard of every interview, with your weakest areas first.
 - **Private by default:** your voice stays on your computer, and no API keys are needed.

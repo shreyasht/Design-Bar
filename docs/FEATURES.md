@@ -23,7 +23,7 @@ The AI is **[Claude Code](https://code.claude.com)**, signed in with your own Cl
   his questions fit it. If the drawing contradicts what you said, or you change direction without saying
   why, he asks about it, without hinting at what's missing. At most four times an interview, never while
   you're talking or thinking, and you can turn it off in Settings.
-- **Coding interviews.** Pick one of 14 problems written for Solve Out Loud, or paste your own question and
+- **Coding interviews.** Pick one of 30 problems written for Solve Out Loud, or paste your own question and
   the AI sets up starter code and tests for it. Talk it through with Hobbs as you would with a person:
   clarify the question, explain your approach, write it, test it, say what it costs. He sees your code
   and your test runs, asks about what you're doing, and never points at a bug or names the trick.

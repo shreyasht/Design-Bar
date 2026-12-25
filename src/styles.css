@@ -595,6 +595,28 @@ button {
   box-shadow: none;
 }
 
+/* The box Hobbs is asking about. Above Excalidraw's drawing (1, 2) and under its tools (4). */
+.box-outlines {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  pointer-events: none;
+}
+.box-outlines span {
+  position: absolute;
+  border: 2px solid hsl(var(--ring));
+  border-radius: 16px;
+  box-shadow: 0 0 0 5px hsl(var(--ring) / 0.2), 0 0 28px hsl(var(--ring) / 0.35);
+  animation: box-outline-in 320ms ease-out;
+}
+@keyframes box-outline-in {
+  from { opacity: 0; transform: scale(1.06); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .box-outlines span { animation: none; }
+}
+
 /* The drawing tools, in the app's colours. The drawing itself is left alone. */
 :root .excalidraw {
   --ui-font: var(--font-ui);
@@ -2189,6 +2211,7 @@ select.ui-input {
   .canvas-host {
     padding: 8px;
   }
+  .box-outlines { inset: 8px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

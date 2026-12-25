@@ -148,6 +148,11 @@ Codex reports nothing for a reply you talked over, so those aren't in its count.
 goes from where to where, and the notes around them. Every reply Hobbs writes includes that text, which
 adds no extra calls.
 
+The box he's asking about gets a soft outline until you answer. `src/features/chatbot/lib/pointing.ts` finds it
+in the words of his question, so there's nothing extra in his reply to strip out, and a box he didn't name is
+never outlined. `src/widgets/BoxOutlines` draws the outline over the canvas. It isn't part of your drawing, so the
+undo history, the recording and the judge never see it.
+
 He can also speak up on his own (`src/features/chatbot/lib/canvasNudge.ts`). During a recording, once the
 diagram has changed and then stayed still for 15 seconds, the interviewer's model gets one short prompt:
 the conversation, the canvas, and what changed since his last look. It answers "quiet" or one neutral

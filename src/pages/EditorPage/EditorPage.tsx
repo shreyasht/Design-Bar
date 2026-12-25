@@ -6,6 +6,7 @@ import { createTextElement } from "../../features/canvas";
 import { generateQuestion, takePendingQuestion } from "../../features/questions";
 import type { QuestionGenStatus } from "../../features/questions";
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
+import { BoxOutlines, type OutlineCanvas } from "../../widgets/BoxOutlines";
 import { CaptionBar, ChatbotPanel } from "../../widgets/ChatbotPanel";
 import { ConfirmDialog } from "../../shared/components/ConfirmDialog";
 import { JudgeReportDialog } from "../../features/judge";
@@ -25,7 +26,7 @@ import { targetLevelLabels, type TargetLevel } from "../../entities/settings/mod
 import { isSpeechSupported } from "../../shared/lib/audio/speech";
 import { UnfinishedRecordingDialog } from "../../widgets/UnfinishedRecordingDialog";
 import { VoiceStateIndicator } from "../../widgets/VoiceStateIndicator";
-import { designOpening, generateCurveball, type InterviewTiming } from "../../features/chatbot";
+import { designOpening, generateCurveball, openQuestion, type InterviewTiming } from "../../features/chatbot";
 import { EXTENSION_MINUTES, MAX_EXTENSIONS, interviewLimitMs } from "../../entities/recording/model/types";
 import { LOCAL_AI } from "../../shared/lib/ai/localMode";
 import type { ChatbotState } from "../../entities/chatbot";
@@ -37,9 +38,8 @@ import type { BackHandler } from "../../shared/lib/backButton";
 import { buildSceneGraph, sceneGraphText } from "../../shared/lib/canvas/sceneGraph";
 import type { ExcalidrawElementData } from "../../shared/types";
 
-type ExcalidrawApi = {
+type ExcalidrawApi = OutlineCanvas & {
   updateScene: (sceneData: Record<string, unknown>) => void;
-  getSceneElements: () => readonly ExcalidrawElementData[];
 };
 
 const storageKey = "system-design-ai.sidebarCollapsed";
@@ -313,6 +313,14 @@ export function EditorPage({ onGoHome, onOpenSettings, backRef }: EditorPageProp
     excalidrawApiRef.current = api;
   }, []);
 
+  const getExcalidrawApi = useCallback(() => excalidrawApiRef.current, []);
+  // What Hobbs is waiting for an answer to; the box he names in it is outlined.
+  const { messages } = chatbot.chatbotState;
+  const asked = useMemo(
+    () => (settings.enableChatbot && recording.isRecording ? openQuestion(messages) : undefined),
+    [settings.enableChatbot, recording.isRecording, messages],
+  );
+
   // A question picked on the Problems page: write it on the canvas and give it to the interviewer.
   const pendingQuestionRef = useRef(takePendingQuestion());
   const [questionPending, setQuestionPending] = useState(Boolean(pendingQuestionRef.current));
@@ -470,6 +478,7 @@ export function EditorPage({ onGoHome, onOpenSettings, backRef }: EditorPageProp
                 onChange={handleExcalidrawChange}
               />
             ) : null}
+            {showCanvas && asked ? <BoxOutlines getCanvas={getExcalidrawApi} question={asked} /> : null}
 
             {settings.enableChatbot && chatbot.chatbotState.conversationOn && chatbot.chatbotState.conversationPhase ? (
               <VoiceStateIndicator

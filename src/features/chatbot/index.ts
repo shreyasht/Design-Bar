@@ -12,6 +12,7 @@ export { VoiceInput } from "../../shared/lib/audio";
 export type { ChatbotState } from "../../entities/chatbot";
 export { VoiceTurn } from "./lib/voiceTurn";
 export type { PreparedReply } from "./lib/voiceTurn";
+export { boxesAskedAbout, openQuestion } from "./lib/pointing";
 export {
   REASK_INSTRUCTION,
   asksForThinkingTime,

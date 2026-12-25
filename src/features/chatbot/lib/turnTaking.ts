@@ -85,8 +85,8 @@ export function shouldReask({ lastAssistantText, quietMs, idleSeconds, alreadyRe
 /** What the interviewer is told when the candidate has gone quiet after a question. */
 export const REASK_INSTRUCTION =
   "(The candidate has been quiet for a while after your last question. Ask that same question once more in " +
-  "different, simpler words, in one or two short sentences. Don't answer it, don't add a hint or a new topic, " +
-  "and don't mention the silence.)";
+  "different, simpler words, in one or two short sentences. Keep the name of any part you asked " +
+  "about. Don't answer it, don't add a hint or a new topic, and don't mention the silence.)";
 
 const THINKING_REQUEST =
   /\b(?:let me (?:think|take a (?:second|sec|moment|minute)|gather my thoughts)|give me (?:a|one) (?:second|sec|moment|minute|min)|hold on|hang on|i need (?:a (?:second|moment|minute)|some time|to think)|thinking time)\b/i;
@@ -120,4 +120,9 @@ export function takeYourTimeLine(seed = Math.random()): string {
 
 export function checkInLine(seed = Math.random()): string {
   return CHECK_INS[Math.floor(seed * CHECK_INS.length) % CHECK_INS.length];
+}
+
+/** One of the lines above, which leaves the question you're thinking about open. */
+export function isCheckIn(text: string): boolean {
+  return CHECK_INS.includes(text);
 }

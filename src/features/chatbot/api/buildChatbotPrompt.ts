@@ -41,6 +41,7 @@ ${canvas}
 
 Using the whiteboard:
 - Refer to it naturally when it helps ("I see the writes go straight to the database").
+- When you ask about a box, call it by the name they wrote on it. Don't bring up a box you weren't going to ask about.
 - If the drawing contradicts what they said or a requirement you agreed on, or they've replaced a main part or changed direction without saying why, ask about it with one neutral question.
 - It's usually unfinished. Don't point out parts that aren't there yet, don't say what's missing and don't say how to fix it.`;
 }

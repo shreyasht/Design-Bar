@@ -9,8 +9,6 @@ type Props = {
   onToggleMute: () => void;
   onEnd: () => void;
   interviewerName?: string;
-  /** Text shown above the pill while the interviewer speaks. */
-  caption?: string;
 };
 
 type Position = { left: number; top: number };
@@ -56,7 +54,6 @@ export function VoiceStateIndicator({
   onToggleMute,
   onEnd,
   interviewerName = "Hobbs",
-  caption,
 }: Props) {
   const barsRef = useRef<HTMLSpanElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -155,9 +152,6 @@ export function VoiceStateIndicator({
       onDoubleClick={resetPosition}
       title="Drag to move. Double-click to put it back in the corner."
     >
-      {caption ? (
-        <div className={`voice-caption ${position && position.top < 120 ? "voice-caption--below" : ""}`}>{caption}</div>
-      ) : null}
       <span className="voice-indicator-orb" aria-hidden="true">
         {phase === "speaking" ? (
           <Volume2 size={16} />

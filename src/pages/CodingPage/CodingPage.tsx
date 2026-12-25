@@ -38,7 +38,7 @@ import { LOCAL_AI } from "../../shared/lib/ai/localMode";
 import type { TargetLevel } from "../../entities/settings/model/types";
 import { isSpeechSupported } from "../../shared/lib/audio/speech";
 import type { BackHandler } from "../../shared/lib/backButton";
-import { ChatbotPanel } from "../../widgets/ChatbotPanel";
+import { CaptionBar, ChatbotPanel } from "../../widgets/ChatbotPanel";
 import { Sidebar } from "../../widgets/Sidebar";
 import { Toolbar } from "../../widgets/Toolbar";
 import { UnfinishedRecordingDialog } from "../../widgets/UnfinishedRecordingDialog";
@@ -259,9 +259,15 @@ export function CodingPage({ kind, onGoHome, onOpenSettings, backRef }: CodingPa
   /** What passed between them, for Hobbs. */
   const partnerNotes = () => (partnerOn ? partnerForInterviewer(partner.messagesRef.current) : "");
 
+  /** The problem is folded away, for more room to write. */
+  const [folded, setFolded] = useState(false);
+  useEffect(() => setFolded(false), [sessionId]);
+
   // The change stands on top of the brief, so that's what has to be on screen.
   useEffect(() => {
-    if (changed) setShowPartner(false);
+    if (!changed) return;
+    setShowPartner(false);
+    setFolded(false);
   }, [changed]);
 
   // ---- Hobbs ----
@@ -400,6 +406,7 @@ export function CodingPage({ kind, onGoHome, onOpenSettings, backRef }: CodingPa
     if (partnerOn) partner.clear();
     solvedAtRef.current = undefined;
     interviewer.start();
+    setSidebarOpen(false);
     void recording.startRecording(session.activeCanvas.id, session.activeCanvas.name, session.sceneRef.current, toRecord(baseProblem, session.sceneRef.current.coding ?? coding, canRun, partnerOn));
   }
 
@@ -429,6 +436,8 @@ export function CodingPage({ kind, onGoHome, onOpenSettings, backRef }: CodingPa
     recording.setJudgeReport(report ?? undefined);
   }
 
+  const chatShown =
+    settings.enableChatbot && chatbot.chatbotState.isOpen && (recording.isRecording || chatbot.chatbotState.messages.length > 0);
   const params = problem?.call?.kind === "method" ? problem.call.params : [];
 
   return (
@@ -503,206 +512,216 @@ export function CodingPage({ kind, onGoHome, onOpenSettings, backRef }: CodingPa
           onOpenRecording={(r) => void handleOpenRecording(r)}
         />
 
-        <section className={`coding-host ${settings.enableChatbot && chatbot.chatbotState.isOpen ? "coding-host--chat" : ""}`}>
-          {session.loading ? <div className="center-state">Loading...</div> : null}
-          {!session.loading && file && !problem ? (
-            <div className="center-state">This question isn&apos;t part of this version of the app.</div>
-          ) : null}
-          {file && problem && sessionId ? (
-            <>
-              {partnerOn ? (
-                <div className="coding-side">
-                  <div className="coding-tabs" role="tablist" aria-label="Brief or AI partner">
-                    <button type="button" role="tab" aria-selected={!showPartner} onClick={() => setShowPartner(false)}>
-                      Brief
-                    </button>
-                    <button type="button" role="tab" aria-selected={showPartner} onClick={() => setShowPartner(true)}>
-                      AI partner
-                    </button>
+        <div className="interview-column">
+          <section className={`coding-host ${folded ? "coding-host--folded" : ""} ${chatShown ? "coding-host--chat" : ""}`}>
+            {session.loading ? <div className="center-state">Loading...</div> : null}
+            {!session.loading && file && !problem ? (
+              <div className="center-state">This question isn&apos;t part of this version of the app.</div>
+            ) : null}
+            {file && problem && sessionId ? (
+              <>
+                {partnerOn ? (
+                  <div className="coding-side">
+                    <div className="coding-tabs" role="tablist" aria-label="Brief or AI partner">
+                      <button type="button" role="tab" aria-selected={!showPartner} onClick={() => setShowPartner(false)}>
+                        Brief
+                      </button>
+                      <button type="button" role="tab" aria-selected={showPartner} onClick={() => setShowPartner(true)}>
+                        AI partner
+                      </button>
+                    </div>
+                    <div className="coding-tab" role="tabpanel" hidden={showPartner}>
+                      <ProblemPanel problem={problem} changed={changed} />
+                    </div>
+                    <div className="coding-tab" role="tabpanel" hidden={!showPartner}>
+                      <PartnerPanel
+                        key={sessionId}
+                        messages={partner.messages}
+                        writing={partner.writing}
+                        error={partner.error}
+                        model={partner.model}
+                        interviewerName={interviewerName}
+                        onAsk={partner.ask}
+                        onStop={partner.stop}
+                        onUndo={partner.undo}
+                        onTyping={() => (lastTypedRef.current = Date.now())}
+                      />
+                    </div>
                   </div>
-                  <div className="coding-tab" role="tabpanel" hidden={showPartner}>
-                    <ProblemPanel problem={problem} changed={changed} />
-                  </div>
-                  <div className="coding-tab" role="tabpanel" hidden={!showPartner}>
-                    <PartnerPanel
-                      key={sessionId}
-                      messages={partner.messages}
-                      writing={partner.writing}
-                      error={partner.error}
-                      model={partner.model}
-                      interviewerName={interviewerName}
-                      onAsk={partner.ask}
-                      onStop={partner.stop}
-                      onUndo={partner.undo}
-                      onTyping={() => (lastTypedRef.current = Date.now())}
-                    />
-                  </div>
-                </div>
-              ) : (
-                <ProblemPanel problem={problem} changed={changed && lowLevel} />
-              )}
-              <div className="coding-work">
-                <div className="coding-bar">
-                  <span className="coding-language">Java</span>
-                  <Button type="button" variant="ghost" size="sm" onClick={handleReset} title="Put the starter code back">
-                    <RotateCcw aria-hidden="true" size={13} /> Reset
-                  </Button>
-                  <span className="coding-spacer" />
-                  <button
-                    type="button"
-                    className={`settings-toggle ${settings.enableCodeRunning ? "settings-toggle--on" : ""}`}
-                    aria-pressed={settings.enableCodeRunning}
-                    disabled={recording.isRecording}
-                    title={
-                      recording.isRecording
-                        ? "This can't change during the interview"
-                        : "Some interviews don't let you run anything. Turn this off to practise that."
-                    }
-                    onClick={() => updateSettings({ enableCodeRunning: !settings.enableCodeRunning })}
-                  >
-                    <span className="settings-toggle-dot" />
-                    Running code allowed
-                  </button>
-                  {lowLevel ? (
+                ) : (
+                  <ProblemPanel problem={problem} changed={changed && lowLevel} />
+                )}
+                <div className="coding-work">
+                  <div className="coding-bar">
+                    <Button type="button" variant="ghost" size="sm" aria-expanded={!folded} onClick={() => setFolded((now) => !now)}>
+                      {folded ? <PanelLeftOpen aria-hidden="true" size={14} /> : <PanelLeftClose aria-hidden="true" size={14} />}
+                      {folded ? "Show" : "Hide"} {lowLevel ? "brief" : "problem"}
+                    </Button>
+                    <span className="coding-language">Java</span>
+                    <Button type="button" variant="ghost" size="sm" onClick={handleReset} title="Put the starter code back">
+                      <RotateCcw aria-hidden="true" size={13} /> Reset
+                    </Button>
+                    <span className="coding-spacer" />
                     <button
                       type="button"
-                      className={`settings-toggle ${settings.enableAiPartner ? "settings-toggle--on" : ""}`}
-                      aria-pressed={settings.enableAiPartner}
+                      className={`settings-toggle ${settings.enableCodeRunning ? "settings-toggle--on" : ""}`}
+                      aria-pressed={settings.enableCodeRunning}
                       disabled={recording.isRecording}
                       title={
                         recording.isRecording
                           ? "This can't change during the interview"
-                          : "Many companies still run this round without AI. Turn this off to practise that."
+                          : "Some interviews don't let you run anything. Turn this off to practise that."
                       }
-                      onClick={() => updateSettings({ enableAiPartner: !settings.enableAiPartner })}
+                      onClick={() => updateSettings({ enableCodeRunning: !settings.enableCodeRunning })}
                     >
                       <span className="settings-toggle-dot" />
-                      AI partner allowed
+                      Running code allowed
                     </button>
-                  ) : null}
-                  {canRun && params.length > 0 ? (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      aria-pressed={Boolean(ownInput)}
-                      onClick={() =>
-                        setOwnInput((now) =>
-                          now ? undefined : params.map((_, i) => JSON.stringify((problem.examples[0]?.args as unknown[] | undefined)?.[i] ?? null)),
-                        )
-                      }
-                    >
-                      <FlaskConical aria-hidden="true" size={13} /> {ownInput ? "Remove my input" : "Try my own input"}
-                    </Button>
-                  ) : null}
-                  {canRun && lowLevel && !running ? (
-                    <Button type="button" variant="ghost" size="sm" onClick={() => void handleRun(true)} title="Runs your own main method and shows what it prints">
-                      <Terminal aria-hidden="true" size={13} /> Run my main
-                    </Button>
-                  ) : null}
-                  {settings.enableCodeRunning ? (
-                    running ? (
-                      <Button type="button" variant="outline" size="sm" onClick={() => running.abort()}>
-                        <Square aria-hidden="true" size={12} /> Stop
+                    {lowLevel ? (
+                      <button
+                        type="button"
+                        className={`settings-toggle ${settings.enableAiPartner ? "settings-toggle--on" : ""}`}
+                        aria-pressed={settings.enableAiPartner}
+                        disabled={recording.isRecording}
+                        title={
+                          recording.isRecording
+                            ? "This can't change during the interview"
+                            : "Many companies still run this round without AI. Turn this off to practise that."
+                        }
+                        onClick={() => updateSettings({ enableAiPartner: !settings.enableAiPartner })}
+                      >
+                        <span className="settings-toggle-dot" />
+                        AI partner allowed
+                      </button>
+                    ) : null}
+                    {canRun && params.length > 0 ? (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        aria-pressed={Boolean(ownInput)}
+                        onClick={() =>
+                          setOwnInput((now) =>
+                            now ? undefined : params.map((_, i) => JSON.stringify((problem.examples[0]?.args as unknown[] | undefined)?.[i] ?? null)),
+                          )
+                        }
+                      >
+                        <FlaskConical aria-hidden="true" size={13} /> {ownInput ? "Remove my input" : "Try my own input"}
                       </Button>
-                    ) : (
-                      <Button type="button" size="sm" className="coding-run" disabled={!canRun} onClick={() => void handleRun()} title="Ctrl+Enter, or Cmd+Enter on a Mac">
-                        <Play aria-hidden="true" size={13} /> {problem.call ? "Run tests" : "Run"}
+                    ) : null}
+                    {canRun && lowLevel && !running ? (
+                      <Button type="button" variant="ghost" size="sm" onClick={() => void handleRun(true)} title="Runs your own main method and shows what it prints">
+                        <Terminal aria-hidden="true" size={13} /> Run my main
                       </Button>
-                    )
-                  ) : null}
-                </div>
-                <CodeEditor
-                  version={`${sessionId}-${resets}`}
-                  initialCode={currentCode()}
-                  language={file.language}
-                  theme={session.activeTheme}
-                  onChange={handleCodeChange}
-                  onRun={() => void handleRun()}
-                  changeRef={changeCodeRef}
-                />
-                <div className="coding-results">
-                  {ownInput ? (
-                    <div className="own-input">
-                      {params.map((p, i) => (
-                        <label key={p.name}>
-                          {p.name}
-                          <input
-                            className="ui-input"
-                            value={ownInput[i]}
-                            spellCheck={false}
-                            onChange={(e) => setOwnInput(ownInput.map((v, j) => (j === i ? e.target.value : v)))}
-                          />
-                        </label>
-                      ))}
-                    </div>
-                  ) : null}
-                  {settings.enableCodeRunning && runInfo && !tool?.ok ? (
-                    <div className="run-notice">
-                      <p>{runInfo.off ? "Running code is turned off in your config file." : tool?.detail}</p>
-                      <p>You can still do the whole interview: talk your code through, as many companies ask you to.</p>
-                      {runInfo.off ? null : (
-                        <Button type="button" variant="outline" size="sm" onClick={() => void fetchRunInfo(true).then(setRunInfo)}>
-                          Check again
+                    ) : null}
+                    {settings.enableCodeRunning ? (
+                      running ? (
+                        <Button type="button" variant="outline" size="sm" onClick={() => running.abort()}>
+                          <Square aria-hidden="true" size={12} /> Stop
                         </Button>
-                      )}
-                    </div>
-                  ) : null}
-                  {settings.enableCodeRunning && !LOCAL_AI ? (
-                    <p className="run-notice">Code runs only when Solve Out Loud runs on your computer (npm run local).</p>
-                  ) : null}
-                  {runError ? <p className="test-summary test-summary--bad">{runError}</p> : null}
-                  {run && settings.enableCodeRunning ? (
-                    <ResultsPanel run={run} showHidden={!recording.isRecording} />
-                  ) : (
-                    <p className="run-hint">
-                      {!settings.enableCodeRunning
-                        ? "Running is off. Talk your code through with an example, the way you would at a whiteboard."
-                        : canRun
-                          ? "Test results show up here."
-                          : ""}
-                    </p>
-                  )}
+                      ) : (
+                        <Button type="button" size="sm" className="coding-run" disabled={!canRun} onClick={() => void handleRun()} title="Ctrl+Enter, or Cmd+Enter on a Mac">
+                          <Play aria-hidden="true" size={13} /> {problem.call ? "Run tests" : "Run"}
+                        </Button>
+                      )
+                    ) : null}
+                  </div>
+                  <CodeEditor
+                    version={`${sessionId}-${resets}`}
+                    initialCode={currentCode()}
+                    language={file.language}
+                    theme={session.activeTheme}
+                    onChange={handleCodeChange}
+                    onRun={() => void handleRun()}
+                    changeRef={changeCodeRef}
+                  />
+                  <div className="coding-results">
+                    {ownInput ? (
+                      <div className="own-input">
+                        {params.map((p, i) => (
+                          <label key={p.name}>
+                            {p.name}
+                            <input
+                              className="ui-input"
+                              value={ownInput[i]}
+                              spellCheck={false}
+                              onChange={(e) => setOwnInput(ownInput.map((v, j) => (j === i ? e.target.value : v)))}
+                            />
+                          </label>
+                        ))}
+                      </div>
+                    ) : null}
+                    {settings.enableCodeRunning && runInfo && !tool?.ok ? (
+                      <div className="run-notice">
+                        <p>{runInfo.off ? "Running code is turned off in your config file." : tool?.detail}</p>
+                        <p>You can still do the whole interview: talk your code through, as many companies ask you to.</p>
+                        {runInfo.off ? null : (
+                          <Button type="button" variant="outline" size="sm" onClick={() => void fetchRunInfo(true).then(setRunInfo)}>
+                            Check again
+                          </Button>
+                        )}
+                      </div>
+                    ) : null}
+                    {settings.enableCodeRunning && !LOCAL_AI ? (
+                      <p className="run-notice">Code runs only when Solve Out Loud runs on your computer (npm run local).</p>
+                    ) : null}
+                    {runError ? <p className="test-summary test-summary--bad">{runError}</p> : null}
+                    {run && settings.enableCodeRunning ? (
+                      <ResultsPanel run={run} showHidden={!recording.isRecording} />
+                    ) : (
+                      <p className="run-hint">
+                        {!settings.enableCodeRunning
+                          ? "Running is off. Talk your code through with an example, the way you would at a whiteboard."
+                          : canRun
+                            ? "Test results show up here."
+                            : ""}
+                      </p>
+                    )}
+                  </div>
                 </div>
-              </div>
-            </>
-          ) : null}
+              </>
+            ) : null}
 
-          {settings.enableChatbot && chatbot.chatbotState.conversationOn && chatbot.chatbotState.conversationPhase ? (
-            <VoiceStateIndicator
-              phase={chatbot.chatbotState.conversationPhase}
-              muted={Boolean(chatbot.chatbotState.conversationMuted)}
-              getLevel={chatbot.getConversationLevel}
-              onToggleMute={chatbot.toggleConversationMute}
-              onEnd={chatbot.stopConversation}
-              interviewerName={interviewerName}
-              caption={
-                !chatbot.chatbotState.isOpen && chatbot.chatbotState.conversationPhase === "speaking"
-                  ? [...chatbot.chatbotState.messages].reverse().find((m) => m.role === "assistant")?.text
-                  : undefined
-              }
-            />
-          ) : null}
+            {settings.enableChatbot && chatbot.chatbotState.conversationOn && chatbot.chatbotState.conversationPhase ? (
+              <VoiceStateIndicator
+                phase={chatbot.chatbotState.conversationPhase}
+                muted={Boolean(chatbot.chatbotState.conversationMuted)}
+                getLevel={chatbot.getConversationLevel}
+                onToggleMute={chatbot.toggleConversationMute}
+                onEnd={chatbot.stopConversation}
+                interviewerName={interviewerName}
+              />
+            ) : null}
 
-          {settings.enableChatbot && (
-            <ChatbotPanel
+            {settings.enableChatbot && (
+              <ChatbotPanel
+                state={chatbot.chatbotState}
+                running={recording.isRecording}
+                paused={recording.isPaused}
+                onSend={(text) => void chatbot.handleSend(text, "text")}
+                onStartListening={chatbot.handleStartListening}
+                onStopListening={() => void chatbot.handleStopListening()}
+                onToggle={chatbot.toggleOpen}
+                onClear={chatbot.clearMessages}
+                speakReplies={isSpeechSupported() ? settings.speakReplies : undefined}
+                onToggleSpeak={() => updateSettings({ speakReplies: !settings.speakReplies })}
+                conversationOn={Boolean(chatbot.chatbotState.conversationOn)}
+                onToggleConversation={chatbot.toggleConversation}
+                interviewerName={interviewerName}
+                emptyHint={words.chatHint}
+              />
+            )}
+          </section>
+          {settings.enableChatbot ? (
+            <CaptionBar
               state={chatbot.chatbotState}
               running={recording.isRecording}
-              paused={recording.isPaused}
-              onSend={(text) => void chatbot.handleSend(text, "text")}
-              onStartListening={chatbot.handleStartListening}
-              onStopListening={() => void chatbot.handleStopListening()}
+              onTalk={chatbot.toggleConversation}
               onToggle={chatbot.toggleOpen}
-              onClear={chatbot.clearMessages}
-              speakReplies={isSpeechSupported() ? settings.speakReplies : undefined}
-              onToggleSpeak={() => updateSettings({ speakReplies: !settings.speakReplies })}
-              conversationOn={Boolean(chatbot.chatbotState.conversationOn)}
-              onToggleConversation={chatbot.toggleConversation}
               interviewerName={interviewerName}
-              emptyHint={words.chatHint}
             />
-          )}
-        </section>
+          ) : null}
+        </div>
       </main>
 
       {session.nameDialog?.mode === "rename" ? (
@@ -720,6 +739,7 @@ export function CodingPage({ kind, onGoHome, onOpenSettings, backRef }: CodingPa
           draft={recording.unfinishedDraft}
           onResume={() => {
             interviewer.resume();
+            setSidebarOpen(false);
             void recording.resumeUnfinishedRecording(session.sceneRef.current);
           }}
           onSave={() => void recording.finishUnfinishedRecording(session.sceneRef.current)}

@@ -6,7 +6,7 @@ import { createTextElement } from "../../features/canvas";
 import { generateQuestion, takePendingQuestion } from "../../features/questions";
 import type { QuestionGenStatus } from "../../features/questions";
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
-import { ChatbotPanel } from "../../widgets/ChatbotPanel";
+import { CaptionBar, ChatbotPanel } from "../../widgets/ChatbotPanel";
 import { ConfirmDialog } from "../../shared/components/ConfirmDialog";
 import { JudgeReportDialog } from "../../features/judge";
 import { NameDialog } from "../../shared/components/NameDialog";
@@ -420,6 +420,7 @@ export function EditorPage({ onGoHome, onOpenSettings, backRef }: EditorPageProp
           onStart={() => {
             if (canvas.activeCanvas) {
               interviewer.start();
+              setSidebarCollapsed(true);
               void recording.startRecording(canvas.activeCanvas.id, canvas.activeCanvas.name, canvas.sceneRef.current);
             }
           }}
@@ -452,56 +453,62 @@ export function EditorPage({ onGoHome, onOpenSettings, backRef }: EditorPageProp
           onOpenRecording={(recordingSummary) => void handleOpenRecording(recordingSummary)}
         />
 
-        <section className="canvas-host">
-          {canvas.loading ? <div className="center-state">Loading...</div> : null}
-          {!canvas.loading && !showCanvas ? (
-            <div className="center-state">Create a canvas to start drawing.</div>
-          ) : null}
-          {showCanvas ? (
-            <Excalidraw
-              key={canvas.activeCanvasId}
-              initialData={canvas.initialData as never}
-              theme={canvas.activeTheme}
-              excalidrawAPI={handleExcalidrawApi}
-              onChange={handleExcalidrawChange}
-            />
-          ) : null}
+        <div className="interview-column">
+          <section className="canvas-host">
+            {canvas.loading ? <div className="center-state">Loading...</div> : null}
+            {!canvas.loading && !showCanvas ? (
+              <div className="center-state">Create a canvas to start drawing.</div>
+            ) : null}
+            {showCanvas ? (
+              <Excalidraw
+                key={canvas.activeCanvasId}
+                initialData={canvas.initialData as never}
+                theme={canvas.activeTheme}
+                excalidrawAPI={handleExcalidrawApi}
+                onChange={handleExcalidrawChange}
+              />
+            ) : null}
 
-          {settings.enableChatbot && chatbot.chatbotState.conversationOn && chatbot.chatbotState.conversationPhase ? (
-            <VoiceStateIndicator
-              phase={chatbot.chatbotState.conversationPhase}
-              muted={Boolean(chatbot.chatbotState.conversationMuted)}
-              getLevel={chatbot.getConversationLevel}
-              onToggleMute={chatbot.toggleConversationMute}
-              onEnd={chatbot.stopConversation}
-              interviewerName={settings.interviewerName || "Hobbs"}
-              caption={
-                !chatbot.chatbotState.isOpen && chatbot.chatbotState.conversationPhase === "speaking"
-                  ? [...chatbot.chatbotState.messages].reverse().find((m) => m.role === "assistant")?.text
-                  : undefined
-              }
-            />
-          ) : null}
+            {settings.enableChatbot && chatbot.chatbotState.conversationOn && chatbot.chatbotState.conversationPhase ? (
+              <VoiceStateIndicator
+                phase={chatbot.chatbotState.conversationPhase}
+                muted={Boolean(chatbot.chatbotState.conversationMuted)}
+                getLevel={chatbot.getConversationLevel}
+                onToggleMute={chatbot.toggleConversationMute}
+                onEnd={chatbot.stopConversation}
+                interviewerName={settings.interviewerName || "Hobbs"}
+              />
+            ) : null}
 
 
-          {settings.enableChatbot && (
-            <ChatbotPanel
+            {settings.enableChatbot && (
+              <ChatbotPanel
+                state={chatbot.chatbotState}
+                running={recording.isRecording}
+                paused={recording.isPaused}
+                onSend={(text) => void chatbot.handleSend(text, "text")}
+                onStartListening={chatbot.handleStartListening}
+                onStopListening={() => void chatbot.handleStopListening()}
+                onToggle={chatbot.toggleOpen}
+                onClear={chatbot.clearMessages}
+                speakReplies={isSpeechSupported() ? settings.speakReplies : undefined}
+                onToggleSpeak={() => updateSettings({ speakReplies: !settings.speakReplies })}
+                conversationOn={Boolean(chatbot.chatbotState.conversationOn)}
+                onToggleConversation={chatbot.toggleConversation}
+                interviewerName={settings.interviewerName || "Hobbs"}
+              />
+            )}
+          </section>
+          {settings.enableChatbot ? (
+            <CaptionBar
               state={chatbot.chatbotState}
               running={recording.isRecording}
-              paused={recording.isPaused}
-              onSend={(text) => void chatbot.handleSend(text, "text")}
-              onStartListening={chatbot.handleStartListening}
-              onStopListening={() => void chatbot.handleStopListening()}
+              onTalk={chatbot.toggleConversation}
               onToggle={chatbot.toggleOpen}
-              onClear={chatbot.clearMessages}
-              speakReplies={isSpeechSupported() ? settings.speakReplies : undefined}
-              onToggleSpeak={() => updateSettings({ speakReplies: !settings.speakReplies })}
-              conversationOn={Boolean(chatbot.chatbotState.conversationOn)}
-              onToggleConversation={chatbot.toggleConversation}
               interviewerName={settings.interviewerName || "Hobbs"}
             />
-          )}
-        </section>
+          ) : null}
+        </div>
       </main>
 
       {canvas.nameDialog?.mode === "create" ? (
@@ -528,6 +535,7 @@ export function EditorPage({ onGoHome, onOpenSettings, backRef }: EditorPageProp
           draft={recording.unfinishedDraft}
           onResume={() => {
             interviewer.resume();
+            setSidebarCollapsed(true);
             void recording.resumeUnfinishedRecording(canvas.sceneRef.current);
           }}
           onSave={() => void recording.finishUnfinishedRecording(canvas.sceneRef.current)}

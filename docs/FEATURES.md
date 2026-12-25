@@ -16,6 +16,8 @@ The AI is **[Claude Code](https://code.claude.com)**, signed in with your own Cl
   pushes back on trade-offs, and gives small, graduated hints only when you're stuck.
 - **One button starts it.** Read the problem, then press **Start interview**. Hobbs welcomes you, says the problem and
   listens; there's no way to start him before that, and he stops when you stop. Pausing the interview pauses him too.
+- **Room to work.** Under the canvas or the code you see what Hobbs said last. The full transcript is a drawer you can
+  open, the list of interviews folds away when you start, and in coding you can fold the problem away too.
 - **Hands-free voice.** Just talk: your mic stays open, a two-second pause
   ends your turn (trailing off on "um" or "and" keeps him listening), and Hobbs answers in a natural
   voice. He prepares his reply while you pause, and starts over if you go on. Talk over him and he stops. Say "let me think" and he gives you quiet time, checking in once after two minutes; stay silent

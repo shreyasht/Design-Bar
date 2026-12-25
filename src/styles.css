@@ -546,6 +546,38 @@ button {
   margin: 0;
 }
 
+/* The canvas or the code, with the interviewer's last line under it */
+.interview-column {
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+}
+/* Always as high as two lines, so the canvas keeps its size while he talks. */
+.caption-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 56px;
+  padding: 0 12px 0 16px;
+  border-top: 1px solid hsl(var(--border) / 0.6);
+  background: hsl(var(--sidebar));
+}
+.caption-line {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.caption-line strong { margin-right: 4px; color: hsl(var(--brand-text)); font-weight: 600; }
+.caption-line--error { color: hsl(var(--bad)); }
+.caption-bar .ui-button { flex: 0 0 auto; gap: 6px; }
+
 .canvas-host {
   position: relative;
   min-width: 0;
@@ -2083,7 +2115,6 @@ select.ui-input {
   .chatbot-typing-dot,
   .ui-dialog-overlay,
   .ui-dialog-content,
-  .chatbot-fab-badge,
   .event-log-item,
   .judge-dimension,
   .judge-overall-score,
@@ -2316,29 +2347,6 @@ select.ui-input {
 }
 
 /* Chatbot floating panel */
-
-.chatbot-fab-badge {
-  position: absolute;
-  top: -3px;
-  right: -3px;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 4px;
-  border-radius: 999px;
-  background: hsl(var(--foreground));
-  color: hsl(var(--background));
-  font-size: 11px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  display: grid;
-  place-items: center;
-  animation: chatbot-badge-pop 200ms ease-out;
-}
-
-@keyframes chatbot-badge-pop {
-  from { transform: scale(0); }
-  to { transform: scale(1); }
-}
 
 .chatbot-panel {
   position: absolute;
@@ -2911,7 +2919,7 @@ select.ui-input {
   .voice-indicator-meter span { transition: none; }
 }
 
-/* Transcript docked as a collapsible side panel, so the canvas stays clear */
+/* The transcript is a drawer on the right, closed until you open it */
 .chatbot-panel {
   top: 10px;
   bottom: 10px;
@@ -2924,63 +2932,10 @@ select.ui-input {
   from { transform: translateX(24px); opacity: 0; }
   to { transform: translateX(0); opacity: 1; }
 }
-.chatbot-tab {
-  position: absolute;
-  right: 10px;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 10;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 999px;
-  background: hsl(var(--popover));
-  border: 1px solid hsl(var(--border) / 0.7);
-  box-shadow: var(--edge), var(--shadow-float);
-}
-.chatbot-tab-button {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  border: none;
-  background: transparent;
-  color: hsl(var(--popover-foreground));
-  cursor: pointer;
-}
-.chatbot-tab-button:hover { background: hsl(var(--accent)); }
-.chatbot-tab-button--talk { background: hsl(var(--brand)); color: hsl(var(--brand-foreground)); }
-.chatbot-tab-button--talk:hover { background: hsl(var(--brand-hover)); }
 @media (prefers-reduced-motion: reduce) {
   .chatbot-panel { animation: none; }
 }
 
-/* Live caption above the voice pill while the interviewer speaks */
-.voice-caption {
-  position: absolute;
-  bottom: calc(100% + 8px);
-  left: 0;
-  width: max-content;
-  max-width: min(560px, 60vw);
-  padding: 8px 14px;
-  border-radius: 12px;
-  border: 1px solid hsl(var(--border) / 0.7);
-  background: hsl(var(--popover));
-  box-shadow: var(--shadow-float);
-  color: hsl(var(--popover-foreground));
-  font-size: 14px;
-  font-weight: 400;
-  line-height: 1.4;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  pointer-events: none;
-}
-.voice-caption--below { bottom: auto; top: calc(100% + 8px); }
 .voice-indicator--placed { bottom: auto; }
 .voice-indicator--dragging { cursor: grabbing; opacity: 0.92; }
 .voice-indicator-button { cursor: pointer; }
@@ -3308,8 +3263,6 @@ select.ui-input {
 }
 .coding-host--chat { padding-right: 350px; }
 .coding-host > .center-state { grid-column: 1 / -1; }
-/* Out of the way of the code and the results. */
-.coding-host .chatbot-tab { top: auto; bottom: 10px; transform: none; flex-direction: row; }
 
 .problem-panel {
   overflow-y: auto;
@@ -3494,4 +3447,10 @@ select.ui-input {
   .coding-side { border-right: 0; border-bottom: 1px solid hsl(var(--border) / 0.6); }
   .coding-side .problem-panel { border-bottom: 0; }
 }
+.coding-host.coding-host--folded { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+.coding-host--folded > .problem-panel,
+.coding-host--folded > .coding-side { display: none; }
+/* The pill's usual corner is over the problem. Without it, that's where the results are. */
+.coding-host--folded > .voice-indicator:not(.voice-indicator--placed) { left: auto; right: 14px; bottom: 14px; }
+.coding-host--folded.coding-host--chat > .voice-indicator:not(.voice-indicator--placed) { right: 364px; }
 .judge-question--asked { white-space: pre-line; }

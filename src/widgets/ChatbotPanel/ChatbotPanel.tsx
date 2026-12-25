@@ -92,36 +92,7 @@ export function ChatbotPanel({
     }
   }
 
-  if (!running && state.messages.length === 0) return null;
-
-  if (!state.isOpen) {
-    // Collapsed: a slim tab on the right edge keeps the canvas clear.
-    return (
-      <div className="chatbot-tab" role="group" aria-label="Interviewer">
-        {running && onToggleConversation && !conversationOn && (
-          <button
-            type="button"
-            className="chatbot-tab-button chatbot-tab-button--talk"
-            onClick={onToggleConversation}
-            aria-label="Talk hands-free"
-            title="Talk hands-free"
-          >
-            <Headphones size={18} />
-          </button>
-        )}
-        <button
-          type="button"
-          className="chatbot-tab-button"
-          onClick={onToggle}
-          aria-label="Open transcript"
-          title="Open transcript"
-        >
-          <MessageCircle size={18} />
-          {state.messages.length > 0 && <span className="chatbot-fab-badge">{state.messages.length}</span>}
-        </button>
-      </div>
-    );
-  }
+  if (!state.isOpen || (!running && state.messages.length === 0)) return null;
 
   const hasMessages = state.messages.length > 0 || state.isThinking || ((state.isListening || state.isTranscribing) && !!state.voiceTranscript);
 

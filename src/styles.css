@@ -3433,3 +3433,86 @@ select.ui-input {
 .coding-host--folded > .voice-indicator:not(.voice-indicator--placed) { left: auto; right: 14px; bottom: 14px; }
 .coding-host--folded.coding-host--chat > .voice-indicator:not(.voice-indicator--placed) { right: 364px; }
 .judge-question--asked { white-space: pre-line; }
+
+/* Leadership rounds: the themes and the story bank */
+.strong-story { display: grid; gap: 7px; margin: 10px 0 0; padding-left: 18px; font-size: 14px; }
+.strong-story li::marker { color: hsl(var(--brand-text)); }
+.theme-group + .theme-group { margin-top: 26px; }
+.themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; margin: 12px 0 0; padding: 0; list-style: none; }
+.themes button {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  height: 100%;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: hsl(var(--muted));
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+:root[data-theme="light"] .themes button { background: hsl(240 9% 95%); }
+.themes button:hover,
+:root[data-theme="light"] .themes button:hover { background: hsl(var(--accent)); }
+.themes strong { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+.themes span { color: hsl(var(--muted-foreground)); font-size: 13px; }
+.themes .theme-state { margin-top: auto; padding-top: 10px; font-size: 12px; font-weight: 500; }
+.themes .theme-state--ready { color: hsl(var(--good)); }
+.themes .theme-state--weak { color: hsl(var(--warn)); }
+.stories .home-session { grid-template-columns: minmax(0, 1fr) auto; }
+.story-untold { color: hsl(var(--muted-foreground)); font-size: 12px; font-weight: 500; letter-spacing: 0; }
+.story-dialog { max-height: calc(100dvh - 40px); overflow-y: auto; }
+.story-delete { margin-right: auto; color: hsl(var(--bad)); }
+.theme-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.theme-chips button { padding: 5px 11px; border-radius: 999px; background: hsl(var(--muted)); color: hsl(var(--muted-foreground)); font-size: 12px; font-weight: 500; cursor: pointer; }
+.theme-chips button:hover { background: hsl(var(--accent)); }
+.theme-chips button[aria-pressed="true"] { background: hsl(var(--brand)); color: hsl(var(--brand-foreground)); }
+
+/* Leadership round: Hobbs and you, with your notes at the side */
+.round-host { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 320px; min-width: 0; min-height: 0; background: hsl(var(--background)); }
+.round-host--chat { padding-right: 350px; }
+.round-host > .center-state { grid-column: 1 / -1; }
+.round-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  overflow-y: auto;
+  padding: 48px clamp(20px, 6vw, 88px);
+  text-align: center;
+}
+/* In the middle, or from the top when it doesn't fit. */
+.round-stage > :first-child { margin-top: auto; }
+.round-stage > :last-child { margin-bottom: auto; }
+.round-stage h2 { margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -0.028em; line-height: 1.15; }
+.round-stage p { margin-block: 0; max-width: 520px; color: hsl(var(--muted-foreground)); font-size: 15px; }
+.round-stage .home-hint { font-size: 13px; }
+.round-stage .home-error { color: hsl(var(--bad)); }
+.round-stage .round-speaker { font-size: 14px; font-weight: 600; color: hsl(var(--brand-text)); }
+.round-stage .round-line { max-width: 660px; color: hsl(var(--foreground)); font-size: clamp(20px, 2.2vw, 28px); font-weight: 500; letter-spacing: -0.018em; line-height: 1.36; text-wrap: pretty; }
+.round-thinking { color: hsl(var(--muted-foreground)); }
+.round-controls { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 26px; }
+.ui-button.round-button { height: 44px; padding: 0 22px; border-radius: 999px; font-size: 15px; }
+.round-before { margin: 8px 0 12px; padding: 18px 22px; border-radius: 12px; background: hsl(var(--card)); box-shadow: var(--edge), 0 0 0 1px hsl(var(--border) / 0.4); text-align: left; }
+.round-before h3 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+.round-before .strong-story + h3 { margin-top: 14px; padding-top: 14px; border-top: 1px solid hsl(var(--border) / 0.6); }
+/* The voice pill stays put here, under what Hobbs says. */
+.round-stage .voice-indicator { position: relative; inset: auto !important; pointer-events: none; }
+.round-stage .voice-indicator button { pointer-events: auto; }
+.notes-pane { overflow-y: auto; padding: 20px 20px 32px; border-left: 1px solid hsl(var(--border) / 0.6); }
+.notes-pane h2 { margin: 0 0 2px; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+.notes-pane fieldset { margin: 0 0 10px; padding: 0; border: 0; }
+.notes-pane legend { padding: 0; color: hsl(var(--muted-foreground)); font-size: 12px; font-weight: 600; }
+.notes-pane .field-label { margin-top: 10px; gap: 6px; }
+.notes-pane .ui-textarea { min-height: 56px; }
+@media (max-width: 920px) {
+  .round-host { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 36%; }
+  .round-host--chat { padding-right: 0; }
+  .notes-pane { border-left: 0; border-top: 1px solid hsl(var(--border) / 0.6); }
+}
+.judge-stories { margin: 0; padding: 0; list-style: none; }
+.judge-story dl { display: grid; gap: 10px; margin: 8px 0; }
+.judge-story dt { font-size: 12px; font-weight: 600; }
+.judge-story dd { margin: 2px 0 0; }

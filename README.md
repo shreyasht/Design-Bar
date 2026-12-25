@@ -5,7 +5,7 @@
 <h1 align="center">Solve Out Loud</h1>
 
 <p align="center">
-  <strong>Practice system design, coding and low-level design interviews out loud with an AI interviewer, graded at your level, from Senior to Director.<br/>Runs on your own Claude Code or Codex, no API key needed.</strong>
+  <strong>Practice system design, coding, low-level design and leadership interviews out loud with an AI interviewer, graded at your level, from Senior to Director.<br/>Runs on your own Claude Code or Codex, no API key needed.</strong>
 </p>
 
 <p align="center">
@@ -19,8 +19,8 @@
 <!-- Demo: replace docs/media/demo.gif with a short screen recording (see docs/RECORDING_A_DEMO.md). -->
 <p align="center"><em>A short demo GIF goes here: see <a href="docs/RECORDING_A_DEMO.md">how to record one</a>.</em></p>
 
-Solve Out Loud is a mock interviewer that runs in your browser, on your own computer. You draw a design or
-write code while talking it through with **Hobbs**, an AI interviewer who listens, asks follow-ups and
+Solve Out Loud is a mock interviewer that runs in your browser, on your own computer. You draw a design,
+write code or tell your own stories while talking it through with **Hobbs**, an AI interviewer who listens, asks follow-ups and
 pushes back. At the end you get a score, a hire verdict and what to fix first.
 
 ## Quick start with Claude Code
@@ -110,9 +110,10 @@ After pulling an update, run `npm run setup` again. Options and troubleshooting 
 
 ## What it does
 
-- **Three kinds of interview:** system design on an [Excalidraw](https://excalidraw.com) canvas, coding
+- **Four kinds of interview:** system design on an [Excalidraw](https://excalidraw.com) canvas, coding
   in Java with tests you can run, and low-level design, where you design the classes, build them with
-  an AI partner you guide, and take a change to the requirements.
+  an AI partner you guide, and take a change to the requirements. And a leadership round, where Hobbs
+  digs into real stories about people and hard calls, and a story bank shows which themes still need one.
 - **A realistic interviewer:** Hobbs talks with you hands-free, follows your drawing or code, throws in a
   curveball and gives small hints, never the answer.
 - **Scores you can check:** graded for the level you're interviewing for, with quotes from what you said

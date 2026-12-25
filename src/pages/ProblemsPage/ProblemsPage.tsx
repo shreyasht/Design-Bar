@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ChevronLeft } from "lucide-react";
 import { useSettings } from "../../app/providers/SettingsProvider";
-import type { CodingProblem, SessionKind } from "../../entities/coding";
+import type { CodeKind, CodingProblem, SessionKind } from "../../entities/coding";
 import { normalizeTargetLevel, type TargetLevel } from "../../entities/settings/model/types";
 import { DESIGN_PROBLEMS, PROBLEMS, type BuiltInProblem } from "../../features/coding";
 import { QUESTIONS, type SampleQuestion } from "../../features/questions";
@@ -111,7 +111,7 @@ export function DesignProblemsPage(props: { onGoHome: () => void; onStart: (ques
 }
 
 type CodeProblemsProps = {
-  kind: Exclude<SessionKind, "system-design">;
+  kind: CodeKind;
   onGoHome: () => void;
   onStart: (problem: CodingProblem, level: TargetLevel) => Promise<void>;
 };

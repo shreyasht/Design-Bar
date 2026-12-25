@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Blocks, ClipboardPaste, Code2, List, Network, Plus, Settings, Shuffle } from "lucide-react";
+import { Blocks, ClipboardPaste, Code2, List, Network, Plus, Settings, Shuffle, Users } from "lucide-react";
 import { Button } from "../../shared/components/ui/button";
 import { LevelDialog } from "../../features/settings";
 import { useSettings } from "../../app/providers/SettingsProvider";
@@ -10,6 +10,7 @@ import { useBackClosesDialog } from "../../shared/lib/backButton";
 import { restoreFromBackup, restoredText } from "../../shared/lib/storage/restoreBackup";
 import { isManagerLevel, normalizeTargetLevel, type TargetLevel } from "../../entities/settings/model/types";
 import { QUESTIONS } from "../../features/questions";
+import { THEMES } from "../../entities/leadership";
 import { PROBLEMS, PasteQuestionDialog, setUpPasted } from "../../features/coding";
 import { useInterviewKind } from "../../widgets/KindTabs";
 
@@ -25,10 +26,12 @@ type Props = {
   onBrowseProblems: (kind: SessionKind) => void;
   /** Start a coding or low-level design interview on this problem. */
   onStartCoding: (problem: CodingProblem, level: TargetLevel) => Promise<void>;
+  /** Start a leadership round over several themes. */
+  onSurpriseRound: (level: TargetLevel) => Promise<void>;
 };
 
 /** Start page: pick a kind of interview and a problem. Nothing else, so nothing pulls you away from it. */
-export function HomePage({ onOpenScores, onOpenInterviews, onOpenSettings, onNewSession, onBrowseProblems, onStartCoding }: Props) {
+export function HomePage({ onOpenScores, onOpenInterviews, onOpenSettings, onNewSession, onBrowseProblems, onStartCoding, onSurpriseRound }: Props) {
   const { settings } = useSettings();
   const [kind, chooseKind] = useInterviewKind();
   const [pasting, setPasting] = useState(false);
@@ -112,6 +115,13 @@ export function HomePage({ onOpenScores, onOpenInterviews, onOpenSettings, onNew
             Design the classes, build them in Java with an AI partner, then take a change
           </span>
         </button>
+        <button type="button" aria-pressed={kind === "leadership"} onClick={() => chooseKind("leadership")}>
+          <Users size={20} aria-hidden="true" />
+          <span>
+            <strong>Leadership</strong>
+            Tell real stories about people and hard calls, and hold up when {settings.interviewerName || "Hobbs"} digs in
+          </span>
+        </button>
       </div>
 
       {kind === "coding" ? (
@@ -139,6 +149,19 @@ export function HomePage({ onOpenScores, onOpenInterviews, onOpenSettings, onNew
             </Button>
           </div>
           <p className="home-hint">You decide which classes there are. The tests only use one of them, and partway through the requirements change.{settings.enableAiPartner ? " Your AI partner asks questions and writes the code you guide it to, but leaves the design to you." : ""}</p>
+        </section>
+      ) : kind === "leadership" ? (
+        <section className="home-card">
+          <div className="home-card-head">
+            <h2>Start a leadership round</h2>
+            <Button variant="outline" onClick={() => setStarting({ title: "A surprise round", start: onSurpriseRound })}>
+              <Shuffle size={15} /> Surprise me
+            </Button>
+            <Button onClick={() => onBrowseProblems(kind)}>
+              <List size={16} /> Themes and story bank
+            </Button>
+          </div>
+          <p className="home-hint">Pick one of {THEMES.length} themes, or get a surprise round over four. The story bank keeps your stories and shows which themes still need one.</p>
         </section>
       ) : (
         <section className="home-card">

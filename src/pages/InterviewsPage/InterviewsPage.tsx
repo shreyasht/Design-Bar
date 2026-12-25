@@ -16,6 +16,13 @@ const STATUS_LABEL: Record<SessionStatus, string> = {
   "not-started": "Not started",
 };
 
+const OPEN_LABEL: Record<SessionKind, string> = {
+  "system-design": "Open the question and your design",
+  coding: "Open the problem and your code",
+  "low-level-design": "Open the problem and your code",
+  leadership: "Open the round and your notes",
+};
+
 type Props = {
   onGoHome: () => void;
   onOpenSession: (canvasId: string, kind?: SessionKind) => void;
@@ -107,7 +114,7 @@ export function InterviewsPage({ onGoHome, onOpenSession }: Props) {
           question={openCard.question}
           onClose={() => setOpenCard(undefined)}
           openInterview={{
-            label: (openCard.row.canvas.kind ?? "system-design") === "system-design" ? "Open the question and your design" : "Open the problem and your code",
+            label: OPEN_LABEL[openCard.row.canvas.kind ?? "system-design"],
             onClick: () => onOpenSession(openCard.row.canvas.id, openCard.row.canvas.kind),
           }}
         />

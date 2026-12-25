@@ -12,8 +12,9 @@ const ROLES: Record<TargetLevel, string> = {
   director: "Leads an organization through its managers",
 };
 
-/** Interviews where you write code stop at Senior Engineering Manager. */
-const levelsFor = (kind: SessionKind) => (Object.keys(targetLevelLabels) as TargetLevel[]).filter((level) => kind === "system-design" || level !== "director");
+/** Interviews where you write code stop at Senior Engineering Manager, and leadership rounds start at Lead / Staff. */
+const NOT_OFFERED: Partial<Record<SessionKind, TargetLevel>> = { coding: "director", "low-level-design": "director", leadership: "senior" };
+const levelsFor = (kind: SessionKind) => (Object.keys(targetLevelLabels) as TargetLevel[]).filter((level) => level !== NOT_OFFERED[kind]);
 
 type LevelDialogProps = {
   kind: SessionKind;
@@ -31,7 +32,7 @@ type LevelDialogProps = {
 export function LevelDialog({ kind, title, usual, interviewerName, onCancel, onPick }: LevelDialogProps) {
   const [starting, setStarting] = useState(false);
   const levels = levelsFor(kind);
-  const ready = levels.includes(usual) ? usual : levels[levels.length - 1];
+  const ready = levels.includes(usual) ? usual : usual === "senior" ? levels[0] : levels[levels.length - 1];
 
   async function pick(level: TargetLevel) {
     setStarting(true);

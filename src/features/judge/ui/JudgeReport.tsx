@@ -1,5 +1,6 @@
 import { formatDuration } from "../../../shared/utils/utils";
 import { CheckCircle2, CircleDashed, CircleDot, TrendingUp, X } from "lucide-react";
+import { themeOf, type StoryPart, type ToldStory } from "../../../entities/leadership";
 import type { JudgeObservation, JudgeReport as JudgeReportType, StrongAnswerPoint, ToImprove } from "../model/types";
 import { Button } from "../../../shared/components/ui/button";
 import {
@@ -79,6 +80,34 @@ function Improvement({ item }: { item: ToImprove }) {
           ))}
         </p>
       ) : null}
+    </li>
+  );
+}
+
+function StoryRow({ label, part, missing }: { label: string; part?: StoryPart; missing: string }) {
+  return (
+    <div>
+      <dt>{label}</dt>
+      <dd>{part ? <Quote of={{ note: "", ...part }} /> : <span className="judge-hint">{missing}</span>}</dd>
+    </div>
+  );
+}
+
+/** One story from a leadership round, in your own words. */
+function Story({ story }: { story: ToldStory }) {
+  return (
+    <li className="judge-dimension judge-story">
+      <div className="judge-dimension-header">
+        <span className="judge-dimension-name">{story.title}</span>
+        <span className="judge-runs">{story.themes.map((id) => themeOf(id).title).join(" · ")}</span>
+        <ScoreBar score={story.strength} />
+      </div>
+      <dl>
+        <StoryRow label="Situation" part={story.situation} missing="You didn't say what was going on." />
+        <StoryRow label="What you did" part={story.did} missing="You didn't say what you did yourself." />
+        <StoryRow label="Result" part={story.result} missing="You didn't say how it ended." />
+      </dl>
+      {story.fix ? <p className="judge-how"><strong>Next time:</strong> {story.fix}</p> : null}
     </li>
   );
 }
@@ -187,6 +216,16 @@ export function JudgeReportDialog({ report, canvasName, durationMs, question, on
                   </>
                 ) : null}
               </div>
+            </section>
+          ) : null}
+
+          {report.stories?.length ? (
+            <section className="judge-section">
+              <h3>Your stories</h3>
+              <p className="judge-hint">In your own words. 3 or more would hold up at this level.</p>
+              <ul className="judge-dimensions judge-stories">
+                {report.stories.map((story) => <Story key={story.title} story={story} />)}
+              </ul>
             </section>
           ) : null}
 

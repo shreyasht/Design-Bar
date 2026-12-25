@@ -63,6 +63,7 @@ export function backupTrash(relPath: string): void {
 
 export const backupPaths = {
   index: () => "index.json",
+  stories: () => "stories.json",
   canvasDir: (canvasId: string) => `sessions/${canvasId}`,
   meta: (canvasId: string) => `sessions/${canvasId}/meta.json`,
   canvas: (canvasId: string) => `sessions/${canvasId}/canvas.excalidraw`,

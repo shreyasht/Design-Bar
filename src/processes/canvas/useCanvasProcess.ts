@@ -12,6 +12,7 @@ import {
   serializeCanvas,
 } from "../../features/canvas";
 import type { CodingFile, SessionKind } from "../../entities/coding";
+import type { LeadershipFile, StoryNote } from "../../entities/leadership";
 import type { RecordingSession } from "../../entities/recording";
 import type { ExcalidrawElementData } from "../../shared/types";
 
@@ -21,6 +22,8 @@ export type SceneState = {
   files: Record<string, unknown>;
   /** The code, in a coding session. */
   coding?: CodingFile;
+  /** The questions and your notes, in a leadership round. */
+  leadership?: LeadershipFile;
 };
 
 export type NameDialogState =
@@ -73,6 +76,7 @@ export function useCanvasProcess(options?: CanvasProcessOptions) {
       sceneRef.current.appState,
       sceneRef.current.files,
       sceneRef.current.coding,
+      sceneRef.current.leadership,
     );
     await saveCanvas(canvasId, data);
     void refreshCanvases();
@@ -91,6 +95,7 @@ export function useCanvasProcess(options?: CanvasProcessOptions) {
         },
         files: data.files ?? {},
         coding: data.coding,
+        leadership: data.leadership,
       };
       setActiveTheme(normalizeCanvasTheme(sceneRef.current.appState.theme));
       setInitialData({
@@ -128,6 +133,16 @@ export function useCanvasProcess(options?: CanvasProcessOptions) {
       const { coding } = sceneRef.current;
       if (!coding) return;
       sceneRef.current = { ...sceneRef.current, coding: { ...coding, ...change } };
+      scheduleSave();
+    },
+    [scheduleSave],
+  );
+
+  const handleNotesChange = useCallback(
+    (notes: StoryNote[]) => {
+      const { leadership } = sceneRef.current;
+      if (!leadership) return;
+      sceneRef.current = { ...sceneRef.current, leadership: { ...leadership, notes } };
       scheduleSave();
     },
     [scheduleSave],
@@ -282,6 +297,7 @@ export function useCanvasProcess(options?: CanvasProcessOptions) {
     openCanvas,
     handleSceneChange,
     handleCodingChange,
+    handleNotesChange,
     handleThemeChange,
     handleCreateCanvas,
     handleRenameCanvas,

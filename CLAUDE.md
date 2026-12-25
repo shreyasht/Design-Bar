@@ -4,7 +4,7 @@ Instructions for Claude when working on the Solve Out Loud codebase (built on Sy
 
 ## Project Overview
 
-Solve Out Loud (built on SystemDesign.ai) is a browser app, run locally with Claude Code or Codex (see LOCAL_SETUP.md) or as an Electron desktop app, for practicing system design, coding and low-level design interviews. Users draw architecture diagrams on an Excalidraw canvas, record their sessions (drawing + audio), interact with an AI interviewer chatbot, and receive AI-powered evaluations.
+Solve Out Loud (built on SystemDesign.ai) is a browser app, run locally with Claude Code or Codex (see LOCAL_SETUP.md) or as an Electron desktop app, for practicing system design, coding, low-level design and leadership interviews. Users draw architecture diagrams on an Excalidraw canvas, record their sessions (drawing + audio), interact with an AI interviewer chatbot, and receive AI-powered evaluations.
 
 ## Tech Stack
 
@@ -84,7 +84,7 @@ npm run build        # TypeScript compile + Vite build
 npm run local        # Local mode: build + start server at http://127.0.0.1:5180 (see LOCAL_SETUP.md)
 npm run build:web    # Plain web build (keys in Settings)
 npm run partner:check # Tries to talk the real AI partner round its limits (21 short requests)
-npm run judge:check  # Sample interviews against the real judge (uses the plan: 36 judge calls)
+npm run judge:check  # Sample interviews against the real judge (uses the plan: 42 judge calls)
 npm run dist:mac     # Build + package for macOS
 npm run dist:linux   # Build + package for Linux
 ```
@@ -103,6 +103,7 @@ npm run dist:linux   # Build + package for Linux
 - Coding interviews: `src/pages/CodingPage`, `src/features/coding`, `src/entities/coding`; saved as a canvas with `kind: "coding"`. The runner is `server/code-runner.mjs`: keep its limits and the request checks, and see "Running your code" in `docs/ARCHITECTURE.md`. Problems are written for this app; never copy text, examples or tests from LeetCode or similar sites
 - Low-level design interviews use the same page and runner, with `kind: "low-level-design"`; a problem with a `change` is one (`isLowLevelDesign`). Problems are in `designProblems.ts`, prompts in `buildLowLevelPrompt.ts` and `buildLowLevelJudgePrompt.ts`, the rubric in `lowLevelRubric.ts`. Hobbs must never hear that a change is coming or see the judge's notes. The coding screen and its prompts stay as they are
 - The AI partner in low-level design (`src/features/partner`, `src/processes/partner`) must never do the candidate's thinking: it asks about what's open, then writes only what they guided it to, checked again in `checkReply` and `lib/limits.ts`. It must never overwrite what the candidate typed (`codeEdits.ts`). It always runs on the smallest model (`onlyFamily`, `checkFamily` in the server) with no setting to change that and no quiet switch to a bigger one. After changing its prompt or limits, `npm run partner:check` tries it for real
+- Leadership rounds: `src/pages/ThemesPage`, `src/pages/LeadershipPage`, `src/features/leadership`, `src/entities/leadership`; saved with `kind: "leadership"`, and recognized in a recording by `interview.leadership`. Themes, questions and what a strong answer has are in `themes.ts`, written for this app: never copy a company's questions or principles. Hobbs must never see `strong`, coach or suggest an answer, and the judge must never make up a detail. Stories are about real people: they stay in the browser and the backup folder, out of git scorecards (`scorecard.ts`), and no sample may use a real one
 - The chatbot prompt is in `src/chatbot/buildChatbotPrompt.ts` — it keeps the AI in character as a human interviewer: it probes and pushes back, gives graduated hints when the candidate is stuck, never reveals the solution, and keeps replies short and plain because they're read aloud (browser speech, `src/shared/lib/audio/speech.ts`)
 
 ## Common Tasks

@@ -7,6 +7,7 @@ import type { RecordingSession } from "../../../entities/recording";
 import { isAgentQuestion } from "../../../shared/lib/agentQuestion";
 import { isLowLevelDesign } from "../../../entities/coding";
 import { CODING_RUBRIC } from "./codingRubric";
+import { LEADERSHIP_RUBRIC } from "./leadershipRubric";
 import { LOW_LEVEL_RUBRIC } from "./lowLevelRubric";
 
 export type RubricArea = {
@@ -277,6 +278,7 @@ export const RUBRIC: RubricArea[] = [
 
 /** The areas this interview is scored on, in order. */
 export function rubricFor(level: TargetLevel, session: RecordingSession): RubricArea[] {
+  if (session.interview?.leadership) return LEADERSHIP_RUBRIC;
   const rubric = isLowLevelDesign(session.coding) ? LOW_LEVEL_RUBRIC : session.coding ? CODING_RUBRIC : RUBRIC;
   return rubric.filter((a) => !a.when || a.when(level, session));
 }

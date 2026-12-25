@@ -1,12 +1,15 @@
 import type { WrittenPiece } from "../lib/codeEdits";
 
 /** What a session practises. Sessions from before coding interviews have no kind. */
-export type SessionKind = "system-design" | "coding" | "low-level-design";
+export type SessionKind = "system-design" | "coding" | "low-level-design" | "leadership";
+/** The two where you write code. */
+export type CodeKind = "coding" | "low-level-design";
 
 export const SESSION_KIND_LABELS: Record<SessionKind, string> = {
   "system-design": "System design",
   coding: "Coding",
   "low-level-design": "Low-level design",
+  leadership: "Leadership",
 };
 
 export type CodeLanguage = "java";

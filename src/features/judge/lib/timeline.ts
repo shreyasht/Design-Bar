@@ -336,6 +336,8 @@ function fit(line: Draft, guide: PhaseGuide, totalMs: number): number {
  */
 function splitPhases(lines: Line[], session: RecordingSession): Phase[] {
   if (lines.length === 0) return [];
+  // A leadership round is one long talk; the questions in it show where a story starts.
+  if (session.interview?.leadership) return [{ title: "The round", startMs: 0, endMs: session.durationMs, lines }];
   const PHASES = isLowLevelDesign(session.coding)
     ? LOW_LEVEL_PHASES.filter((p) => p.startsWith !== CHANGE || session.interview?.curveball)
     : session.coding ? CODING_PHASES : isAgentQuestion(session.question) ? AGENT_PHASES : DESIGN_PHASES;

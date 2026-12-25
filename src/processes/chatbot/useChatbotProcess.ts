@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ChatbotMessage, ChatbotState } from "../../entities/chatbot";
-import type { SessionKind } from "../../entities/coding";
+import type { CodeKind } from "../../entities/coding";
+import type { LeadershipQuestion } from "../../entities/leadership";
 import type { RecordedAction } from "../../features/recorder";
 import {
   NUDGE_RULES,
@@ -13,9 +14,9 @@ import {
   joinAnswer,
   shouldReask,
   takeYourTimeLine,
-  type CodeRound,
   type InterviewTiming,
   type PreparedReply,
+  type Round,
 } from "../../features/chatbot";
 import { loadChatDraft, saveChatDraft } from "../../shared/lib/storage/sessionDrafts";
 import { VoiceInput } from "../../features/chatbot";
@@ -58,10 +59,12 @@ type ChatbotProcessOptions = {
   getTiming?: () => InterviewTiming | undefined;
   /** What's on the canvas, as text, so the interviewer can follow the drawing; the code in a coding interview. */
   readCanvas?: () => string;
-  /** Which interview this is; decides how Hobbs behaves. */
-  kind?: SessionKind;
+  /** Set in interviews where you write code; decides how Hobbs behaves. */
+  kind?: CodeKind;
   /** Low-level design: the candidate works with an AI partner. */
   partner?: boolean;
+  /** Set in a leadership round: what he asks about. */
+  questions?: LeadershipQuestion[];
   /** When you last typed in the editor (Date.now()). Typing counts as being busy, so he waits. */
   lastTypedAt?: () => number | undefined;
   /** The interview is paused: Hobbs neither talks nor listens until it goes on. */
@@ -72,9 +75,12 @@ type ChatbotProcessOptions = {
 };
 
 export function useChatbotProcess(options: ChatbotProcessOptions) {
-  const { settings, chatbotStateRef, startedAtMs, getTiming, readCanvas, kind, partner, lastTypedAt, paused, canvasId, onRecordCustomEvent } = options;
+  const { settings, chatbotStateRef, startedAtMs, getTiming, readCanvas, kind, partner, questions, lastTypedAt, paused, canvasId, onRecordCustomEvent } = options;
   const level = normalizeTargetLevel(settings.targetLevel);
-  const round = useMemo<CodeRound | undefined>(() => (kind && kind !== "system-design" ? { kind, partner } : undefined), [kind, partner]);
+  const round = useMemo<Round | undefined>(
+    () => (questions ? { kind: "leadership", questions } : kind ? { kind, partner } : undefined),
+    [kind, partner, questions],
+  );
   const [chatbotState, setChatbotState] = useState<ChatbotState>(defaultChatbotState);
   const voiceInputRef = useRef<VoiceInput>();
   const loadedCanvasRef = useRef<string>();

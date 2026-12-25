@@ -5,13 +5,17 @@ import { ToastContainer } from "./widgets/ToastContainer";
 import { CodingPage } from "./pages/CodingPage";
 import { EditorPage } from "./pages/EditorPage";
 import { InterviewsPage } from "./pages/InterviewsPage";
+import { LeadershipPage } from "./pages/LeadershipPage";
 import { HomePage, NEW_INTERVIEW_PREFIX } from "./pages/HomePage";
 import { CodeProblemsPage, DesignProblemsPage } from "./pages/ProblemsPage";
 import { ScoresPage } from "./pages/ScoresPage";
 import { SettingsPage } from "./pages/SettingsPage";
+import { ThemesPage } from "./pages/ThemesPage";
 import { createCodingSession } from "./features/coding";
+import { createLeadershipRound } from "./features/leadership";
 import { setPendingQuestion, type SampleQuestion } from "./features/questions";
 import type { CodingProblem, SessionKind } from "./entities/coding";
+import type { ThemeId } from "./entities/leadership";
 import type { TargetLevel } from "./entities/settings";
 
 export function App() {
@@ -26,6 +30,11 @@ export function App() {
 
   async function newCodingSession(problem: CodingProblem, level: TargetLevel) {
     openInterview(await createCodingSession(problem, level));
+  }
+
+  async function newLeadershipRound(theme: ThemeId | undefined, level: TargetLevel) {
+    await createLeadershipRound(theme, level);
+    openInterview("leadership");
   }
 
   async function newSession(level: TargetLevel, sample?: SampleQuestion) {
@@ -51,6 +60,7 @@ export function App() {
               onOpenInterviews={() => openPage("interviews")}
               onOpenSettings={openSettings}
               onStartCoding={newCodingSession}
+              onSurpriseRound={(level) => newLeadershipRound(undefined, level)}
               onNewSession={newSession}
               onBrowseProblems={openProblems}
             />
@@ -62,6 +72,10 @@ export function App() {
             <DesignProblemsPage onGoHome={goHome} onStart={(q, level) => newSession(level, q)} />
           ) : shown === "coding-problems" || shown === "low-level-design-problems" ? (
             <CodeProblemsPage kind={shown === "coding-problems" ? "coding" : "low-level-design"} onGoHome={goHome} onStart={newCodingSession} />
+          ) : shown === "leadership-problems" ? (
+            <ThemesPage onGoHome={goHome} onStart={newLeadershipRound} />
+          ) : shown === "leadership" ? (
+            <LeadershipPage onGoHome={goHome} onOpenSettings={openSettings} backRef={backRef} />
           ) : shown === "coding" || shown === "low-level-design" ? (
             <CodingPage kind={shown} onGoHome={goHome} onOpenSettings={openSettings} backRef={backRef} />
           ) : (

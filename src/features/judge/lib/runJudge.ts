@@ -2,6 +2,7 @@ import { chatCompletion, type ChatMessage } from "../../../shared/lib/ai/chatCom
 import { LOCAL_AI, localModelName, type ChatPicture } from "../../../shared/lib/ai/localMode";
 import type { RecordingSession } from "../../../entities/recording";
 import type { JudgeStatus } from "../../../entities/recording";
+import { strongRoundPoints } from "../api/buildLeadershipJudgePrompt";
 import { buildJudgePrompt, buildStrongAnswerPrompt } from "../api/buildJudgePrompt";
 import type { JudgeReport } from "../model/types";
 import { rubricFor } from "../model/rubric";
@@ -38,8 +39,9 @@ export async function runJudge(
     const interview = readInterview(session);
     const areas = rubricFor(level, session).map((a) => a.name);
 
-    let points: string[] = [];
-    if (session.question?.trim()) {
+    const planned = session.interview?.leadership;
+    let points = planned ? strongRoundPoints(planned) : [];
+    if (!planned && session.question?.trim()) {
       running("Listing what a strong answer covers");
       try {
         const key = await ask(buildStrongAnswerPrompt(session.question.trim(), level, session.coding));

@@ -1,0 +1,62 @@
+{
+  "telling-a-story": {
+    "about": "Setting a story up briefly, spending most of it on what you did, and ending with the result",
+    "links": [
+      { "title": "Using the STAR method for your next behavioral interview", "source": "MIT Career Advising", "url": "https://capd.mit.edu/resources/the-star-method-for-behavioral-interviews/" }
+    ]
+  },
+  "preparing-stories": {
+    "about": "Choosing which stories to prepare, and practicing them before the interview",
+    "links": [
+      { "title": "Behavioral interviews for software engineers: how to prepare", "source": "Tech Interview Handbook", "url": "https://www.techinterviewhandbook.org/behavioral-interview/" }
+    ]
+  },
+  "low-performers": {
+    "about": "Weak performance: what's behind it, acting early and fairly, and what to do when it doesn't get better",
+    "links": [
+      { "title": "Dealing with underperformance", "source": "Jos Visser", "url": "https://josvisser.substack.com/p/dealing-with-underperformance" },
+      { "title": "Upholding standards, underperformance and terminations", "source": "37signals", "url": "https://basecamp.com/managers/underperformance-and-terminations" }
+    ]
+  },
+  "hiring": {
+    "about": "Deciding what a role needs, and judging candidates on evidence",
+    "links": [
+      { "title": "A guide to structured interviewing for better hiring practices", "source": "Google re:Work", "url": "https://rework.withgoogle.com/intl/en/guides/a-guide-to-structured-interviewing-for-better-hiring-practices" }
+    ]
+  },
+  "coaching": {
+    "about": "Helping someone grow: asking before telling, and leaving the next step to them",
+    "links": [
+      { "title": "Coach using the GROW model", "source": "Google re:Work", "url": "https://rework.withgoogle.com/intl/en/guides/coach-using-the-grow-model" }
+    ]
+  },
+  "conflict": {
+    "about": "Conflict in or around a team: hearing each side, and agreeing on how to go on",
+    "links": [
+      { "title": "How to handle team conflict as a first-time manager", "source": "Atlassian", "url": "https://www.atlassian.com/blog/leadership/how-to-handle-team-conflict-as-a-first-time-manager" }
+    ]
+  },
+  "influence-and-managing-up": {
+    "about": "Leading without authority, and working with the people above you",
+    "links": [
+      { "title": "Staying aligned with authority", "source": "Will Larson", "url": "https://lethain.com/staying-aligned-with-authority/" },
+      { "title": "What is managing up?", "source": "Built In", "url": "https://builtin.com/articles/managing-up" }
+    ]
+  },
+  "saying-no": {
+    "about": "Turning requests down by explaining what the team can do and what comes first",
+    "links": [{ "title": "Saying no", "source": "Will Larson", "url": "https://lethain.com/saying-no/" }]
+  },
+  "learning-from-failure": {
+    "about": "Looking at what went wrong without blame, and changing something because of it",
+    "links": [{ "title": "Postmortem culture: learning from failure", "source": "Google SRE Book", "url": "https://sre.google/sre-book/postmortem-culture/" }]
+  },
+  "leading-change": {
+    "about": "Planning a re-org and telling people about it",
+    "links": [{ "title": "Running an engineering reorg", "source": "Will Larson", "url": "https://lethain.com/running-an-engineering-reorg/" }]
+  },
+  "deciding-when-people-disagree": {
+    "about": "Who decides when a team can't agree, and how everyone stands behind it afterwards",
+    "links": [{ "title": "How to disagree and commit like Switzerland", "source": "Daniel Doubrovkine", "url": "https://code.dblock.org/2025/08/03/how-to-disagree-and-commit-like-switzerland.html" }]
+  }
+}

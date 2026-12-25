@@ -27,13 +27,20 @@ export const LOW_LEVEL_PACING: Pacing = {
   timeUpNoExtension: "We're at time. Take a minute to sum up your design and what you'd do next, and then we'll stop there.",
 };
 
+export const LEADERSHIP_PACING: Pacing = {
+  tenLeft: "We've got about ten minutes left, so I may move us along a little faster.",
+  fiveLeft: "About five minutes left. Looking back at what you've told me, what would you do differently today?",
+  timeUp: "We're at time. Finish what you were saying. If you need longer, you can extend the time.",
+  timeUpNoExtension: "We're at time. Finish what you were saying, and then we'll stop there.",
+};
+
 type ClockOptions = {
   recording: ReturnType<typeof useRecordingProcess>;
   chatbot: ReturnType<typeof useChatbotProcess>;
   chatbotStateRef: MutableRefObject<ChatbotState>;
   pacing: Pacing;
   /** The one change to the question partway through: when it's due, and what he says. */
-  curveball: {
+  curveball?: {
     enabled: boolean;
     isDue: (clock: { elapsedMs: number; leftMs: number; meta: InterviewMeta }) => boolean;
     write: () => Promise<string>;
@@ -77,7 +84,7 @@ export function useInterviewClock(options: ClockOptions) {
         return;
       }
       if (
-        curveball.enabled &&
+        curveball?.enabled &&
         !meta.curveball &&
         !curveballPendingRef.current &&
         curveball.isDue({ elapsedMs: elapsed, leftMs: left, meta }) &&

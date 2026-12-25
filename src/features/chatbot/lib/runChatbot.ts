@@ -1,9 +1,11 @@
 import { chatCompletion } from "../../../shared/lib/ai/chatCompletion";
 import type { ChatbotMessage } from "../../../entities/chatbot";
-import type { SessionKind } from "../../../entities/coding";
+import type { CodeKind } from "../../../entities/coding";
+import type { LeadershipQuestion } from "../../../entities/leadership";
 import { targetLevelLabels, type TargetLevel } from "../../../entities/settings/model/types";
 import { isAgentQuestion } from "../../../shared/lib/agentQuestion";
 import { buildCodingSystemPrompt, codingNow } from "../api/buildCodingPrompt";
+import { buildLeadershipSystemPrompt, leadershipNow } from "../api/buildLeadershipPrompt";
 import { buildLowLevelSystemPrompt, lowLevelNow } from "../api/buildLowLevelPrompt";
 import {
   buildChatbotMessages,
@@ -12,8 +14,8 @@ import {
   type InterviewTiming,
 } from "../api/buildChatbotPrompt";
 
-/** Set in interviews where you write code. */
-export type CodeRound = { kind: Exclude<SessionKind, "system-design">; partner?: boolean };
+/** Set in every interview but system design. */
+export type Round = { kind: CodeKind; partner?: boolean } | { kind: "leadership"; questions: LeadershipQuestion[] };
 
 export async function askChatbot(
   apiKey: string,
@@ -27,14 +29,17 @@ export async function askChatbot(
   onDelta?: (text: string) => void,
   /** The canvas as text (see sceneGraph.ts), so he can follow the drawing; the code where you write code. */
   canvas?: string,
-  round?: CodeRound,
+  round?: Round,
   signal?: AbortSignal,
 ): Promise<string> {
   const lowLevel = round?.kind === "low-level-design";
-  const systemPrompt = round
-    ? (lowLevel ? buildLowLevelSystemPrompt : buildCodingSystemPrompt)(interviewQuestion, targetLevelLabels[level], interviewerName, level, round.partner)
-    : buildChatbotSystemPrompt(interviewQuestion, level, interviewerName);
-  const now = (lowLevel ? lowLevelNow : round ? codingNow : designNow)(timing, canvas);
+  const systemPrompt =
+    round?.kind === "leadership"
+      ? buildLeadershipSystemPrompt(round.questions, level, interviewerName)
+      : round
+        ? (lowLevel ? buildLowLevelSystemPrompt : buildCodingSystemPrompt)(interviewQuestion, targetLevelLabels[level], interviewerName, level, round.partner)
+        : buildChatbotSystemPrompt(interviewQuestion, level, interviewerName);
+  const now = round?.kind === "leadership" ? leadershipNow(round.questions, timing) : (lowLevel ? lowLevelNow : round ? codingNow : designNow)(timing, canvas);
   const messages = buildChatbotMessages(systemPrompt, history, question, now);
   return chatCompletion(apiKey, model, messages, {
     temperature: 0.6,

@@ -1,4 +1,4 @@
-// Made-up interviews (three system design, two about building AI agents, two coding, two low-level design) with the scores a fair judge should give them.
+// Made-up interviews (three system design, two about building AI agents, two coding, two low-level design, two leadership rounds) with the scores a fair judge should give them.
 // Used offline in the tests (with stand-in judge replies) and by
 // `npm run judge:check`, which puts them in front of your real judge.
 
@@ -576,3 +576,94 @@ const weakLowLevel: Sample = {
 };
 
 export const LOW_LEVEL_SAMPLES: Sample[] = [strongLowLevel, weakLowLevel];
+
+const strongLeadership: Sample = {
+  id: "strong-leadership",
+  level: "em",
+  overall: [4, 5],
+  areas: {
+    "Real Stories": [4, 5],
+    "Your Part": [3, 5],
+    Judgment: [3, 5],
+    "Care and Directness": [4, 5],
+    "Holding Up": [4, 5],
+    Learning: [3, 5],
+  },
+  session: new InterviewBuilder({ id: "sample-strong-leadership", title: "Surprise round", question: "", minutes: 38 })
+    .round([
+      { theme: "low-performer", question: "Tell me about someone in your team who wasn't doing the job. How did you find out, and what did you do?" },
+      { theme: "saying-no", question: "Think of a time you had more to do than your team could handle. What did you drop, and who did you have to tell?" },
+      { theme: "failure", question: "Tell me about a mistake you made as a manager. Who paid for it?" },
+    ])
+    .asks("0:05", "Hi, I'm Hobbs. Welcome to your interview. I'd like to hear about things that really happened to you at work. You can leave out names. Tell me about someone in your team who wasn't doing the job. How did you find out, and what did you do?")
+    .say("0:40", "Sure. This is about an engineer who had been one of my best for two years and then stopped finishing things. I had eight people building the checkout for an online garden shop. In spring his pull requests sat open for two weeks, and twice someone else quietly finished his work the night before a release.")
+    .asks("1:50", "How did you first notice?")
+    .say("2:05", "Late, honestly. Another engineer told me she was tired of cleaning up after him. I looked back, and it had been going on for about six weeks. I'd put it down to a busy time, because I liked him and didn't want to see it.")
+    .asks("2:50", "What did you say to him?")
+    .say("3:05", "I took our next one to one and told him in the first minute. I said, the last three things you took on were finished by somebody else, and I need to understand what's going on. Then I stopped talking. He was quiet for a while and said he'd been moved onto the payment code and had no idea how it worked, and was too embarrassed to ask, after two years.")
+    .asks("4:20", "Okay. And then?")
+    .say("4:30", "I had two ways to go. I could move him back to what he knew, which would have been easy for him, but the others already felt it was unfair. Or keep him on payments with help. I kept him on it, because he'd have hit the same wall again a year later. We agreed on two things in writing: one small payment change finished every week for six weeks, and half an hour with our payments engineer every morning. I told him that if it didn't work by the end of May, we'd talk about a different role.")
+    .asks("6:00", "How did he take that last part?")
+    .say("6:10", "Badly at first. He asked if I was building a case against him. I said no, but that I'd rather he heard it from me now than be surprised in June. That was a hard ten minutes.")
+    .asks("7:00", "What came of it?")
+    .say("7:10", "He finished five of the six. By August he was the one reviewing payment changes, and our open pull requests went from about eleven days to three. The engineer who'd complained told me she'd stopped working evenings. What I didn't fix well was with her: I should have told her in the first week that I was dealing with it, she thought for a month that I hadn't listened.")
+    .asks("9:00", "What would you do differently?")
+    .say("9:10", "Move people onto new code with a partner from day one. I did that with the next two people I moved, and I now look at how long work sits open every Friday, so I don't have to wait until somebody is angry.")
+    .asks("11:00", "Thanks. Let's go to another one. Think of a time you had more to do than your team could handle. What did you drop, and who did you have to tell?")
+    .say("11:30", "Last autumn. We had a fixed date for the winter sale, a new gift voucher feature, and the tax change for a second country. Five weeks and work for about nine. I put the three next to each other with our product manager. The tax change had a fine behind it, the sale was a third of the year's income. The vouchers had a guess of two percent more sales behind them, so I wanted those out.")
+    .asks("12:50", "Who was unhappy?")
+    .say("13:00", "The head of marketing, who had already printed the vouchers in the catalogue. I hadn't known that. I went to see her myself the same afternoon, instead of letting her read it in the plan. I told her we wouldn't make it, why, and that I'd rather say it in October than in December.")
+    .asks("14:10", "What did she say?")
+    .say("14:20", "That I'd made her look foolish. And from her side that was fair, she'd asked in August and somebody in my team had said it should be fine. So I changed my plan a bit. We gave her a voucher that customer service could enter by hand. It took one of my engineers three days, and it kept the promise in the catalogue.")
+    .asks("15:30", "Was it the right call?")
+    .say("15:40", "I think so. The sale ran without an outage and the tax change was live nine days early. They sold about four hundred vouchers by hand, which was too much work for customer service, and I'd underestimated that. They let me know. We built the real thing in January, and since then only I give dates to other departments.")
+    .asks("18:00", "Got it. Tell me about a mistake you made as a manager. Who paid for it?")
+    .say("18:20", "I promoted someone to team lead because I needed one, not because she wanted it. My team had grown to eleven and I was drowning. She was the strongest engineer, I asked her on a Thursday, she said she'd try, and I heard yes.")
+    .asks("19:20", "What did you miss?")
+    .say("19:30", "She'd told me in the spring that what she loved was building things on her own. It was in my own notes. I read them afterwards. In the meeting she asked twice whether she could go back if it didn't work, and I said we'd see, when I should have asked why she wanted to know.")
+    .asks("20:40", "And who paid for it?")
+    .say("20:50", "She did. She worked evenings to keep coding, her two new reports got one to ones that were cancelled every other week, and after five months she handed in her notice. I sat down with her and said, this is on me, I gave you a job I needed done and called it a promotion. I offered her the old role with the same pay. She stayed four more months and then left anyway.")
+    .asks("22:30", "What do you do now?")
+    .say("22:40", "I ask people to try it for three months first, with one report, and we write down on day one how to go back without losing face. Two people have done it since. One is a lead now, and one went back to engineering and told me she was glad it had been that easy.")
+    .clock("35:00", "ten-left-45", "We've got about ten minutes left, so I may move us along a little faster.")
+    .say("35:30", "That's fine. If I look back at the three, I found out late each time because I waited for somebody to come to me. That's the thing I've worked on most.")
+    .build(),
+};
+
+const weakLeadership: Sample = {
+  id: "weak-leadership",
+  level: "em",
+  overall: [1, 2],
+  areas: {
+    "Real Stories": [1, 2],
+    "Your Part": [1, 2],
+    Results: [1, 2],
+    "Holding Up": [1, 2],
+    Learning: [1, 2],
+  },
+  session: new InterviewBuilder({ id: "sample-weak-leadership", title: "Conflict", question: "", minutes: 17 })
+    .round([{ theme: "conflict", question: "Tell me about two people in your team who couldn't work together. What did you do?" }])
+    .asks("0:05", "Hi, I'm Hobbs. Welcome to your interview. I'd like to hear about things that really happened to you at work. You can leave out names. Tell me about two people in your team who couldn't work together. What did you do?")
+    .say("0:35", "So generally I think conflict is healthy in a team, as long as it's respectful. I always tell people that communication is the key. When there's a conflict I would usually bring both sides together and find a win-win.")
+    .asks("1:20", "Tell me about one time that happened.")
+    .say("1:35", "Okay, there was a situation where backend and frontend had different opinions on the API. We had a lot of meetings about it, and we aligned, and in the end it went really well.")
+    .asks("2:20", "What did you do yourself?")
+    .say("2:30", "We discussed it as a team. I was driving the alignment basically.")
+    .asks("3:00", "What did you say to them?")
+    .say("3:10", "I don't remember exactly. Just that we have to be professional and think of the customer.")
+    .asks("4:00", "What did each of them want?")
+    .say("4:15", "The backend guy was just stubborn, he was like that with everybody. The frontend people were more reasonable.")
+    .asks("5:00", "How would he tell this story?")
+    .say("5:15", "He would probably say he was right. But everybody knew how he was.")
+    .asks("6:00", "How did it end?")
+    .say("6:10", "They worked it out. Everybody was happy with the solution and the project was a success.")
+    .asks("7:00", "How could you tell they were happy?")
+    .say("7:10", "There were no more complaints. The atmosphere was better.")
+    .asks("8:00", "What would you do differently today?")
+    .say("8:15", "Not much really. Maybe communicate even more. I'm a bit of a perfectionist, so I care too much sometimes.")
+    .asks("10:00", "Is there another time, maybe one that went worse?")
+    .say("10:20", "I can't think of one. I usually don't have conflicts, I get along with everybody.")
+    .build(),
+};
+
+export const LEADERSHIP_SAMPLES: Sample[] = [strongLeadership, weakLeadership];

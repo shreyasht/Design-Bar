@@ -47,6 +47,7 @@ describe("combining runs", () => {
     wentWell: [],
     toImprove: [],
     strongAnswer: [],
+    stories: [],
     removedClaims: 0,
     ...extra,
   });

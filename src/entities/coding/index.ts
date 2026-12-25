@@ -1,5 +1,6 @@
 export type {
   CodeCall,
+  CodeKind,
   CodeLanguage,
   CodeRun,
   CodingFile,

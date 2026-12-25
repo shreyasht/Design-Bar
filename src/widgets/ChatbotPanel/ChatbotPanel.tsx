@@ -24,6 +24,7 @@ type ChatbotPanelProps = {
   interviewerName?: string;
   /** Shown before anything has been said. */
   emptyHint?: string;
+  placeholder?: string;
 };
 
 function MessageBubble({ message, interviewerName }: { message: ChatbotMessage; interviewerName: string }) {
@@ -70,6 +71,7 @@ export function ChatbotPanel({
   onToggleConversation,
   interviewerName = "Hobbs",
   emptyHint = "Ask clarifying questions about the design problem — just like a real interview.",
+  placeholder = "Type a question...",
 }: ChatbotPanelProps) {
   const [input, setInput] = useState("");
   const scrollEndRef = useRef<HTMLDivElement>(null);
@@ -195,7 +197,7 @@ export function ChatbotPanel({
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder={paused ? "The interview is paused" : "Type a question..."}
+            placeholder={paused ? "The interview is paused" : placeholder}
             className="chatbot-text-input"
             disabled={state.isThinking || paused}
           />

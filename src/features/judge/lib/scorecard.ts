@@ -3,6 +3,7 @@
 
 import { LOCAL_AI } from "../../../shared/lib/ai/localMode";
 import { isLowLevelDesign, runSummary } from "../../../entities/coding";
+import { themeOf } from "../../../entities/leadership";
 import type { JudgeObservation, JudgeReport, RecordingSession } from "../../../entities/recording";
 import { EXTENSION_MINUTES } from "../../../entities/recording/model/types";
 import { formatDuration } from "../../../shared/utils/utils";
@@ -62,6 +63,7 @@ export function buildScorecard(
   const lines: string[] = [];
   lines.push(`# ${title}`);
   lines.push("");
+  if (meta?.leadership) lines.push("- **Interview:** leadership round");
   const lowLevel = isLowLevelDesign(session.coding);
   if (session.coding) lines.push(`- **Interview:** ${lowLevel ? "low-level design" : "coding"} (Java)`);
   lines.push(`- **Date:** ${new Date(session.startedAt).toLocaleString()}`);
@@ -70,14 +72,24 @@ export function buildScorecard(
   lines.push(
     `- **${status.completed ? "Overall score" : "Score so far"}:** ${report.overallScore}/5 (3 = meets the bar for the target level)`,
   );
-  if (report.levelVerdict) lines.push(`- **Verdict:** ${report.levelVerdict}`);
+  if (report.levelVerdict && !meta?.leadership) lines.push(`- **Verdict:** ${report.levelVerdict}`);
   if (report.runScores) lines.push(`- **Judging runs:** ${report.runScores.join(", ")} (the score is the middle one)`);
   lines.push(`- **Duration:** ${formatDuration(session.durationMs)}`);
   if (meta) {
     lines.push(
       `- **Time:** planned ${meta.baseMinutes} min, ${meta.extensions} of 2 extensions used (${meta.extensions * EXTENSION_MINUTES} extra min)`,
     );
-    lines.push(`- **${lowLevel ? "Change" : session.coding ? "Follow-up" : "Curveball"}:** ${meta.curveball ? meta.curveball.text : "none"}`);
+    if (!meta.leadership) lines.push(`- **${lowLevel ? "Change" : session.coding ? "Follow-up" : "Curveball"}:** ${meta.curveball ? meta.curveball.text : "none"}`);
+  }
+  if (meta?.leadership) {
+    // The stories are about real people, so they stay out of git: no question, quote or written feedback.
+    const told = report.stories ?? [];
+    if (told.length) lines.push("", "## Stories", "", "| Themes | Would it hold up |", "|---|---|");
+    for (const s of told) lines.push(`| ${s.themes.map((id) => themeOf(id).title).join(", ")} | ${s.strength}/5 |`);
+    lines.push("", "## Scores", "", "| Area | Score |", "|---|---|");
+    for (const d of report.dimensions) lines.push(`| ${d.name} | ${d.score}/5 |`);
+    lines.push("", "The stories, quotes and written feedback are only in Solve Out Loud, on your computer.", "", `_Saved by ${appName} on ${new Date().toLocaleString()}._`, "");
+    return lines.join("\n");
   }
   if (session.question) {
     lines.push("");

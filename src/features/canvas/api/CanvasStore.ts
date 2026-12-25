@@ -3,6 +3,7 @@ import type { CanvasMeta, CanvasIndex, ExcalidrawFile, CanvasTheme } from "../..
 import { normalizeCanvasTheme } from "../../../entities/canvas";
 import type { ExcalidrawElementData } from "../../../shared/types";
 import type { CodingFile, SessionKind } from "../../../entities/coding";
+import type { LeadershipFile } from "../../../entities/leadership";
 
 export type { CanvasMeta, CanvasIndex, ExcalidrawFile, CanvasTheme };
 export { normalizeCanvasTheme };
@@ -40,6 +41,7 @@ export async function loadCanvas(canvasId: string): Promise<ExcalidrawFile> {
     version: data.version,
     source: data.source,
     ...(data.coding && { coding: data.coding }),
+    ...(data.leadership && { leadership: data.leadership }),
   };
 }
 
@@ -52,6 +54,7 @@ export function serializeCanvas(
   appState: Record<string, unknown>,
   files: Record<string, unknown>,
   coding?: CodingFile,
+  leadership?: LeadershipFile,
 ) {
   const serialized = JSON.parse(
     serializeAsJSON(elements as never, appState as never, files as never, "local"),
@@ -61,5 +64,6 @@ export function serializeCanvas(
     theme: appState.theme,
   });
   if (coding) serialized.coding = coding;
+  if (leadership) serialized.leadership = leadership;
   return serialized;
 }

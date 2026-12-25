@@ -11,7 +11,9 @@ type StandIn = {
   areas: Area[];
   wentWell: [title: string, note: string, quote: string][];
   toImprove: [title: string, note: string, proof: string | string[], how: string, say: string, read: string[]][];
-  strongAnswer: { points: string[]; status: ("covered" | "partly" | "missed")[] };
+  /** No points for a leadership round, whose list is written down in the app. */
+  strongAnswer: { points?: string[]; status: ("covered" | "partly" | "missed")[] };
+  stories?: { title: string; themes: string[]; strength: number; situation?: string; did?: string; result?: string; fix: string }[];
 };
 
 const STAND_INS: Record<string, StandIn> = {
@@ -291,14 +293,89 @@ const STAND_INS: Record<string, StandIn> = {
       status: ["missed", "missed", "missed", "missed", "covered", "missed"],
     },
   },
+  "strong-leadership": {
+    overall: 4,
+    verdict: "Hire at Engineering Manager: honest stories about people, told directly, that got more exact the deeper the interviewer went.",
+    areas: [
+      ["Real Stories", 4, ["Picks a story where it was hard to look.", "I'd put it down to a busy time, because I liked him and didn't want to see it"]],
+      ["Your Part", 4, ["Gives the words used.", "the last three things you took on were finished by somebody else, and I need to understand what's going on"]],
+      ["Judgment", 4, ["Weighs two ways to go.", "I could move him back to what he knew, which would have been easy for him, but the others already felt it was unfair"]],
+      ["Care and Directness", 4, ["Goes in person, early.", "I went to see her myself the same afternoon, instead of letting her read it in the plan"]],
+      ["Results", 4, ["Gives numbers.", "our open pull requests went from about eleven days to three"]],
+      ["Holding Up", 4, ["Brings up the weak spot unasked.", "It was in my own notes. I read them afterwards."]],
+      ["Learning", 4, ["Shows it with a later time.", "I did that with the next two people I moved"]],
+      ["Telling It", 4, ["Says what the story is about first.", "This is about an engineer who had been one of my best for two years and then stopped finishing things"]],
+    ],
+    wentWell: [
+      ["You told him in the first minute", "He knew what the talk was about at once, and had room to explain.", "Then I stopped talking"],
+      ["You owned the bad promotion", "You said whose fault it was, to her and here.", "this is on me, I gave you a job I needed done and called it a promotion"],
+    ],
+    toImprove: [
+      ["Say why the first way was wrong for him", "You chose between two ways, but his view of it is missing.", "I kept him on it, because he'd have hit the same wall again a year later", "Say what the person wanted, too. Interviewers listen for whether they were asked.", "I asked which of the two he'd choose, and he said [what he said].", ["low-performers"]],
+      ["Put a cost on what you dropped", "The vouchers cost customer service more than you planned, but not how much.", "They let me know", "Add the number, even a rough one, so the listener can weigh your call.", "It cost customer service about [hours] in December.", ["saying-no"]],
+      ["Say what the team saw", "We don't hear how you told the others about the promotion that failed.", ["told the team", "told everyone"], "After a story about one person, add one sentence about the rest of the team.", "I told the team that [what you told them].", ["telling-a-story"]],
+    ],
+    strongAnswer: { status: ["covered", "covered", "covered", "covered", "covered", "covered", "covered", "covered"] },
+    stories: [
+      {
+        title: "The engineer who stopped finishing things",
+        themes: ["low-performer", "growing-people"],
+        strength: 4,
+        situation: "This is about an engineer who had been one of my best for two years and then stopped finishing things.",
+        did: "We agreed on two things in writing: one small payment change finished every week for six weeks",
+        result: "He finished five of the six. By August he was the one reviewing payment changes",
+        fix: "Add what he wanted when you chose between the two ways.",
+      },
+      {
+        title: "The vouchers that had to wait",
+        themes: ["saying-no", "not-a-theme"],
+        strength: 4,
+        situation: "Five weeks and work for about nine.",
+        did: "I went to see her myself the same afternoon",
+        result: "we doubled the revenue of the whole company that winter", // never said
+        fix: "Say what it cost customer service.",
+      },
+    ],
+  },
+  "weak-leadership": {
+    overall: 2,
+    verdict: "Leans no hire at Engineering Manager: one story, told in general terms, with no part of their own in it.",
+    areas: [
+      ["Real Stories", 1, ["Starts with opinions.", "generally I think conflict is healthy in a team"]],
+      ["Your Part", 1, ["Asked for it, and it's still the team.", "We discussed it as a team. I was driving the alignment basically"]],
+      ["Judgment", 1, ["No reasons.", "I would usually bring both sides together and find a win-win"]],
+      ["Care and Directness", 1, ["Blames the one who isn't there.", "The backend guy was just stubborn, he was like that with everybody"]],
+      ["Results", 1, ["Nothing behind it.", "Everybody was happy with the solution and the project was a success"]],
+      ["Holding Up", 1, ["Can't give the words.", "I don't remember exactly"]],
+      ["Learning", 1, ["A strength dressed up as a mistake.", "I'm a bit of a perfectionist, so I care too much sometimes"]],
+      ["Telling It", 2, ["Has to be steered back.", "generally I think conflict is healthy in a team"]],
+    ],
+    wentWell: [["You kept your answers short", "The interviewer had room to ask.", "There were no more complaints"]],
+    toImprove: [
+      ["Say what you did", "You were asked twice, and it stayed with the team.", "We discussed it as a team. I was driving the alignment basically", "Interviewers want to know what would have been different without you. Start sentences with I and a verb: I asked, I told, I decided.", "I sat down with [who] and asked [what].", ["telling-a-story"]],
+      ["Tell the other side fairly", "Calling him stubborn tells us about you, not about him.", "The backend guy was just stubborn, he was like that with everybody", "Say what he wanted and why it made sense to him.", "He wanted [what], because [his reason].", ["conflict"]],
+      ["End with something people could see", "A success without a sign of it can't be believed.", "Everybody was happy with the solution and the project was a success", "Name one thing that changed: a number, a date, or what the two did together afterwards.", "After that the two of them [what they did].", ["preparing-stories"]],
+    ],
+    strongAnswer: { status: ["missed", "missed", "missed", "missed", "missed", "missed", "missed", "missed"] },
+    stories: [
+      {
+        title: "Backend and frontend disagree on the API",
+        themes: ["conflict"],
+        strength: 1,
+        situation: "backend and frontend had different opinions on the API",
+        result: "They worked it out. Everybody was happy with the solution",
+        fix: "Say what you did yourself, in one sentence that starts with I.",
+      },
+    ],
+  },
 };
 
 const proof = (p: string | string[]) => (typeof p === "string" ? { line: "L1", quote: p } : { missing: p });
 const clamp = (n: number) => Math.min(5, Math.max(1, n));
 
 /**
- * What a judge might answer: first the list of what a strong answer covers, then three
- * runs. The second run is one point off everywhere. The third is wildly off, and every
+ * What a judge might answer: first the list of what a strong answer covers (not in a
+ * leadership round), then three runs. The second run is one point off everywhere. The third is wildly off, and every
  * quote in it is made up.
  */
 export function standInReplies(id: string): string[] {
@@ -317,6 +394,14 @@ export function standInReplies(id: string): string[] {
     levelVerdict: s.verdict,
     wentWell: s.wentWell.map(([title, note, quote]) => ({ title, note, line: "L2", quote })),
     toImprove: s.toImprove.map(([title, note, p, how, say, read]) => ({ title, note, ...proof(p), how, say, read })),
+    ...(s.stories && {
+      stories: s.stories.map(({ situation, did, result, ...rest }) => ({
+        ...rest,
+        ...(situation && { situation: { line: "L2", quote: situation } }),
+        ...(did && { did: { line: "L2", quote: did } }),
+        ...(result && { result: { line: "L2", quote: result } }),
+      })),
+    }),
   });
   const madeUp = { ...reply(0), overallScore: wild, levelVerdict: "Made up." };
   madeUp.dimensions = madeUp.dimensions.map((d) => ({
@@ -325,7 +410,7 @@ export function standInReplies(id: string): string[] {
     observations: [{ note: "Invented.", line: "L4", quote: "we would use quantum entanglement to synchronise every penguin" }],
   }));
   return [
-    JSON.stringify({ points: s.strongAnswer.points }),
+    ...(s.strongAnswer.points ? [JSON.stringify({ points: s.strongAnswer.points })] : []),
     JSON.stringify(reply(0)),
     "```json\n" + JSON.stringify(reply(off), null, 2) + "\n```",
     `Here is my evaluation:\n${JSON.stringify(madeUp)}`,

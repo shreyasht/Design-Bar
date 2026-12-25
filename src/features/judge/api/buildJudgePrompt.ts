@@ -6,6 +6,7 @@ import { LEVEL_BARS, barFor, rubricFor } from "../model/rubric";
 import { AGENT_READING_LIST, READING_LIST } from "../model/readingList";
 import { isAgentQuestion } from "../../../shared/lib/agentQuestion";
 import { buildCodingJudgePrompt, buildCodingStrongAnswerPrompt } from "./buildCodingJudgePrompt";
+import { buildLeadershipJudgePrompt } from "./buildLeadershipJudgePrompt";
 import { buildLowLevelJudgePrompt, buildLowLevelStrongAnswerPrompt } from "./buildLowLevelJudgePrompt";
 import { clock, clockText, interviewText, lineText, rubricText, scoringRules, strongAnswerText } from "./judgeText";
 import type { Interview, Line } from "../lib/timeline";
@@ -31,6 +32,7 @@ export function buildJudgePrompt(
   strongAnswer: string[],
   targetLevel?: TargetLevel,
 ): ChatMessage[] {
+  if (session.interview?.leadership) return buildLeadershipJudgePrompt(session, interview, strongAnswer, normalizeTargetLevel(targetLevel));
   if (isLowLevelDesign(session.coding)) return buildLowLevelJudgePrompt(session, interview, strongAnswer, targetLevel);
   if (session.coding) return buildCodingJudgePrompt(session, interview, strongAnswer, targetLevel);
   const level = normalizeTargetLevel(targetLevel);

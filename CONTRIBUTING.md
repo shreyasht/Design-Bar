@@ -65,11 +65,17 @@ Problems are in `src/features/coding/model/designProblems.ts`, with numbers of t
 - Put two very different designs in `test/fixtures/designs/<id>/`, `many-classes.java` and `one-class.java`,
   and both again with the change built (`many-classes.changed.java`). All of them have to pass.
 
+## Adding to the leadership round
+
+Themes and their questions are in `src/entities/leadership/model/themes.ts`. Write them yourself: don't copy a
+company's questions or principles, and don't name a company. The questions for `lead` must work for someone who
+manages nobody. What a strong answer has goes in `strong`, in plain words; Hobbs never sees it.
+
 ## Adding to the reading list
 
 After an interview, the feedback links to articles on the topics to work on. The judge only names topics;
 the links come from `reading-list.json` (system design), `agent-reading-list.json` (added to it for
-problems about AI agents), `coding-reading-list.json` and `low-level-reading-list.json` in
+problems about AI agents), `coding-reading-list.json`, `low-level-reading-list.json` and `leadership-reading-list.json` in
 `src/features/judge/model/`. To add one, put a title, a source and an
 address under a topic that's already there, or add a topic with a short `about`, which is what the judge
 chooses by.
@@ -86,9 +92,10 @@ chooses by.
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#when-you-stop) explains how judging works. The rubric is in
 `src/features/judge/model/rubric.ts` and the instructions in `src/features/judge/api/buildJudgePrompt.ts`;
 coding interviews have `codingRubric.ts` and `buildCodingJudgePrompt.ts`, low-level design has
-`lowLevelRubric.ts` and `buildLowLevelJudgePrompt.ts`. After changing any of them, run
-`npm run judge:check`: it puts nine made-up interviews in front of your real AI tool and fails if the scores
-aren't fair. It uses your plan, 36 judge calls in all; `npm run judge:check -- -t weak-gift-card` runs one. Sample interviews must
+`lowLevelRubric.ts` and `buildLowLevelJudgePrompt.ts`, and leadership rounds have `leadershipRubric.ts` and
+`buildLeadershipJudgePrompt.ts`. After changing any of them, run
+`npm run judge:check`: it puts eleven made-up interviews in front of your real AI tool and fails if the scores
+aren't fair. It uses your plan, 42 judge calls in all; `npm run judge:check -- -t weak-gift-card` runs one. Sample interviews must
 be made up, never someone's real session.
 
 ## Changing the AI partner

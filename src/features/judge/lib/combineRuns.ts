@@ -2,8 +2,10 @@
 // is the middle one, so a single generous or harsh run can't swing it.
 
 import type { JudgeDimension, JudgeObservation, StrongAnswerPoint, ToImprove, WentWell } from "../../../entities/recording";
+import type { ToldStory } from "../../../entities/leadership";
 import { linksFor } from "../model/readingList";
 import { EvidenceChecker, type RawObservation } from "./evidence";
+import { readStories } from "./stories";
 import { words } from "./textMatch";
 import { allLines, type Interview } from "./timeline";
 
@@ -15,6 +17,8 @@ export type JudgeRun = {
   wentWell: WentWell[];
   toImprove: ToImprove[];
   strongAnswer: StrongAnswerPoint[];
+  /** Only in a leadership round. */
+  stories: ToldStory[];
   removedClaims: number;
 };
 
@@ -71,7 +75,7 @@ export function readRun(raw: Record<string, unknown>, interview: Interview, area
         }
       : undefined,
   );
-  return { dimensions, overallScore, levelVerdict: text(raw.levelVerdict) || undefined, wentWell, toImprove, strongAnswer, removedClaims };
+  return { dimensions, overallScore, levelVerdict: text(raw.levelVerdict) || undefined, wentWell, toImprove, strongAnswer, stories: readStories(raw.stories, checker), removedClaims };
 }
 
 /** The middle value. With an even number of runs, the lower of the two in the middle. */
@@ -90,6 +94,7 @@ export type CombinedRuns = {
   wentWell: WentWell[];
   toImprove: ToImprove[];
   strongAnswer: StrongAnswerPoint[];
+  stories?: ToldStory[];
   removedClaims: number;
 };
 
@@ -125,6 +130,7 @@ export function combineRuns(runs: JudgeRun[], areas: string[], points: string[])
     return [votes.filter((v) => v.status === status).sort((a, b) => Number(a.atMs === undefined) - Number(b.atMs === undefined))[0]];
   });
 
+  const stories = voice.stories.length ? voice.stories : ([...runs].sort((a, b) => b.stories.length - a.stories.length)[0].stories);
   return {
     dimensions,
     overallScore,
@@ -133,6 +139,7 @@ export function combineRuns(runs: JudgeRun[], areas: string[], points: string[])
     wentWell: voice.wentWell,
     toImprove: voice.toImprove,
     strongAnswer,
+    ...(stories.length > 0 && { stories }),
     removedClaims: runs.reduce((n, r) => n + r.removedClaims, 0),
   };
 }

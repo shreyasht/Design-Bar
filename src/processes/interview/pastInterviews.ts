@@ -35,8 +35,8 @@ export type AllInterviews = Record<SessionKind, KindData>;
 export async function loadInterviews(): Promise<AllInterviews> {
   const { canvases } = await window.canvasAPI.list();
   const of = (kind: SessionKind) => loadKind(canvases.filter((c) => (c.kind ?? "system-design") === kind));
-  const [design, coding, lowLevel] = await Promise.all([of("system-design"), of("coding"), of("low-level-design")]);
-  return { "system-design": design, coding, "low-level-design": lowLevel };
+  const [design, coding, lowLevel, leadership] = await Promise.all([of("system-design"), of("coding"), of("low-level-design"), of("leadership")]);
+  return { "system-design": design, coding, "low-level-design": lowLevel, leadership };
 }
 
 async function loadKind(canvases: CanvasMeta[]): Promise<KindData> {

@@ -1,5 +1,6 @@
 import type { ExcalidrawElementData } from "../../../shared/types";
 import type { CodingFile, SessionKind } from "../../coding";
+import type { LeadershipFile } from "../../leadership";
 import type { TargetLevel } from "../../settings/model/types";
 
 export type CanvasMeta = {
@@ -27,6 +28,8 @@ export type ExcalidrawFile = {
   files?: Record<string, unknown>;
   /** Coding sessions keep their code here and have no drawing. */
   coding?: CodingFile;
+  /** Leadership rounds keep their questions and your notes here, and have no drawing either. */
+  leadership?: LeadershipFile;
 };
 
 export type CanvasTheme = "light" | "dark";

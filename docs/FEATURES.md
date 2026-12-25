@@ -2,10 +2,10 @@
 
 The short version is in the [README](../README.md). This is the full list.
 
-There are three kinds of interview: **system design**, on an [Excalidraw](https://excalidraw.com) canvas,
+There are four kinds of interview: **system design**, on an [Excalidraw](https://excalidraw.com) canvas,
 **coding**, where you solve a problem in Java in a real editor and run it against tests while Hobbs, the
-interviewer, follows along, and **low-level design**, where you decide which classes a small system needs
-and build them. When you stop, a judge scores the session against the level you're interviewing
+interviewer, follows along, **low-level design**, where you decide which classes a small system needs
+and build them, and a **leadership round**, where you tell Hobbs about things that really happened at work. When you stop, a judge scores the session against the level you're interviewing
 for (Senior, Lead / Staff, Senior Staff, Engineering Manager, Senior EM or Director), gives a hire verdict, and tells you what
 went well, what went wrong and how to improve.
 
@@ -47,6 +47,16 @@ The AI is **[Claude Code](https://code.claude.com)**, signed in with your own Cl
   you if you're right. It always runs on the smallest model your plan has (Haiku with Claude Code, Luna with
   Codex). Hobbs sees which lines are the partner's and asks about them, and the scorecard says how well you
   guided it and checked its work. Not using it costs nothing, and you can turn it off.
+- **Leadership rounds.** Pick one of twelve themes, such as conflict, a low performer, a failure or saying no,
+  for 20 minutes on that theme, or get a surprise round over four of them. Levels run from Lead / Staff to
+  Director, and the questions fit whether you manage people. Hobbs asks for something that really happened and
+  digs in: what did *you* do, how did you know, what would you do differently? He never suggests a better answer.
+  There's nothing to draw or write, only a place for notes that nobody else sees.
+  [The rubric](../src/features/judge/model/leadershipRubric.ts) looks at your part in the story, your judgment, how
+  you treat people, the result, and whether it held up. The judge never makes up a detail for you: where a fact is
+  missing it leaves a blank.
+- **A story bank.** After a round is scored, your stories are kept by theme, in your own words, with what to fix.
+  You can edit them and write down ones of your own, and you see which themes have no story yet.
 - **An interview clock.** 45 minutes by default, with pacing nudges near the end and up to two
   45-minute extensions (which the judge notices).
 - **A curveball.** Halfway through, Hobbs changes something that matters: 10x traffic, a region outage,
@@ -62,7 +72,8 @@ The AI is **[Claude Code](https://code.claude.com)**, signed in with your own Cl
   hand-picked list ([system design](../src/features/judge/model/reading-list.json),
   [AI agents](../src/features/judge/model/agent-reading-list.json),
   [coding](../src/features/judge/model/coding-reading-list.json),
-  [low-level design](../src/features/judge/model/low-level-reading-list.json)), and you see how your answer compares
+  [low-level design](../src/features/judge/model/low-level-reading-list.json),
+  [leadership](../src/features/judge/model/leadership-reading-list.json)), and you see how your answer compares
   with what a strong one covers.
 - **A page of numbered problems.** 32 system design problems with a search: 24 well-known ones (URL
   shortener, ticket booking, collaborative editor, message queue and more) and eight about AI agents. Or

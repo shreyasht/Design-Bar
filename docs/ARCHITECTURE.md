@@ -251,6 +251,24 @@ folder can be read. On Linux and Windows, code can do what any program you start
 `"allowCodeRunning": false` in `solve-out-loud.config.json` turns running off, whatever the page asks. The
 switch in the app only hides it.
 
+## Leadership rounds
+
+A leadership round is only talk, so it uses the voice, clock, recorder, storage and judge without a canvas or an
+editor. It's saved with `kind: "leadership"` and a `leadership` part that holds the questions and your notes.
+
+- **The themes** (`src/entities/leadership/model/themes.ts`) are written for this app. Each has questions for someone
+  who leads without managing, for a manager and for a director, what Hobbs digs into, and what a strong answer has.
+  `src/features/leadership/lib/rounds.ts` picks the questions when the round is made, so they stay the same.
+- **Hobbs** (`src/features/chatbot/api/buildLeadershipPrompt.ts`) gets the questions and what to dig into, never what a
+  strong answer has. He may not coach, praise or offer an example.
+- **The judge** (`api/buildLeadershipJudgePrompt.ts`, `model/leadershipRubric.ts`) scores only what was said. What a
+  strong answer has comes from the themes instead of a call to the AI. The questions of the round are kept in the
+  recording's `interview.leadership`, which is also how it's recognized.
+- **The stories** (`src/features/judge/lib/stories.ts`) in a report are quotes that code found among the candidate's own
+  words. A part that isn't there is shown as missing.
+- **The story bank** (`src/features/leadership/lib/storyBank.ts`) is in the browser's storage and in `stories.json` in the
+  backup folder. The scorecard for git leaves out everything but scores and themes (`lib/scorecard.ts`).
+
 ## When you stop
 
 `src/features/judge/lib/runJudge.ts` turns the recording into a report:
@@ -278,15 +296,15 @@ scorecards are on, a Markdown file is committed and pushed to your notes repo wi
 
 ### Is the judge itself any good?
 
-`test/judge/samples.ts` holds nine made-up interviews (a strong, a solid and a weak one for system design,
-a strong one about an AI agent and one that never opens the agent box, a strong and a weak one for coding, and the same for low-level design, where both pass every test before the change) with the scores a fair judge should give. They're used twice:
+`test/judge/samples.ts` holds eleven made-up interviews (a strong, a solid and a weak one for system design,
+a strong one about an AI agent and one that never opens the agent box, a strong and a weak one for coding, and the same for low-level design, where both pass every test before the change, and a strong and a weak leadership round) with the scores a fair judge should give. They're used twice:
 
 - **On every push**, offline, with saved judge replies. This proves the parts around the AI: that it's
   shown the whole interview, that made-up quotes are thrown out, that one wild run can't move a score, and
   that the report comes out right. It can't prove that a real AI scores fairly. The replies are written by
   hand until you save real ones.
 - **When you run `npm run judge:check`**, with your real AI tool. This does test the scoring. It takes four
-  judge calls for each sample (add `-- -t strong-longest` to run one). When the scores are fair, the replies are
+  judge calls for each sample, three for a leadership round (add `-- -t strong-longest` to run one). When the scores are fair, the replies are
   saved in `test/judge/recorded/`; commit them and the tests replay those instead. If the judge's
   instructions change later, the tests print a reminder to run it again.
 
@@ -294,7 +312,7 @@ a strong one about an AI agent and one that never opens the agent box, a strong 
 
 | Path | What's there |
 |---|---|
-| `src/pages/` | Home, the lists of problems, Scores, Past interviews, Settings, the canvas page and the page for coding and low-level design |
+| `src/pages/` | Home, the lists of problems, Scores, Past interviews, Settings, the canvas page, the page for coding and low-level design, and the leadership round with its themes |
 | `src/processes/` | Hooks that tie features together: recording, chat and hands-free mode, canvas, interview clock |
 | `src/features/coding/` | Problems, editor, running tests, pasted questions |
 | `src/features/` | Judge, chat interviewer, question generator and sample questions, settings, recorder |

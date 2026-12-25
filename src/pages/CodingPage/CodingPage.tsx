@@ -2,7 +2,7 @@ import { FlaskConical, Home, PanelLeftClose, PanelLeftOpen, Play, RotateCcw, Set
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { useSettings } from "../../app/providers/SettingsProvider";
 import type { ChatbotState } from "../../entities/chatbot";
-import { allPassed, markPartnerLines, partnerForInterviewer, runForInterviewer, runSummary, type CodeRun, type CodingTest, type SessionKind } from "../../entities/coding";
+import { allPassed, markPartnerLines, partnerForInterviewer, runForInterviewer, runSummary, type CodeKind, type CodeRun, type CodingTest } from "../../entities/coding";
 import { EXTENSION_MINUTES, MAX_EXTENSIONS, interviewLimitMs } from "../../entities/recording/model/types";
 import { askForCodeNudge, askForDesignNudge, generateFollowUp, lowLevelOpening, openingLine, type InterviewTiming } from "../../features/chatbot";
 import {
@@ -65,7 +65,7 @@ const WORDS = {
 };
 
 type CodingPageProps = {
-  kind: Exclude<SessionKind, "system-design">;
+  kind: CodeKind;
   /** Back to the home page. */
   onGoHome: () => void;
   /** Opens Settings over this page, which stays as it is. */

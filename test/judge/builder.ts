@@ -3,6 +3,7 @@
 
 import type { InteractionEvent, RecordingSession } from "../../src/entities/recording";
 import { runSummary, type CodingRecord, type CodeRun, type TestOutcome } from "../../src/entities/coding";
+import { themeOf, type LeadershipQuestion } from "../../src/entities/leadership";
 import type { ExcalidrawElementData } from "../../src/shared/types";
 
 export type El = ExcalidrawElementData;
@@ -46,6 +47,7 @@ export class InterviewBuilder {
   private curveballAt?: { atMs: number; text: string };
   private coding?: CodingRecord;
   private nudges: string[] = [];
+  private leadership?: LeadershipQuestion[];
 
   constructor(private info: { id: string; title: string; question: string; minutes: number }) {}
 
@@ -117,6 +119,13 @@ export class InterviewBuilder {
     return this;
   }
 
+  /** Makes this a leadership round, with these questions planned. */
+  round(questions: LeadershipQuestion[]): this {
+    this.leadership = questions;
+    this.info.question = questions.map((q) => `${themeOf(q.theme).title}: ${q.question}`).join("\n");
+    return this;
+  }
+
   /** Makes this a coding interview. */
   solving(coding: CodingRecord): this {
     this.coding = { ...coding, code: coding.startCode };
@@ -180,7 +189,8 @@ export class InterviewBuilder {
       ...(this.coding && { coding: this.coding }),
       transcription: this.speech,
       interview: {
-        baseMinutes: 45,
+        baseMinutes: this.leadership?.length === 1 ? 20 : 45,
+        ...(this.leadership && { leadership: this.leadership }),
         extensions: 0,
         nudges: this.nudges,
         ...(this.curveballAt && { curveball: this.curveballAt }),

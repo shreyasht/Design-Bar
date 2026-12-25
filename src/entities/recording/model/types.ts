@@ -1,6 +1,7 @@
 import type { ChatbotMessage, ExcalidrawElementData, TranscriptionSegment } from "../../../shared/types";
 
 import type { CodeRun, CodingRecord } from "../../coding";
+import type { LeadershipQuestion, ToldStory } from "../../leadership";
 import type { TargetLevel } from "../../settings/model/types";
 
 export type { ChatbotMessage, TranscriptionSegment };
@@ -65,6 +66,8 @@ export type JudgeReport = {
   /** Detailed feedback, in order of importance; the first three of `toImprove` are the top fixes. */
   wentWell?: WentWell[];
   toImprove?: ToImprove[];
+  /** Only leadership rounds: the stories you told, in your own words. */
+  stories?: ToldStory[];
 };
 
 export type JudgeStatus =
@@ -128,6 +131,8 @@ export type InterviewMeta = {
   nudges: string[];
   /** The curveball the interviewer introduced, if any. */
   curveball?: { atMs: number; text: string };
+  /** Only leadership rounds have this: the questions planned for it. */
+  leadership?: LeadershipQuestion[];
   /** The recording was saved from an unfinished draft rather than stopped normally. */
   savedAfterInterruption?: boolean;
 };

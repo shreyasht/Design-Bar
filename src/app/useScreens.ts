@@ -2,9 +2,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { SessionKind } from "../entities/coding";
 import type { BackHandler } from "../shared/lib/backButton";
 
-type ProblemList = "system-design-problems" | "coding-problems" | "low-level-design-problems";
+/** The page an interview is picked on: the numbered problems, or the themes of a leadership round. */
+type ProblemList = `${SessionKind}-problems`;
 type Page = "scores" | "interviews" | "settings";
-export type Screen = "home" | Page | ProblemList | "editor" | "coding" | "low-level-design";
+export type Screen = "home" | Page | ProblemList | "editor" | Exclude<SessionKind, "system-design">;
 type Interview = Exclude<Screen, "home" | Page | ProblemList>;
 /** `steps`: how far this screen is from the home page. `over`: the interview Settings was opened from. */
 type Step = { screen?: Screen; steps?: number; dialog?: boolean; over?: Interview } | null;

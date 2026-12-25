@@ -482,7 +482,7 @@ export function CodingPage({ kind, onGoHome, onOpenSettings, backRef }: CodingPa
           <KindIcon kind={kind} />
           <div>
             <div className="title-line">
-              <h1>{settings.appName || "Solve Out Loud"}</h1>
+              <h1>Solve Out Loud</h1>
             </div>
             <p>{session.activeCanvas?.name ?? words.fallback}</p>
           </div>

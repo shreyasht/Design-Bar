@@ -233,7 +233,7 @@ export function LeadershipPage({ onGoHome, onOpenSettings, backRef }: Leadership
           <KindIcon kind="leadership" />
           <div>
             <div className="title-line">
-              <h1>{settings.appName || "Solve Out Loud"}</h1>
+              <h1>Solve Out Loud</h1>
             </div>
             <p>{session.activeCanvas?.name ?? "Leadership round"}</p>
           </div>

@@ -72,12 +72,12 @@ export type Settings = {
   interviewerName: string;
   /** Set once settings saved under the interviewer's old name have been moved to the new one. */
   interviewerRenamed?: boolean;
-  /** Name shown in the header and browser tab. */
-  appName: string;
   /** Local mode: model for the interviewer and question writing; empty = the AI tool's default (Sonnet for Claude Code, Sol for Codex). */
   localInterviewerModel: string;
   /** Local mode: model for the judge; empty = the AI tool's default (Opus for Claude Code, Astra for Codex). */
   localJudgeModel: string;
+  /** The settings you've picked in the app. The rest follow your config file, or the defaults. Missing if they were saved before this was kept. */
+  chosen?: (keyof Settings)[];
 };
 
 export const defaultSettings: Settings = {
@@ -111,7 +111,6 @@ export const defaultSettings: Settings = {
   feedbackRepoPath: "",
   feedbackFolder: "interview-feedback",
   interviewerName: "Hobbs",
-  appName: "Solve Out Loud",
   localInterviewerModel: "",
   localJudgeModel: "",
 };

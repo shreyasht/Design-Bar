@@ -63,6 +63,7 @@ function InterviewSection({ settings, set, name }: SectionProps) {
           read={(typed) => (Number.isFinite(typed) && Math.round(typed) > 0 ? Math.round(typed) : 45)}
           onChange={(minutes) => set("interviewMinutes", minutes)}
         />
+        <Text label="Interviewer's name" value={settings.interviewerName} maxLength={30} placeholder="Hobbs" onChange={(v) => set("interviewerName", v)} />
       </Group>
       <Group title="During the interview">
         <Switch label="Curveball halfway through" on={settings.enableCurveballs} onChange={(on) => set("enableCurveballs", on)} />
@@ -74,10 +75,6 @@ function InterviewSection({ settings, set, name }: SectionProps) {
         />
         <Switch label="Run my code" hint="In coding and low-level design." on={settings.enableCodeRunning} onChange={(on) => set("enableCodeRunning", on)} />
         <Switch label="AI partner" hint="In low-level design." on={settings.enableAiPartner} onChange={(on) => set("enableAiPartner", on)} />
-      </Group>
-      <Group title="Names">
-        <Text label="Interviewer" value={settings.interviewerName} maxLength={30} placeholder="Hobbs" onChange={(v) => set("interviewerName", v)} />
-        <Text label="App" value={settings.appName} maxLength={40} placeholder="Solve Out Loud" onChange={(v) => set("appName", v)} />
       </Group>
     </>
   );

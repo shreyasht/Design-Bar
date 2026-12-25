@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { fetchCalls } from "./setup";
 import { installBrowserStorage } from "../../src/shared/lib/storage/browserStorage";
 import {
@@ -14,8 +14,8 @@ import {
 } from "../../src/shared/lib/storage/sessionDrafts";
 import { backupPaths, configureBackup, withoutBackup } from "../../src/shared/lib/storage/diskBackup";
 import { renameOldKeys } from "../../src/shared/lib/storage/renameOldKeys";
-import { defaultSettings } from "../../src/entities/settings/model/types";
-import { loadSettings, saveSettings } from "../../src/entities/settings/api/SettingsStore";
+import { defaultSettings, type Settings } from "../../src/entities/settings/model/types";
+import { changeSettings, loadSettings, saveSettings } from "../../src/entities/settings/api/SettingsStore";
 
 beforeAll(() => {
   installBrowserStorage();
@@ -87,13 +87,13 @@ describe("browser storage (canvases, recordings, settings)", () => {
   });
 
   it("switches stopping when you talk over him on once, and keeps it off if you turn it off again", async () => {
-    // Settings are saved whole, so the old default is on disk.
+    // Settings used to be saved whole, so the old default is on disk.
     const { bargeInOffered: _, ...old } = { ...defaultSettings, conversationBargeIn: false, conversationSilenceMs: 1700 };
     await window.settingsAPI.save(old);
     const loaded = await loadSettings();
     expect(loaded.conversationBargeIn).toBe(true);
     expect(loaded.conversationSilenceMs).toBe(1700);
-    await saveSettings({ ...loaded, conversationBargeIn: false });
+    await saveSettings(changeSettings(loaded, { conversationBargeIn: false }));
     expect((await loadSettings()).conversationBargeIn).toBe(false);
   });
 
@@ -105,21 +105,90 @@ describe("browser storage (canvases, recordings, settings)", () => {
     expect(await nameAfterLoading({ interviewerName: "Jarvis" })).toBe("Hobbs");
     expect(await nameAfterLoading({ interviewerName: "Priya" })).toBe("Priya");
     // Typed in again after the move: that's a choice.
-    await saveSettings({ ...(await loadSettings()), interviewerName: "Jarvis" });
+    await saveSettings(changeSettings(await loadSettings(), { interviewerName: "Jarvis" }));
     expect((await loadSettings()).interviewerName).toBe("Jarvis");
+  });
+});
+
+describe("your choices in Settings and your config file", () => {
+  /** What the app shows after a reload, with this in solve-out-loud.config.json. */
+  const reload = async (file: object = {}) => {
+    vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ settings: file })));
+    try {
+      return await loadSettings();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  };
+  const change = async (patch: Partial<Settings>, file: object) => saveSettings(changeSettings(await reload(file), patch));
+  const file = { interviewerName: "Priya", targetLevel: "director", enableCurveballs: false };
+
+  beforeEach(() => window.settingsAPI.save({ ...defaultSettings, chosen: [] }));
+
+  it("takes what you never changed from the file, and the rest from the defaults", async () => {
+    expect(await reload(file)).toMatchObject({ ...file, interviewMinutes: 45 });
+  });
+
+  it("keeps a choice that's the same as the default, whatever the file says", async () => {
+    await change({ interviewerName: "Hobbs", enableCurveballs: true }, file);
+    expect(await reload(file)).toMatchObject({ interviewerName: "Hobbs", enableCurveballs: true, targetLevel: "director" });
+  });
+
+  it("follows the file when you edit it, also after changing something else in the app", async () => {
+    await change({ interviewMinutes: 60 }, file);
+    expect(await reload({ ...file, interviewerName: "Asha" })).toMatchObject({ interviewerName: "Asha", interviewMinutes: 60 });
+    expect(await reload()).toMatchObject({ interviewerName: "Hobbs", targetLevel: "em", interviewMinutes: 60 });
+    expect(JSON.stringify(await window.settingsAPI.load())).not.toContain("Priya");
+  });
+
+  it("keeps a voice and a pause you pick that used to be defaults", async () => {
+    await change({ kokoroVoice: "af_heart", conversationSilenceMs: 800 }, {});
+    expect(await reload()).toMatchObject({ kokoroVoice: "af_heart", conversationSilenceMs: 800 });
+  });
+
+  describe("in a browser with settings from before choices were kept", () => {
+    // Saved whole: what the file said then, one choice, and a default.
+    const saved = { ...defaultSettings, ...file, interviewerRenamed: true, bargeInOffered: true, interviewMinutes: 60 };
+
+    it("shows the same as before", async () => {
+      await window.settingsAPI.save(saved);
+      expect(await reload(file)).toMatchObject({ ...file, interviewMinutes: 60, chosen: ["interviewMinutes"] });
+    });
+
+    it("keeps what differs from the file as your choice", async () => {
+      await window.settingsAPI.save({ ...saved, interviewerName: "Sam" });
+      expect(await reload(file)).toMatchObject({ interviewerName: "Sam", targetLevel: "director" });
+    });
+
+    it("keeps everything that isn't a default when there's no file", async () => {
+      await window.settingsAPI.save(saved);
+      expect(await reload()).toMatchObject({ ...file, interviewMinutes: 60 });
+    });
+
+    it("keeps a default you pick from now on", async () => {
+      await window.settingsAPI.save(saved);
+      await change({ interviewerName: "Hobbs" }, file);
+      expect(await reload(file)).toMatchObject({ interviewerName: "Hobbs", targetLevel: "director", interviewMinutes: 60 });
+    });
+  });
+
+  it("ignores an app name in the file or saved earlier: that's no longer a setting", async () => {
+    await window.settingsAPI.save({ ...defaultSettings, appName: "My Room" } as Settings);
+    expect(await reload({ appName: "My Room", interviewerName: "Priya" })).not.toHaveProperty("appName");
+    await change({ interviewMinutes: 60 }, { appName: "My Room" });
+    expect(await window.settingsAPI.load()).not.toHaveProperty("appName");
   });
 });
 
 describe("coming from Design Bar, the app's old name", () => {
   const load = async (saved: object) => {
     await window.settingsAPI.save({ ...defaultSettings, ...saved });
-    const { appName, backupDir } = await loadSettings();
-    return { appName, backupDir };
+    return (await loadSettings()).backupDir;
   };
 
-  it("moves the old name and folder to the defaults, so your config file still sets them, and keeps your own", async () => {
-    expect(await load({ appName: "Design Bar", backupDir: "~/DesignBar" })).toEqual({ appName: "Solve Out Loud", backupDir: "~/SolveOutLoud" });
-    expect(await load({ appName: "My Room", backupDir: "~/MyRoom" })).toEqual({ appName: "My Room", backupDir: "~/MyRoom" });
+  it("moves the old backup folder to the default, so your config file still sets it, and keeps your own", async () => {
+    expect(await load({ backupDir: "~/DesignBar" })).toBe("~/SolveOutLoud");
+    expect(await load({ backupDir: "~/MyRoom" })).toBe("~/MyRoom");
   });
 
   it("keeps small choices saved under the old name", () => {

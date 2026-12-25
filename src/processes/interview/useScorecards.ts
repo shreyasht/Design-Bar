@@ -17,7 +17,6 @@ export function useScorecards(chatbotStateRef: MutableRefObject<ChatbotState>, s
       void saveScorecardToRepo(session, report, title, {
         repoPath: settings.feedbackRepoPath,
         folder: settings.feedbackFolder || "interview-feedback",
-        appName: settings.appName || "Solve Out Loud",
       })
         .then((result) => {
           if (result.pushed) {

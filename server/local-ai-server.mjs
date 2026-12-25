@@ -761,7 +761,7 @@ const HOME = os.homedir();
 
 // Optional personal settings that stay out of git (solve-out-loud.config.json in
 // the repo folder, see solve-out-loud.config.example.json). Its "settings" become
-// the app's defaults, e.g. your scorecard repo or app name.
+// the app's defaults, e.g. your scorecard repo.
 async function readLocalConfig() {
   if (!existsSync(CONFIG_FILE)) return {};
   try {

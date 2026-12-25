@@ -1,6 +1,7 @@
 import type { ChatbotMessage, ExcalidrawElementData, TranscriptionSegment } from "../../../shared/types";
 
 import type { CodeRun, CodingRecord } from "../../coding";
+import type { TargetLevel } from "../../settings/model/types";
 
 export type { ChatbotMessage, TranscriptionSegment };
 
@@ -119,6 +120,8 @@ export type InteractionEvent = {
 export type InterviewMeta = {
   /** Planned length before extensions, in minutes (default 45). */
   baseMinutes: number;
+  /** The level picked when the interview was started, which the judge goes by. */
+  level?: TargetLevel;
   /** How many 45-minute extensions were used (at most 2). */
   extensions: number;
   /** Pacing nudges already given, so each is said once. */

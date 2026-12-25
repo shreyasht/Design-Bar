@@ -4,8 +4,9 @@ import { buildScorecard, scorecardFileName, scorecardStatus } from "../../src/fe
 import { buildJudgePrompt } from "../../src/features/judge/api/buildJudgePrompt";
 import { readInterview } from "../../src/features/judge/lib/timeline";
 import { interviewLimitMs } from "../../src/entities/recording/model/types";
-import { normalizeTargetLevel } from "../../src/entities/settings/model/types";
-import { AGENT_QUESTIONS, SAMPLE_QUESTIONS, setPendingQuestion, takePendingQuestion } from "../../src/features/questions/model/sampleQuestions";
+import { buildChatbotSystemPrompt } from "../../src/features/chatbot/api/buildChatbotPrompt";
+import { normalizeTargetLevel, targetLevelLabels, type TargetLevel } from "../../src/entities/settings/model/types";
+import { QUESTIONS, SAMPLE_QUESTIONS, findQuestions, setPendingQuestion, takePendingQuestion } from "../../src/features/questions/model/sampleQuestions";
 import type { JudgeReport, RecordingSession } from "../../src/entities/recording";
 
 function session(overrides: Partial<RecordingSession> = {}): RecordingSession {
@@ -64,15 +65,32 @@ describe("scorecard", () => {
   });
 });
 
+describe("Hobbs at each level", () => {
+  const levels = Object.keys(targetLevelLabels) as TargetLevel[];
+  const prompt = (level: TargetLevel) => buildChatbotSystemPrompt("Design a URL shortener.", level);
+
+  it("is told what to press on, differently at each one", () => {
+    const pitch = levels.map((level) => /Pitch your probing at that level\. (.*) Ask about these/.exec(prompt(level))?.[1]);
+    expect(new Set(pitch).size).toBe(6);
+    for (const level of levels) expect(prompt(level)).toContain(`candidate for a ${targetLevelLabels[level]} role`);
+    expect(pitch[levels.indexOf("director")]).toMatch(/build or buy/);
+    expect(pitch[levels.indexOf("senior")]).not.toMatch(/budget|hiring/);
+  });
+  it("keeps every other rule the same", () => {
+    const rules = new Set(levels.map((level) => prompt(level).slice(prompt(level).indexOf("How you behave:"))));
+    expect(rules.size).toBe(1);
+  });
+});
+
 describe("judge prompt", () => {
   it("includes the question, transcript, chat and level bar", () => {
-    const messages = buildJudgePrompt(session(), readInterview(session()), ["Pick a short code scheme."], "principal");
+    const messages = buildJudgePrompt(session(), readInterview(session()), ["Pick a short code scheme."], "senior-staff");
     const all = messages.map((m) => m.content).join("\n");
     expect(messages[0].role).toBe("system");
     expect(all).toContain("Design a URL shortener.");
     expect(all).toContain("What's the read/write ratio?");
     expect(all).toContain("1. Pick a short code scheme.");
-    expect(all).toMatch(/Principal/);
+    expect(all).toMatch(/Senior Staff Engineer/);
   });
 
   it("notes time extensions", () => {
@@ -92,17 +110,31 @@ describe("interview helpers", () => {
   it("falls back to EM for an unknown level", () => {
     expect(normalizeTargetLevel("staff")).toBe("staff");
     expect(normalizeTargetLevel("wizard")).toBe("em");
+    // Saved before there was a Senior Staff.
+    expect(normalizeTargetLevel("principal")).toBe("senior-staff");
   });
 });
 
 describe("sample questions", () => {
   it("has short titles and open-ended prompts", () => {
-    expect(SAMPLE_QUESTIONS.length).toBeGreaterThanOrEqual(6);
-    expect(AGENT_QUESTIONS.length).toBeGreaterThanOrEqual(6);
-    for (const q of [...SAMPLE_QUESTIONS, ...AGENT_QUESTIONS]) {
+    for (const q of QUESTIONS) {
       expect(q.title.split(" ").length).toBeLessThanOrEqual(4);
       expect(q.full).toMatch(/^Design /);
     }
+  });
+  it("numbers them from 1 without gaps, each once", () => {
+    expect(QUESTIONS.map((q) => q.number)).toEqual(QUESTIONS.map((_, i) => i + 1));
+    expect(new Set(QUESTIONS.map((q) => q.title)).size).toBe(QUESTIONS.length);
+  });
+  it("finds problems by name, topic, wording and number", () => {
+    const titles = (search: string) => findQuestions(search).map((q) => q.title);
+    expect(titles("")).toHaveLength(QUESTIONS.length);
+    expect(titles(" CHAT ")).toContain("Chat App");
+    expect(titles("concerts tour")).toEqual(["Ticket Booking"]);
+    expect(titles("ai agents")).toContain("Coding Agent");
+    expect(titles("1")).toEqual(["URL Shortener"]);
+    expect(titles("#12")).toEqual(["Live Comments"]);
+    expect(titles("teapot")).toEqual([]);
   });
   it("hands a picked question to the editor once", () => {
     setPendingQuestion(SAMPLE_QUESTIONS[0]);

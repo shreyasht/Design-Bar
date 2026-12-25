@@ -8,7 +8,7 @@ flowchart LR
   subgraph Browser["Your browser (http://127.0.0.1:5180)"]
     Canvas["Excalidraw canvas or code editor<br/>+ recorder"]
     Pill["Hobbs voice pill<br/>(hands-free mic, VAD)"]
-    Home["Home dashboard<br/>(sessions, scores, sample questions)"]
+    Home["Home dashboard<br/>(sessions, scores, problems)"]
     IDB[("IndexedDB<br/>canvases, chats, recordings,<br/>drafts, settings")]
     Canvas --- IDB
     Pill --- IDB
@@ -279,7 +279,7 @@ a strong one about an AI agent and one that never opens the agent box, a strong 
 
 | Path | What's there |
 |---|---|
-| `src/pages/` | Home dashboard, the canvas page and the page for coding and low-level design |
+| `src/pages/` | Home dashboard, the list of system design problems, the canvas page and the page for coding and low-level design |
 | `src/processes/` | Hooks that tie features together: recording, chat and hands-free mode, canvas, interview clock |
 | `src/features/coding/` | Problems, editor, running tests, pasted questions |
 | `src/features/` | Judge, chat interviewer, question generator and sample questions, settings, recorder |

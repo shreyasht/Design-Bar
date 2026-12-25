@@ -1,5 +1,6 @@
 import type { ExcalidrawElementData } from "../../../shared/types";
 import type { CodingFile, SessionKind } from "../../coding";
+import type { TargetLevel } from "../../settings/model/types";
 
 export type CanvasMeta = {
   id: string;
@@ -8,6 +9,8 @@ export type CanvasMeta = {
   updatedAt: string;
   /** Missing means system design. */
   kind?: SessionKind;
+  /** The level picked when the interview was started. Without one it follows Settings. */
+  level?: TargetLevel;
 };
 
 export type CanvasIndex = {

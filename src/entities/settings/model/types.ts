@@ -1,14 +1,19 @@
-export type TargetLevel = "senior" | "staff" | "principal" | "em" | "senior-em";
+export type TargetLevel = "senior" | "staff" | "senior-staff" | "em" | "senior-em" | "director";
 
 export const targetLevelLabels: Record<TargetLevel, string> = {
   senior: "Senior Engineer",
-  staff: "Staff Engineer",
-  principal: "Principal Engineer / Architect",
+  staff: "Lead / Staff Engineer",
+  "senior-staff": "Senior Staff Engineer",
   em: "Engineering Manager",
   "senior-em": "Senior Engineering Manager",
+  director: "Director of Engineering",
 };
 
+export const isManagerLevel = (level: TargetLevel) => level === "em" || level === "senior-em" || level === "director";
+
 export function normalizeTargetLevel(level: unknown): TargetLevel {
+  // What Senior Staff was called before there was a Director.
+  if (level === "principal") return "senior-staff";
   return typeof level === "string" && level in targetLevelLabels ? (level as TargetLevel) : "em";
 }
 

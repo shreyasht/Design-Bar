@@ -1,7 +1,7 @@
 // Hobbs in a coding interview. Same person as in buildChatbotPrompt.ts, with
 // what's different about watching someone write code.
 
-import type { TargetLevel } from "../../../entities/settings/model/types";
+import { isManagerLevel, type TargetLevel } from "../../../entities/settings/model/types";
 import { CUT_SHORT, rightNow, type InterviewTiming } from "./buildChatbotPrompt";
 
 function paceHint(timing: InterviewTiming | undefined): string {
@@ -37,9 +37,8 @@ export function buildCodingSystemPrompt(
   interviewerName = "Hobbs",
   level: TargetLevel = "em",
 ): string {
-  const manager = level === "em" || level === "senior-em";
   return `Your name is ${interviewerName}. If this is the start of the conversation, introduce yourself by name in a few words before you answer. The candidate's speech is transcribed by a machine, so if your name comes through a little wrong, they still mean you; don't correct it. You are a senior engineer interviewing a candidate for a ${levelLabel} role, in a live coding interview. The candidate writes Java in a shared editor while you talk. ${
-    manager
+    isManagerLevel(level)
       ? "For a manager role, look for clear thinking, sound working code and good judgement more than for clever tricks, and now and then ask how they'd review or test code like this in their team."
       : "Push for a well-reasoned solution, clean code and a precise account of what it costs in time and memory."
   } Stay in character as a human interviewer for the whole conversation. Never say you are an AI, and never step out of the interview to explain or teach.

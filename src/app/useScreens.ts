@@ -1,13 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { BackHandler } from "../shared/lib/backButton";
 
-export type Screen = "home" | "editor" | "coding" | "low-level-design";
+export type Screen = "home" | "problems" | "editor" | "coding" | "low-level-design";
+type Interview = Exclude<Screen, "home" | "problems">;
+/** `steps`: how far this screen is from the home page. */
+type Step = { screen?: Screen; steps?: number; dialog?: boolean } | null;
 
-const screenInHistory = (): Screen => (history.state as { screen?: Screen } | null)?.screen ?? "home";
+const screenInHistory = (): Screen => (history.state as Step)?.screen ?? "home";
+const stepsFromHome = () => (history.state as Step)?.steps ?? (screenInHistory() === "home" ? 0 : 1);
+const isInterview = (screen: Screen) => screen !== "home" && screen !== "problems";
 
 /**
  * Which screen shows, kept in the browser's history so Back and Forward move between them.
- * An interview is always one step after the home page. The steps have no address of their own:
+ * An interview is one step after the page it was started on: home, or the list of problems. The steps have no address of their own:
  * after a refresh the same screen opens again, on the interview that was open last.
  */
 export function useScreens() {
@@ -22,33 +27,36 @@ export function useScreens() {
     setScreen(next);
   }, []);
 
-  const openInterview = useCallback(
-    (next: Exclude<Screen, "home">) => {
-      // Opened from a dialog, such as a scorecard: the interview takes that dialog's step.
-      if (history.state?.dialog) history.replaceState({ screen: next }, "");
-      else history.pushState({ screen: next }, "");
+  const open = useCallback(
+    (next: Screen) => {
+      const step = { screen: next, steps: stepsFromHome() + 1 };
+      // Opened from a dialog, such as a scorecard: the screen takes that dialog's step.
+      if (history.state?.dialog) history.replaceState(step, "");
+      else history.pushState(step, "");
       show(next);
     },
     [show],
   );
+  const openInterview = useCallback((next: Interview) => open(next), [open]);
+  const openProblems = useCallback(() => open("problems"), [open]);
 
-  /** For an interview that's ready to be left: goes back to the step before it. */
+  /** From the list of problems, or an interview that's ready to be left. */
   const goHome = useCallback(() => {
     if (leavingRef.current) return;
     leavingRef.current = true;
-    history.back();
+    history.go(-stepsFromHome());
   }, []);
 
   useEffect(() => {
     const onPopState = async () => {
       const next = screenInHistory();
       if (next === screenRef.current) return;
-      if (next === "home" && !leavingRef.current) {
+      if (isInterview(screenRef.current) && !leavingRef.current) {
         const answer = backRef.current?.() ?? true;
         // Back has already happened by now, so staying means going forward again.
         if (answer === false) return history.forward();
         await answer;
-        if (screenInHistory() !== "home") return;
+        if (screenInHistory() !== next) return;
       }
       leavingRef.current = false;
       show(next);
@@ -58,7 +66,7 @@ export function useScreens() {
     // then asks about leaving the app; if you stay, the step forward got lost and is still to be made.
     const afterAsking = () =>
       window.setTimeout(() => {
-        if (screenInHistory() === "home" && screenRef.current !== "home" && !leavingRef.current) history.forward();
+        if (!isInterview(screenInHistory()) && isInterview(screenRef.current) && !leavingRef.current) history.forward();
       }, 200);
     window.addEventListener("popstate", listener);
     window.addEventListener("beforeunload", afterAsking);
@@ -68,5 +76,5 @@ export function useScreens() {
     };
   }, [show]);
 
-  return { screen, openInterview, goHome, backRef };
+  return { screen, openInterview, openProblems, goHome, backRef };
 }

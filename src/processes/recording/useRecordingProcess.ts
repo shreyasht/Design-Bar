@@ -42,7 +42,10 @@ type SceneState = {
 type RecordingProcessOptions = {
   openRouterApiKey: string;
   smartModel: string;
+  /** The level in Settings, for interviews that were started without picking one. */
   targetLevel?: TargetLevel;
+  /** The level picked for the open interview. */
+  levelRef: React.MutableRefObject<TargetLevel | undefined>;
   geminiApiKey: string;
   audioModel: string;
   enableAudioRecording: boolean;
@@ -61,6 +64,7 @@ export function useRecordingProcess(options: RecordingProcessOptions) {
     openRouterApiKey,
     smartModel,
     targetLevel,
+    levelRef,
     geminiApiKey,
     audioModel,
     enableAudioRecording,
@@ -204,6 +208,7 @@ export function useRecordingProcess(options: RecordingProcessOptions) {
         await recorderRef.current.stop(scene);
         return;
       }
+      if (levelRef.current) recorderRef.current.updateInterview({ level: levelRef.current });
       setInterview(recorderRef.current.getInterview());
       setIsRecording(true);
       setIsPaused(false);
@@ -211,7 +216,7 @@ export function useRecordingProcess(options: RecordingProcessOptions) {
       setStartedAtMs(recorderRef.current.startedAtMs);
       setLastSession(undefined);
     },
-    [enableAudioRecording, chatbotStateRef, interviewMinutes],
+    [enableAudioRecording, chatbotStateRef, interviewMinutes, levelRef],
   );
 
   /** Leave the interview unfinished, to resume when it's opened again. The page goes away right after. */
@@ -292,7 +297,7 @@ export function useRecordingProcess(options: RecordingProcessOptions) {
           smartModel,
           session,
           setJudgeStatus,
-          targetLevel,
+          session.interview?.level ?? targetLevel,
           LOCAL_AI && !session.coding ? await scenePicture(session.finalScene.elements) : undefined,
         );
         await window.recordingAPI.saveJudge(session.canvasId, session.sessionId, report);

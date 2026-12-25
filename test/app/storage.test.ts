@@ -39,15 +39,16 @@ describe("browser storage (canvases, recordings, settings)", () => {
     expect((await window.canvasAPI.list()).canvases.find((c) => c.id === canvas.id)).toBeUndefined();
   });
 
-  it("keeps a coding interview's code, and which kind it is", async () => {
+  it("keeps a coding interview's code, which kind it is and the level picked for it", async () => {
     const drawing = await window.canvasAPI.create("Chat App");
     const coding = await window.canvasAPI.create("Two Lists", "coding");
-    const design = await window.canvasAPI.create("Parking Lot", "low-level-design");
+    const design = await window.canvasAPI.create("Parking Lot", "low-level-design", "director");
     await window.canvasAPI.save(coding.id, { type: "excalidraw", version: 2, elements: [], files: {}, coding: { language: "java", code: "int x;" } } as never);
     const { canvases } = await window.canvasAPI.list();
     expect(canvases.find((c) => c.id === coding.id)?.kind).toBe("coding");
-    expect(canvases.find((c) => c.id === design.id)?.kind).toBe("low-level-design");
+    expect(canvases.find((c) => c.id === design.id)).toMatchObject({ kind: "low-level-design", level: "director" });
     expect(canvases.find((c) => c.id === drawing.id)).not.toHaveProperty("kind");
+    expect(canvases.find((c) => c.id === drawing.id)).not.toHaveProperty("level");
     expect(await window.canvasAPI.load(coding.id)).toMatchObject({ coding: { code: "int x;" } });
   });
 

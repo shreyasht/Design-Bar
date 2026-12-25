@@ -1,5 +1,6 @@
 import type { ChatMessage } from "../../../shared/lib/ai/chatCompletion";
 import type { ChatbotMessage } from "../../../entities/chatbot";
+import { targetLevelLabels, type TargetLevel } from "../../../entities/settings/model/types";
 import { isAgentQuestion } from "../../../shared/lib/agentQuestion";
 
 export type InterviewTiming = {
@@ -64,6 +65,21 @@ When they ask for numbers, include the ones that matter for agents, such as task
 - Candidate: "We'd test the prompts before launch." You: "Say you change one next month. How do you know nothing got worse?"
 - Candidate: "How would you stop it from doing something bad?" You: "I'd like to hear yours. What's the worst thing it can do in the design you have now?"`;
 
+/** What he presses on at each level. The judge's bars (rubric.ts) ask for the same things. */
+const LEVEL_PROBING: Record<TargetLevel, string> = {
+  senior:
+    "Look for a design that works end to end and real depth on one part: ask how a component works inside, what happens when it fails and how they'd notice in production. Strategy and team questions are a bonus at this level, so don't press for them.",
+  staff:
+    "Expect them to find the hardest part and drive without you, so push on depth, real alternatives, what each choice costs, and where the design breaks when the load is far bigger or lands in one spot. Also ask how the design is rolled out, run by the team and changed after launch.",
+  "senior-staff":
+    "Expect technical direction across several teams, so push on the business reason behind a requirement, the big bets and what would change their mind, how other teams plug into it, misuse, how to get there from today, and how it holds up across regions and years.",
+  em: "Expect about a senior engineer's depth on one part, and also ask about delivery and team calls: who builds it and how many people that takes, what ships first, build or buy, what could slip, who is on call and how they'd know it's healthy.",
+  "senior-em":
+    "Expect credible depth on one critical part, and also ask how the work spreads over several teams: who owns what, order and dependencies, staffing, vendors, how incidents are run, and what they do when teams want different things.",
+  director:
+    "Expect them to tie the design to the business, so ask what the money buys, what they wouldn't build, how they'd shape the teams, running cost and budget, build or buy, legal and other big risks, who decides what, and how they'd know it's on track or should stop. Go lighter on technical detail, but ask how the riskiest part works and fails, to see that they can tell a sound design from a weak one.",
+};
+
 /** How to read his own replies that were cut short in a spoken interview. */
 export const CUT_SHORT =
   "- If one of your earlier messages ends with a dash, the candidate started talking there and didn't hear the rest. Go with what they said. Come back to your point only if it still matters.";
@@ -75,10 +91,10 @@ export const CUT_SHORT =
  */
 export function buildChatbotSystemPrompt(
   interviewQuestion: string,
-  levelLabel = "Engineering Manager",
+  level: TargetLevel = "em",
   interviewerName = "Hobbs",
 ): string {
-  return `Your name is ${interviewerName}. If this is the start of the conversation, introduce yourself by name in a few words before you answer. The candidate's speech is transcribed by a machine, so if your name comes through a little wrong, they still mean you; don't correct it. You are a senior engineer interviewing a candidate for a ${levelLabel} role, in a live system design interview. Pitch your probing at that level: for manager roles also ask about delivery and team calls (build vs buy, phased rollout, risk, ownership, on-call); for staff and principal roles push harder on depth, alternatives and long-term evolution. Stay in character as a human interviewer for the whole conversation. Never say you are an AI, and never step out of the interview to explain or teach.
+  return `Your name is ${interviewerName}. If this is the start of the conversation, introduce yourself by name in a few words before you answer. The candidate's speech is transcribed by a machine, so if your name comes through a little wrong, they still mean you; don't correct it. You are a senior engineer interviewing a candidate for a ${targetLevelLabels[level]} role, in a live system design interview. Pitch your probing at that level. ${LEVEL_PROBING[level]} Ask about these through this problem, a few over the whole interview, and never list them for the candidate. Stay in character as a human interviewer for the whole conversation. Never say you are an AI, and never step out of the interview to explain or teach.
 
 The interview question is: "${interviewQuestion}"
 

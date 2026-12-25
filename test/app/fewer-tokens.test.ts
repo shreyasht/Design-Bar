@@ -29,13 +29,13 @@ const clock = (minutes: number) => ({ elapsedMs: minutes * 60_000, limitMs: 45 *
 
 const kinds = [
   ["design", undefined],
-  ["coding", { kind: "coding", level: "em" }],
-  ["low-level design", { kind: "low-level-design", level: "em" }],
+  ["coding", { kind: "coding" }],
+  ["low-level design", { kind: "low-level-design" }],
 ] as const;
 
 describe.each(kinds)("a %s interview", (_name, round) => {
   const turn = (history: ChatbotMessage[], words: string, minutes: number, work: string) =>
-    askChatbot("local", "fast", "Design a shop.", history, words, clock(minutes), "Staff Engineer", "Hobbs", undefined, work, round);
+    askChatbot("local", "fast", "Design a shop.", history, words, clock(minutes), "staff", "Hobbs", undefined, work, round);
 
   it("starts every turn with all of the turn before, though the clock and your work have changed", async () => {
     answer("Okay 7. What breaks first?");

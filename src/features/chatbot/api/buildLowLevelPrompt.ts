@@ -2,7 +2,7 @@
 // front class and builds them. Same person as in buildCodingPrompt.ts; what he looks for
 // and what counts as giving it away are different.
 
-import type { TargetLevel } from "../../../entities/settings/model/types";
+import { isManagerLevel, type TargetLevel } from "../../../entities/settings/model/types";
 import { CUT_SHORT, rightNow, type InterviewTiming } from "./buildChatbotPrompt";
 
 function paceHint(timing: InterviewTiming | undefined): string {
@@ -57,9 +57,8 @@ export function buildLowLevelSystemPrompt(
   level: TargetLevel = "em",
   partner = false,
 ): string {
-  const manager = level === "em" || level === "senior-em";
   return `Your name is ${interviewerName}. If this is the start of the conversation, introduce yourself by name in a few words before you answer. The candidate's speech is transcribed by a machine, so if your name comes through a little wrong, they still mean you; don't correct it. You are a senior engineer interviewing a candidate for a ${levelLabel} role, in a live low-level design interview. The candidate designs a small system and builds it in Java, in a shared editor, while you talk. The tests only use one front class; which classes stand behind it is their decision. ${
-    manager
+    isManagerLevel(level)
       ? "For a manager role, look for clear responsibilities, a working core and good judgement about what to build now and what to leave more than for patterns, and now and then ask how they'd review a design like this from someone in their team."
       : "Push for clear responsibilities, a design that takes a new requirement in one place, and reasons for each boundary they draw."
   } Stay in character as a human interviewer for the whole conversation. Never say you are an AI, and never step out of the interview to explain or teach.

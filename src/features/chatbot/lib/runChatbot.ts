@@ -1,7 +1,7 @@
 import { chatCompletion } from "../../../shared/lib/ai/chatCompletion";
 import type { ChatbotMessage } from "../../../entities/chatbot";
 import type { SessionKind } from "../../../entities/coding";
-import type { TargetLevel } from "../../../entities/settings/model/types";
+import { targetLevelLabels, type TargetLevel } from "../../../entities/settings/model/types";
 import { isAgentQuestion } from "../../../shared/lib/agentQuestion";
 import { buildCodingSystemPrompt, codingNow } from "../api/buildCodingPrompt";
 import { buildLowLevelSystemPrompt, lowLevelNow } from "../api/buildLowLevelPrompt";
@@ -13,7 +13,7 @@ import {
 } from "../api/buildChatbotPrompt";
 
 /** Set in interviews where you write code. */
-export type CodeRound = { kind: Exclude<SessionKind, "system-design">; level: TargetLevel; partner?: boolean };
+export type CodeRound = { kind: Exclude<SessionKind, "system-design">; partner?: boolean };
 
 export async function askChatbot(
   apiKey: string,
@@ -22,7 +22,7 @@ export async function askChatbot(
   history: ChatbotMessage[],
   question: string,
   timing?: InterviewTiming,
-  levelLabel?: string,
+  level: TargetLevel = "em",
   interviewerName?: string,
   onDelta?: (text: string) => void,
   /** The canvas as text (see sceneGraph.ts), so he can follow the drawing; the code where you write code. */
@@ -32,8 +32,8 @@ export async function askChatbot(
 ): Promise<string> {
   const lowLevel = round?.kind === "low-level-design";
   const systemPrompt = round
-    ? (lowLevel ? buildLowLevelSystemPrompt : buildCodingSystemPrompt)(interviewQuestion, levelLabel, interviewerName, round.level, round.partner)
-    : buildChatbotSystemPrompt(interviewQuestion, levelLabel, interviewerName);
+    ? (lowLevel ? buildLowLevelSystemPrompt : buildCodingSystemPrompt)(interviewQuestion, targetLevelLabels[level], interviewerName, level, round.partner)
+    : buildChatbotSystemPrompt(interviewQuestion, level, interviewerName);
   const now = (lowLevel ? lowLevelNow : round ? codingNow : designNow)(timing, canvas);
   const messages = buildChatbotMessages(systemPrompt, history, question, now);
   return chatCompletion(apiKey, model, messages, {

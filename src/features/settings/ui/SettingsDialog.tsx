@@ -169,8 +169,8 @@ export function SettingsDialog({
               ))}
             </select>
             <span className="settings-field-hint">
-              The judge grades you against this level&apos;s bar, and the interviewer pitches its
-              questions to it.
+              The one suggested when you start an interview. Each interview keeps the level you
+              picked for it.
             </span>
           </label>
           <label className="settings-field">

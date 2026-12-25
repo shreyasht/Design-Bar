@@ -36,7 +36,7 @@ import {
 import { ConversationListener } from "../../shared/lib/audio/ConversationListener";
 import { transcribeAudio } from "../../shared/lib/gemini";
 import type { ConversationPhase } from "../../entities/chatbot";
-import { normalizeTargetLevel, targetLevelLabels } from "../../entities/settings/model/types";
+import { normalizeTargetLevel } from "../../entities/settings/model/types";
 
 const defaultChatbotState: ChatbotState = {
   isOpen: false,
@@ -71,7 +71,7 @@ type ChatbotProcessOptions = {
 export function useChatbotProcess(options: ChatbotProcessOptions) {
   const { settings, chatbotStateRef, startedAtMs, getTiming, readCanvas, kind, partner, lastTypedAt, canvasId, onRecordCustomEvent } = options;
   const level = normalizeTargetLevel(settings.targetLevel);
-  const round = useMemo<CodeRound | undefined>(() => (kind && kind !== "system-design" ? { kind, level, partner } : undefined), [kind, level, partner]);
+  const round = useMemo<CodeRound | undefined>(() => (kind && kind !== "system-design" ? { kind, partner } : undefined), [kind, partner]);
   const [chatbotState, setChatbotState] = useState<ChatbotState>(defaultChatbotState);
   const voiceInputRef = useRef<VoiceInput>();
   const loadedCanvasRef = useRef<string>();
@@ -209,7 +209,7 @@ export function useChatbotProcess(options: ChatbotProcessOptions) {
         before.messages,
         question,
         getTiming?.(),
-        targetLevelLabels[normalizeTargetLevel(settings.targetLevel)],
+        level,
         settings.interviewerName || "Hobbs",
         speech ? (delta) => speech.push(delta) : undefined,
         readCanvas?.(),
@@ -571,7 +571,7 @@ export function useChatbotProcess(options: ChatbotProcessOptions) {
       state.messages,
       REASK_INSTRUCTION,
       getTiming?.(),
-      targetLevelLabels[normalizeTargetLevel(s.targetLevel)],
+      normalizeTargetLevel(s.targetLevel),
       s.interviewerName || "Hobbs",
       undefined,
       round && readCanvas?.(),

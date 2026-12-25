@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { Blocks, CheckCircle2, CircleDashed, ClipboardList, ClipboardPaste, Clock3, Code2, Mic, Network, Play, Plus, Settings, Shuffle, Smartphone } from "lucide-react";
+import { Blocks, CheckCircle2, CircleDashed, ClipboardList, ClipboardPaste, Clock3, Code2, List, Mic, Network, Play, Plus, Settings, Shuffle, Smartphone } from "lucide-react";
 import { Button } from "../../shared/components/ui/button";
 import { JudgeReportDialog } from "../../features/judge";
 import { PhoneReviewDialog } from "../../features/phone";
-import { SettingsDialog } from "../../features/settings";
+import { LevelDialog, SettingsDialog } from "../../features/settings";
 import { useSettings } from "../../app/providers/SettingsProvider";
 import type { CanvasMeta } from "../../entities/canvas";
 import { SESSION_KIND_LABELS, type CodingProblem, type SessionKind } from "../../entities/coding";
@@ -13,8 +13,8 @@ import { formatDuration } from "../../shared/utils/utils";
 import { LOCAL_AI } from "../../shared/lib/ai/localMode";
 import { useBackClosesDialog } from "../../shared/lib/backButton";
 import { restoreFromBackup } from "../../shared/lib/storage/restoreBackup";
-import { normalizeTargetLevel, targetLevelLabels } from "../../entities/settings/model/types";
-import { AGENT_QUESTIONS, SAMPLE_QUESTIONS, type SampleQuestion } from "../../features/questions";
+import { normalizeTargetLevel, type TargetLevel } from "../../entities/settings/model/types";
+import { QUESTIONS } from "../../features/questions";
 import { DESIGN_PROBLEMS, PROBLEMS, PasteQuestionDialog, setUpPasted } from "../../features/coding";
 import { areaTrends, type AreaTrend, type JudgedInterview } from "./areaTrends";
 
@@ -42,11 +42,6 @@ type HomeData = { rows: SessionRow[]; points: ScorePoint[]; judged: JudgedInterv
 type AllData = Record<SessionKind, HomeData>;
 
 const KIND_KEY = "solve-out-loud.home.kind";
-
-const QUESTION_GROUPS = [
-  { title: "Classics", questions: SAMPLE_QUESTIONS },
-  { title: "Building AI agents", questions: AGENT_QUESTIONS },
-];
 
 const STATUS_LABEL: Record<SessionStatus, string> = {
   "in-progress": "In progress",
@@ -214,15 +209,16 @@ function AreaCharts({ judged }: { judged: JudgedInterview[] }) {
 
 type Props = {
   onOpenSession: (canvasId: string, kind?: SessionKind) => void;
-  onNewSession: () => void;
-  /** Start a new interview on one of the built-in questions. */
-  onStartSample?: (question: SampleQuestion) => void;
+  /** Start a system design interview without a question yet. */
+  onNewSession: (level: TargetLevel) => Promise<void>;
+  /** Open the list of system design problems. */
+  onBrowseProblems: () => void;
   /** Start a coding or low-level design interview on this problem. */
-  onStartCoding: (problem: CodingProblem) => Promise<void>;
+  onStartCoding: (problem: CodingProblem, level: TargetLevel) => Promise<void>;
 };
 
 /** Start page: past interviews, whether each finished, scores, and the trend over time. */
-export function HomePage({ onOpenSession, onNewSession, onStartSample, onStartCoding }: Props) {
+export function HomePage({ onOpenSession, onNewSession, onBrowseProblems, onStartCoding }: Props) {
   const { settings, updateSettings } = useSettings();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [phoneOpen, setPhoneOpen] = useState(false);
@@ -232,12 +228,14 @@ export function HomePage({ onOpenSession, onNewSession, onStartSample, onStartCo
     return last in SESSION_KIND_LABELS ? last : "system-design";
   });
   const [pasting, setPasting] = useState(false);
+  /** Picked, and waiting for its level. */
+  const [starting, setStarting] = useState<{ title: string; start: (level: TargetLevel) => Promise<void> }>();
   const data = all?.[kind];
   const [error, setError] = useState<string>();
   const [restoreNote, setRestoreNote] = useState<string>();
   const [restoring, setRestoring] = useState(false);
   const [openCard, setOpenCard] = useState<{ row: SessionRow; report: JudgeReport; question?: string }>();
-  useBackClosesDialog(settingsOpen || phoneOpen || pasting || Boolean(openCard));
+  useBackClosesDialog(settingsOpen || phoneOpen || pasting || Boolean(starting) || Boolean(openCard));
 
   const reload = () =>
     loadSessions()
@@ -295,12 +293,16 @@ export function HomePage({ onOpenSession, onNewSession, onStartSample, onStartCo
     setOpenCard({ row, report, question: recording?.question });
   }
 
+  function startCoding(problem: CodingProblem) {
+    setStarting({ title: problem.title, start: (level) => onStartCoding(problem, level) });
+  }
+
   /** A problem you haven't done yet, or any once you've done them all. */
   function surpriseMe() {
     const done = new Set(all?.coding.rows.map((r) => r.title));
     const left = PROBLEMS.filter((p) => !done.has(p.title));
     const from = left.length ? left : PROBLEMS;
-    void onStartCoding(from[Math.floor(Math.random() * from.length)]);
+    startCoding(from[Math.floor(Math.random() * from.length)]);
   }
 
   const stats = useMemo(() => {
@@ -321,7 +323,7 @@ export function HomePage({ onOpenSession, onNewSession, onStartSample, onStartCo
       <header className="home-header">
         <div>
           <h1>{settings.appName || "Solve Out Loud"}</h1>
-          <p>Interview practice, graded against the {targetLevelLabels[normalizeTargetLevel(settings.targetLevel)]} bar.</p>
+          <p>Interview practice, graded for the level you pick.</p>
         </div>
         <div className="home-header-actions">
           <Button variant="outline" size="icon" onClick={() => setSettingsOpen(true)} aria-label="Settings">
@@ -380,7 +382,7 @@ export function HomePage({ onOpenSession, onNewSession, onStartSample, onStartCo
           </div>
           <div className="home-samples">
             {PROBLEMS.map((p) => (
-              <button key={p.id} type="button" className="home-sample" onClick={() => void onStartCoding(p)}>
+              <button key={p.id} type="button" className="home-sample" onClick={() => startCoding(p)}>
                 {p.title} <span className={`problem-difficulty problem-difficulty--${p.difficulty?.toLowerCase()}`}>{p.difficulty}</span>
               </button>
             ))}
@@ -392,7 +394,7 @@ export function HomePage({ onOpenSession, onNewSession, onStartSample, onStartCo
           <p className="home-hint">You decide which classes there are. The tests only use one of them, and partway through the requirements change.{settings.enableAiPartner ? " Your AI partner asks questions and writes the code you guide it to, but leaves the design to you." : ""}</p>
           <div className="home-samples">
             {DESIGN_PROBLEMS.map((p) => (
-              <button key={p.id} type="button" className="home-sample" onClick={() => void onStartCoding(p)}>
+              <button key={p.id} type="button" className="home-sample" onClick={() => startCoding(p)}>
                 {p.title} <span className={`problem-difficulty problem-difficulty--${p.difficulty?.toLowerCase()}`}>{p.difficulty}</span>
               </button>
             ))}
@@ -402,25 +404,14 @@ export function HomePage({ onOpenSession, onNewSession, onStartSample, onStartCo
         <section className="home-card">
           <div className="home-card-head">
             <h2>Start a system design interview</h2>
-            <Button onClick={onNewSession}>
+            <Button variant="outline" onClick={() => setStarting({ title: "A new interview", start: onNewSession })}>
               <Plus size={16} /> New interview
             </Button>
+            <Button onClick={onBrowseProblems}>
+              <List size={16} /> Browse problems
+            </Button>
           </div>
-          <p className="home-hint">Pick a question below, or use New interview to get a fresh question.</p>
-          {onStartSample
-            ? QUESTION_GROUPS.map(({ title, questions }) => (
-                <div key={title} role="group" aria-label={title}>
-                  <h3 className="home-samples-title">{title}</h3>
-                  <div className="home-samples">
-                    {questions.map((q) => (
-                      <button key={q.title} type="button" className="home-sample" title={q.full} onClick={() => onStartSample(q)}>
-                        {q.title}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              ))
-            : null}
+          <p className="home-hint">Pick from {QUESTIONS.length} problems, or use New interview to get a fresh question.</p>
         </section>
       )}
 
@@ -533,7 +524,20 @@ export function HomePage({ onOpenSession, onNewSession, onStartSample, onStartCo
       {pasting ? (
         <PasteQuestionDialog
           onCancel={() => setPasting(false)}
-          onSubmit={async (statement) => onStartCoding(await setUpPasted(settings.openRouterApiKey, settings.fastModel, statement))}
+          onSubmit={async (statement) => {
+            startCoding(await setUpPasted(settings.openRouterApiKey, settings.fastModel, statement));
+            setPasting(false);
+          }}
+        />
+      ) : null}
+
+      {starting ? (
+        <LevelDialog
+          title={starting.title}
+          usual={normalizeTargetLevel(settings.targetLevel)}
+          interviewerName={settings.interviewerName || "Hobbs"}
+          onCancel={() => setStarting(undefined)}
+          onPick={starting.start}
         />
       ) : null}
     </div>

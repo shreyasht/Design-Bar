@@ -5,7 +5,7 @@
 <h1 align="center">Solve Out Loud</h1>
 
 <p align="center">
-  <strong>Practice system design, coding and low-level design interviews out loud with an AI interviewer, graded at EM, Senior EM and Principal level.<br/>Runs on your own Claude Code or Codex, no API key needed.</strong>
+  <strong>Practice system design, coding and low-level design interviews out loud with an AI interviewer, graded at your level, from Senior to Director.<br/>Runs on your own Claude Code or Codex, no API key needed.</strong>
 </p>
 
 <p align="center">
@@ -117,8 +117,8 @@ After pulling an update, run `npm run setup` again. Options and troubleshooting 
   curveball and gives small hints, never the answer.
 - **Scores you can check:** graded for the level you're interviewing for, with quotes from what you said
   and free articles on what to improve.
-- **Plenty to practice:** classic system design questions, AI agent problems, 14 coding problems and
-  a first low-level design problem, or bring your own.
+- **Plenty to practice:** 32 system design problems, eight of them about AI agents, 14 coding problems
+  and a first low-level design problem, or bring your own.
 - **Progress over time:** a dashboard of every interview, with your weakest areas first.
 - **Private by default:** your voice stays on your computer, and no API keys are needed.
 

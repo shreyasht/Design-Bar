@@ -4,7 +4,7 @@ import { existsSync } from "node:fs";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { defaultSettings, type Settings } from "../src/entities/settings/model/types";
+import { defaultSettings, type Settings, type TargetLevel } from "../src/entities/settings/model/types";
 import type { ExcalidrawFile } from "../src/entities/canvas/model/types";
 import type { SessionKind } from "../src/entities/coding/model/types";
 
@@ -13,6 +13,7 @@ type CanvasMeta = {
   name: string;
   createdAt: string;
   updatedAt: string;
+  level?: TargetLevel;
 };
 
 type CanvasIndex = {
@@ -152,7 +153,7 @@ async function updateCanvasMeta(
   return updated;
 }
 
-async function createCanvas(name: string, kind?: SessionKind) {
+async function createCanvas(name: string, kind?: SessionKind, level?: TargetLevel) {
   const trimmed = name.trim();
   if (!trimmed) {
     throw new Error("Canvas name is required.");
@@ -166,6 +167,7 @@ async function createCanvas(name: string, kind?: SessionKind) {
     createdAt: now,
     updatedAt: now,
     ...(kind && kind !== "system-design" && { kind }),
+    ...(level && { level }),
   };
 
   await mkdir(recordingsDir(canvas.id), { recursive: true });
@@ -356,7 +358,7 @@ app.whenReady().then(() => {
   ipcMain.handle("settings:save", (_event, settings: Settings) => writeSettings(settings));
 
   ipcMain.handle("canvas:list", listCanvases);
-  ipcMain.handle("canvas:create", (_event, name: string, kind?: SessionKind) => createCanvas(name, kind));
+  ipcMain.handle("canvas:create", (_event, name: string, kind?: SessionKind, level?: TargetLevel) => createCanvas(name, kind, level));
   ipcMain.handle("canvas:load", (_event, canvasId: string) => loadCanvas(canvasId));
   ipcMain.handle("canvas:save", (_event, canvasId: string, data: ExcalidrawFile) =>
     saveCanvas(canvasId, data),

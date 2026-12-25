@@ -6,7 +6,7 @@ There are three kinds of interview: **system design**, on an [Excalidraw](https:
 **coding**, where you solve a problem in Java in a real editor and run it against tests while Hobbs, the
 interviewer, follows along, and **low-level design**, where you decide which classes a small system needs
 and build them. When you stop, a judge scores the session against the level you're interviewing
-for (Senior, Staff, Principal, Engineering Manager or Senior EM), gives a hire verdict, and tells you what
+for (Senior, Lead / Staff, Senior Staff, Engineering Manager, Senior EM or Director), gives a hire verdict, and tells you what
 went well, what went wrong and how to improve.
 
 The AI is **[Claude Code](https://code.claude.com)**, signed in with your own Claude plan, or **[Codex](https://learn.chatgpt.com/docs/codex/cli)**, signed in with your own ChatGPT plan.
@@ -60,9 +60,13 @@ The AI is **[Claude Code](https://code.claude.com)**, signed in with your own Cl
   [coding](../src/features/judge/model/coding-reading-list.json),
   [low-level design](../src/features/judge/model/low-level-reading-list.json)), and you see how your answer compares
   with what a strong one covers.
-- **Classic questions or fresh ones.** Start in one click on a well-known question (URL shortener, rate
-  limiter, chat app, news feed, ride hailing, payments and more), or have a new one written for you.
-- **Problems about building AI agents.** Eight of them, in a group of their own on the home page: a support
+- **A page of numbered problems.** 32 system design problems with a search: 24 well-known ones (URL
+  shortener, ticket booking, collaborative editor, message queue and more) and eight about AI agents. Or
+  have a new one written for you.
+- **Your level, asked first.** Before each interview you pick the level it's for. Hobbs asks what matters
+  there, from how the parts work for a Senior Engineer to cost, risk and what not to build for a Director,
+  and the judge scores you against that level.
+- **Problems about building AI agents.** Eight of them, found by searching for "agents": a support
   agent, a coding agent, a research agent, an inbox agent, an on-call agent, a data analyst, a phone booking
   agent and a platform for running agents. Pick the "AI Agents" domain to have a new one written. Hobbs asks
   what matters for agents, such as what the agent may do, what ends a run, how you'd know it works and what

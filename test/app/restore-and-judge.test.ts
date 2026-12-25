@@ -89,7 +89,7 @@ describe("judge", () => {
     );
     const statuses: string[] = [];
     const report = await runJudge("local", "smart", session, (s) => statuses.push(s.state === "running" ? s.step ?? "" : s.state), "staff");
-    expect(report).toMatchObject({ overallScore: 3, targetLevel: "Staff Engineer", levelVerdict: "Lean hire", timeExtensions: 1, plannedMinutes: 45 });
+    expect(report).toMatchObject({ overallScore: 3, targetLevel: "Lead / Staff Engineer", levelVerdict: "Lean hire", timeExtensions: 1, plannedMinutes: 45 });
     // No question was recorded, so there's no strong answer to compare with: three judging calls only.
     expect(fetch).toHaveBeenCalledTimes(3);
     expect(statuses[0]).toBe("Judging 3 times");

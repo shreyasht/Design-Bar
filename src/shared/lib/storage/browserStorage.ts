@@ -5,7 +5,7 @@
 // plain browser those APIs don't exist, so this module provides the same four
 // APIs backed by IndexedDB. Everything stays in the user's own browser.
 
-import { defaultSettings, type Settings } from "../../../entities/settings/model/types";
+import { defaultSettings, type Settings, type TargetLevel } from "../../../entities/settings/model/types";
 import type { CanvasIndex, CanvasMeta, ExcalidrawFile } from "../../../entities/canvas";
 import type { SessionKind } from "../../../entities/coding";
 import type {
@@ -136,12 +136,12 @@ function newId(): string {
 const canvasAPI: Window["canvasAPI"] = {
   list: () => readIndex(),
 
-  async create(name: string, kind?: SessionKind) {
+  async create(name: string, kind?: SessionKind, level?: TargetLevel) {
     const trimmed = name.trim();
     if (!trimmed) throw new Error("Canvas name is required.");
     const index = await readIndex();
     const now = new Date().toISOString();
-    const canvas: CanvasMeta = { id: newId(), name: trimmed, createdAt: now, updatedAt: now, ...(kind && kind !== "system-design" && { kind }) };
+    const canvas: CanvasMeta = { id: newId(), name: trimmed, createdAt: now, updatedAt: now, ...(kind && kind !== "system-design" && { kind }), ...(level && { level }) };
     await put(canvasKey(canvas.id), blankExcalidrawFile());
     backupJson(backupPaths.canvas(canvas.id), blankExcalidrawFile());
     index.canvases.push(canvas);

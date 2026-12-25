@@ -32,8 +32,9 @@ describe("the rubric", () => {
     const names = (level: TargetLevel, s = session) => rubricFor(level, s).map((a) => a.name);
     expect(names("em")).toContain("Adapting to the Curveball");
     expect(names("em", { ...session, interview: { baseMinutes: 45, extensions: 0, nudges: [] } })).not.toContain("Adapting to the Curveball");
-    expect(names("em")).toContain("Delivery & Org Judgment");
+    for (const level of ["em", "senior-em", "director"] as const) expect(names(level)).toContain("Delivery & Org Judgment");
     expect(names("staff")).not.toContain("Delivery & Org Judgment");
+    expect(names("senior-staff")).toContain("Technical Strategy");
     expect(names("staff")).toContain("Technical Strategy");
   });
 });

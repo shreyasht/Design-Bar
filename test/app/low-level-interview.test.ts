@@ -99,9 +99,9 @@ describe("a saved low-level design interview", () => {
   it("is its own kind, without the hidden tests in the recording", async () => {
     const created: unknown[] = [];
     window.canvasAPI = { create: async (...args: unknown[]) => (created.push(args), { id: "x" }), save: async () => undefined } as unknown as Window["canvasAPI"];
-    expect(await createCodingSession(parking)).toBe("low-level-design");
-    expect(await createCodingSession(PROBLEMS[0])).toBe("coding");
-    expect(created).toEqual([["Parking Lot", "low-level-design"], [PROBLEMS[0].title, "coding"]]);
+    expect(await createCodingSession(parking, "staff")).toBe("low-level-design");
+    expect(await createCodingSession(PROBLEMS[0], "em")).toBe("coding");
+    expect(created).toEqual([["Parking Lot", "low-level-design", "staff"], [PROBLEMS[0].title, "coding", "em"]]);
 
     const record = toRecord(parking, { language: "java", code: "" }, true);
     expect(isLowLevelDesign(record)).toBe(true);

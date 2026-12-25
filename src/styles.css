@@ -3225,9 +3225,8 @@ select.ui-input {
 .phone-value { user-select: all; overflow-wrap: anywhere; }
 .phone-code { font-size: 22px; letter-spacing: 0.15em; }
 
-/* Home: built-in sample questions */
+/* Home: built-in coding and low-level design problems */
 .home-samples { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; margin-top: 8px; }
-.home-samples-title { margin: 20px 0 0; color: hsl(var(--muted-foreground)); font-size: 13px; font-weight: 500; }
 .home-sample {
   display: flex;
   align-items: center;
@@ -3247,6 +3246,56 @@ select.ui-input {
 :root[data-theme="light"] .home-sample { background: hsl(240 9% 95%); }
 .home-sample:hover,
 :root[data-theme="light"] .home-sample:hover { background: hsl(var(--accent)); }
+
+/* The list of system design problems */
+.ui-input.problems-search { height: 40px; padding: 0 14px; border-radius: 10px; font-size: 14px; }
+.problems-search + .home-empty { margin: 20px 0 4px; }
+.problems { list-style: none; margin: 14px -12px -12px; padding: 0; }
+.problems li + li { border-top: 1px solid hsl(var(--border) / 0.5); }
+.problems button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 14px;
+  margin: 1px 0;
+  padding: 11px 12px;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.problems button:hover { background: hsl(var(--accent) / 0.45); }
+.problem-number { color: hsl(var(--muted-foreground)); font-size: 13px; font-variant-numeric: tabular-nums; text-align: right; }
+.problem-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.problem-main strong { font-size: 14px; font-weight: 500; }
+.problem-main span,
+.problem-topic { color: hsl(var(--muted-foreground)); font-size: 13px; }
+@media (max-width: 720px) {
+  .problems button { grid-template-columns: 24px minmax(0, 1fr); }
+  .problem-topic { display: none; }
+}
+
+/* Before an interview: which level it's for */
+.level-choices { display: grid; gap: 6px; margin-top: 18px; }
+.level-choices button {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  background: hsl(var(--muted));
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+:root[data-theme="light"] .level-choices button { background: hsl(240 9% 95%); }
+.level-choices button:hover,
+:root[data-theme="light"] .level-choices button:hover { background: hsl(var(--accent)); }
+.level-choices strong { font-size: 14px; font-weight: 500; }
+.level-choices span { color: hsl(var(--muted-foreground)); font-size: 12px; }
 
 /* Home: which kind of interview */
 .home-kinds {

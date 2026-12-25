@@ -36,6 +36,7 @@ import { ConfirmDialog } from "../../shared/components/ConfirmDialog";
 import { NameDialog } from "../../shared/components/NameDialog";
 import { Button } from "../../shared/components/ui/button";
 import { LOCAL_AI } from "../../shared/lib/ai/localMode";
+import type { TargetLevel } from "../../entities/settings/model/types";
 import { isSpeechSupported } from "../../shared/lib/audio/speech";
 import type { BackHandler } from "../../shared/lib/backButton";
 import { ChatbotPanel } from "../../widgets/ChatbotPanel";
@@ -104,10 +105,12 @@ export function CodingPage({ kind, onGoHome, backRef }: CodingPageProps) {
   }, []);
 
   const sessionNameRef = useRef<string>();
+  const levelRef = useRef<TargetLevel>();
   const recording = useRecordingProcess({
     openRouterApiKey: settings.openRouterApiKey,
     smartModel: settings.smartModel,
     targetLevel: settings.targetLevel,
+    levelRef,
     geminiApiKey: settings.geminiApiKey,
     audioModel: settings.audioModel,
     enableAudioRecording: settings.enableAudioRecording,
@@ -123,6 +126,9 @@ export function CodingPage({ kind, onGoHome, backRef }: CodingPageProps) {
   const session = useCanvasProcess({ kind, isRecording: recording.isRecording, stopRecording: recording.stopRecording });
   const sessionId = session.activeCanvasId;
   sessionNameRef.current = session.activeCanvas?.name;
+  const level = session.activeCanvas?.level;
+  levelRef.current = level;
+  const interviewSettings = useMemo(() => (level ? { ...settings, targetLevel: level } : settings), [settings, level]);
   const file = session.initialData?.coding;
   /** The change to the requirements has been given. */
   const [changed, setChanged] = useState(false);
@@ -285,7 +291,7 @@ export function CodingPage({ kind, onGoHome, backRef }: CodingPageProps) {
   };
 
   const chatbot = useChatbotProcess({
-    settings,
+    settings: interviewSettings,
     chatbotStateRef,
     startedAtMs: recording.startedAtMs,
     getTiming,
@@ -301,7 +307,7 @@ export function CodingPage({ kind, onGoHome, backRef }: CodingPageProps) {
   });
 
   useCanvasNudge({
-    settings,
+    settings: interviewSettings,
     sessionKey: recording.startedAtMs,
     running: settings.enableChatbot && recording.isRecording && !recording.isPaused,
     getClock: getTiming,

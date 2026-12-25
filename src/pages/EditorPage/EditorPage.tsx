@@ -5,7 +5,7 @@ import { NEW_INTERVIEW_PREFIX } from "../HomePage";
 import { createTextElement } from "../../features/canvas";
 import { generateQuestion, takePendingQuestion } from "../../features/questions";
 import type { QuestionGenStatus } from "../../features/questions";
-import { useCallback, useEffect, useRef, useState, type MutableRefObject } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { ChatbotPanel } from "../../widgets/ChatbotPanel";
 import { ConfirmDialog } from "../../shared/components/ConfirmDialog";
 import { JudgeReportDialog } from "../../features/judge";
@@ -22,6 +22,7 @@ import {
 } from "../../features/recorder";
 import type { RecordingSession, RecordingSummary } from "../../features/recorder";
 import { useSettings } from "../../app/providers/SettingsProvider";
+import { targetLevelLabels, type TargetLevel } from "../../entities/settings/model/types";
 import { isSpeechSupported } from "../../shared/lib/audio/speech";
 import { UnfinishedRecordingDialog } from "../../widgets/UnfinishedRecordingDialog";
 import { VoiceStateIndicator } from "../../widgets/VoiceStateIndicator";
@@ -88,12 +89,14 @@ export function EditorPage({ onGoHome, backRef }: EditorPageProps = {}) {
   }, []);
 
   const canvasNameRef = useRef<string>();
+  const levelRef = useRef<TargetLevel>();
   const saveScorecard = useScorecards(chatbotStateRef, canvasNameRef);
 
   const recording = useRecordingProcess({
     openRouterApiKey: settings.openRouterApiKey,
     smartModel: settings.smartModel,
     targetLevel: settings.targetLevel,
+    levelRef,
     geminiApiKey: settings.geminiApiKey,
     audioModel: settings.audioModel,
     enableAudioRecording: settings.enableAudioRecording,
@@ -111,6 +114,9 @@ export function EditorPage({ onGoHome, backRef }: EditorPageProps = {}) {
   });
 
   canvasNameRef.current = canvas.activeCanvas?.name;
+  const level = canvas.activeCanvas?.level;
+  levelRef.current = level;
+  const interviewSettings = useMemo(() => (level ? { ...settings, targetLevel: level } : settings), [settings, level]);
 
   const getTiming = useCallback((): InterviewTiming | undefined => {
     if (!recording.isRecording || !recording.interview) return undefined;
@@ -132,7 +138,7 @@ export function EditorPage({ onGoHome, backRef }: EditorPageProps = {}) {
   );
 
   const chatbot = useChatbotProcess({
-    settings,
+    settings: interviewSettings,
     chatbotStateRef,
     startedAtMs: recording.startedAtMs,
     getTiming,
@@ -146,7 +152,7 @@ export function EditorPage({ onGoHome, backRef }: EditorPageProps = {}) {
   });
 
   useCanvasNudge({
-    settings,
+    settings: interviewSettings,
     sessionKey: recording.startedAtMs,
     running: settings.enableChatbot && recording.isRecording && !recording.isPaused,
     getClock: getTiming,
@@ -294,7 +300,7 @@ export function EditorPage({ onGoHome, backRef }: EditorPageProps = {}) {
     excalidrawApiRef.current = api;
   }, []);
 
-  // A question picked on the home page: write it on the canvas and give it to the interviewer.
+  // A question picked on the Problems page: write it on the canvas and give it to the interviewer.
   const pendingQuestionRef = useRef(takePendingQuestion());
   useEffect(() => {
     if (!pendingQuestionRef.current) return undefined;
@@ -378,7 +384,10 @@ export function EditorPage({ onGoHome, backRef }: EditorPageProps = {}) {
               <div className="title-line">
                 <h1>{settings.appName || "Solve Out Loud"}</h1>
               </div>
-              <p>{canvas.activeCanvas?.name ?? "No canvas selected"}</p>
+              <p>
+                {canvas.activeCanvas?.name ?? "No canvas selected"}
+                {level ? ` · ${targetLevelLabels[level]}` : ""}
+              </p>
             </div>
           </div>
         <Toolbar

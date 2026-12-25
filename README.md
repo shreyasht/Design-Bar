@@ -139,36 +139,16 @@ The full list is in **[docs/FEATURES.md](docs/FEATURES.md)**.
 
 ## Privacy and usage
 
-- **Your audio and transcripts stay on your computer.** Your voice is transcribed by Whisper on your
-  machine, Hobbs's voice is made by Kokoro on your machine, and your canvases, recordings, chats and
-  scores are kept in your browser's storage and in `~/SolveOutLoud`. Solve Out Loud has no server of its own,
-  no account and no analytics.
-- **Only prompts go out, through your own AI tool.** The interviewer, question generator and judge send
-  text prompts to the tool you chose (Claude Code by default), which sends them to its provider under
-  your account. Those prompts hold the interviewer's instructions, the question, what you said (as
-  text), the chat so far, your drawing as text (its labels and what connects to what) or your code and
-  its test results and, for the judge, the session's timing and a picture of the final canvas. Audio is
-  never sent.
-- **Your code runs on your computer.** Tests run with your own Java, through the local server, only when
-  you press Run. Each run has limits on time, memory and output and can't see your environment variables.
-  On a Mac it's also cut off from the network and your home folder. On Linux and Windows it isn't, so
-  only run code you'd run in a terminal. The details are in
-  [Running your code](docs/ARCHITECTURE.md#running-your-code), and `"allowCodeRunning": false` in
-  `solve-out-loud.config.json` turns it off for good.
-- **You run it on your own plan, under that tool's terms.** Solve Out Loud only starts the tool's normal
-  command; it never reads, copies or stores your login or tokens, and usage counts against your plan's
-  limits. Judging one interview takes four calls to the judge's model: one to list what a strong answer
-  covers, then three to score. It's meant for your own practice on your own computer: don't host it for
-  others. Both [Anthropic](https://code.claude.com/docs/en/legal-and-compliance) and
-  [OpenAI](https://learn.chatgpt.com/docs/app-server) rule that out for sign-ins with a plan.
-- **Optional scorecards go only where you point them.** If you turn them on, a Markdown scorecard is
-  committed and pushed, with your own git, to the repo you chose. It holds the feedback, including short
-  quotes of what you said, so pick a private repo if that matters. Nothing else is pushed anywhere.
-- **What else the page loads.** The first setup downloads packages (npm, pip) and the Whisper and Kokoro
-  models. In use, the page loads its fonts from Google Fonts and Excalidraw's drawing fonts from a public
-  CDN; those requests carry no interview content.
-- The separate web build (`npm run build:web`) is different: it sends prompts to OpenRouter and audio to
-  Google Gemini with your own keys. Local mode, described above, is the default.
+- **Your voice stays on your computer.** Audio is never sent, and there's no account and no analytics.
+- **Text goes to your AI tool.** Claude Code or Codex gets what you said, and your drawing or code.
+- **It uses your own plan.** Scoring one interview takes four requests. The app never reads your login.
+- **Your Java code runs on your computer.** On a Mac it can't reach the network or your home folder. On Linux
+  and Windows it can, so run only code you trust.
+- **It's for your own practice.** Don't host it for others: Anthropic and OpenAI don't allow that with a plan
+  sign-in.
+
+More detail, including optional scorecards in git and the separate web build, is in
+**[docs/PRIVACY.md](docs/PRIVACY.md)**.
 
 ## How it works
 

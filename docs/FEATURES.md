@@ -72,10 +72,11 @@ The AI is **[Claude Code](https://code.claude.com)**, signed in with your own Cl
   what matters for agents, such as what the agent may do, what ends a run, how you'd know it works and what
   happens when a page it reads tries to steer it. The judge adds two areas for that and scores the others as usual.
 - **Your choice of AI.** Claude Code by default, or Codex, with separate models for the interviewer and the judge.
-- **A home dashboard.** Every interview, named after its question, with status, score, verdict, your
-  overall score over time, and each area's scores with the weakest first. Click a finished interview for its
-  full scorecard, with the question and your answer one click further.
-- **Scorecards on your phone.** Switch it on from the home page and read them on a phone on the same Wi-Fi.
+- **A home page with only the problems.** Your scores and past interviews are a click away, on pages of their own.
+- **Scores.** Your overall score over time, and each area's scores with the weakest first.
+- **Past interviews.** Every interview, named after its question, with status, score and verdict. Click a finished
+  one for its full scorecard, with the question and your answer one click further, or an unfinished one to go on.
+- **Scorecards on your phone.** Switch it on in Settings and read them on a phone on the same Wi-Fi.
   It's off by default, read-only, and needs a code shown on your computer.
 - **Nothing gets lost.** Sessions save continuously: after a refresh or crash you can resume where you
   stopped, and the browser's Back button asks before it leaves a running interview. Everything is also mirrored

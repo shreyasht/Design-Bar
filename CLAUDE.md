@@ -108,7 +108,7 @@ npm run dist:linux   # Build + package for Linux
 ## Common Tasks
 
 - **Adding a new IPC channel**: Add handler in `electron/main.ts`, expose in `electron/preload.ts`, add type in `src/vite-env.d.ts`
-- **Adding a new setting**: Add field to `Settings` type in `src/settings/types.ts`, update `defaultSettings`, add UI in `src/components/SettingsDialog.tsx`
+- **Adding a new setting**: Add field to `Settings` type in `src/entities/settings/model/types.ts`, update `defaultSettings`, add a row in `src/pages/SettingsPage/SettingsPage.tsx`
 - **Adding a new recorded action**: Add to `RecordedAction` union in `src/recorder/types.ts`, emit via `recorder.recordCustomEvent()`
 - **Changing AI behavior**: Edit the system prompt in `buildJudgePrompt.ts`, `buildChatbotPrompt.ts`, or `generateQuestion.ts`
 

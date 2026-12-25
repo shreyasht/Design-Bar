@@ -1,11 +1,4 @@
-import type { JudgeReport } from "../../entities/recording";
-
-export type JudgedInterview = {
-  /** When the interview took place, so judging it again later doesn't move it. */
-  date: string;
-  title: string;
-  report: JudgeReport;
-};
+import type { JudgedInterview } from "../../processes/interview";
 
 export type AreaPoint = {
   date: string;

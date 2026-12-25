@@ -4,16 +4,19 @@ import { useScreens } from "./app/useScreens";
 import { ToastContainer } from "./widgets/ToastContainer";
 import { CodingPage } from "./pages/CodingPage";
 import { EditorPage } from "./pages/EditorPage";
+import { InterviewsPage } from "./pages/InterviewsPage";
 import { HomePage, NEW_INTERVIEW_PREFIX } from "./pages/HomePage";
 import { CodeProblemsPage, DesignProblemsPage } from "./pages/ProblemsPage";
+import { ScoresPage } from "./pages/ScoresPage";
+import { SettingsPage } from "./pages/SettingsPage";
 import { createCodingSession } from "./features/coding";
 import { setPendingQuestion, type SampleQuestion } from "./features/questions";
 import type { CodingProblem, SessionKind } from "./entities/coding";
 import type { TargetLevel } from "./entities/settings";
 
 export function App() {
-  // The app opens on the home dashboard; opening a session loads it in the editor.
-  const { screen, openInterview, openProblems, goHome, backRef } = useScreens();
+  // The app opens on the home page; opening a session loads it in the editor.
+  const { screen, under, openInterview, openProblems, openPage, goBack, goHome, backRef } = useScreens();
 
   async function openSession(canvasId: string, kind?: SessionKind) {
     // Loading a canvas marks it as the active one, which the editor opens.
@@ -33,25 +36,39 @@ export function App() {
     openInterview("editor");
   }
 
+  const openSettings = () => openPage("settings");
+  // Under Settings there's either the interview it was opened from, or nothing.
+  const shown = screen === "settings" ? under : screen;
+
   return (
     <SettingsProvider>
       <ToastProvider>
-        {screen === "home" ? (
-          <HomePage
-            onOpenSession={(id, kind) => void openSession(id, kind)}
-            onStartCoding={newCodingSession}
-            onNewSession={newSession}
-            onBrowseProblems={openProblems}
-          />
-        ) : screen === "system-design-problems" ? (
-          <DesignProblemsPage onGoHome={goHome} onStart={(q, level) => newSession(level, q)} />
-        ) : screen === "coding-problems" || screen === "low-level-design-problems" ? (
-          <CodeProblemsPage kind={screen === "coding-problems" ? "coding" : "low-level-design"} onGoHome={goHome} onStart={newCodingSession} />
-        ) : screen === "coding" || screen === "low-level-design" ? (
-          <CodingPage kind={screen} onGoHome={goHome} backRef={backRef} />
-        ) : (
-          <EditorPage onGoHome={goHome} backRef={backRef} />
-        )}
+        {/* With Settings over an interview, the interview goes on but can't be reached until you're back. */}
+        <div className="screen" {...(screen === "settings" ? { inert: "" } : {})}>
+          {shown === undefined ? null : shown === "home" ? (
+            <HomePage
+              onOpenScores={() => openPage("scores")}
+              onOpenInterviews={() => openPage("interviews")}
+              onOpenSettings={openSettings}
+              onStartCoding={newCodingSession}
+              onNewSession={newSession}
+              onBrowseProblems={openProblems}
+            />
+          ) : shown === "scores" ? (
+            <ScoresPage onGoHome={goHome} />
+          ) : shown === "interviews" ? (
+            <InterviewsPage onGoHome={goHome} onOpenSession={(id, kind) => void openSession(id, kind)} />
+          ) : shown === "system-design-problems" ? (
+            <DesignProblemsPage onGoHome={goHome} onStart={(q, level) => newSession(level, q)} />
+          ) : shown === "coding-problems" || shown === "low-level-design-problems" ? (
+            <CodeProblemsPage kind={shown === "coding-problems" ? "coding" : "low-level-design"} onGoHome={goHome} onStart={newCodingSession} />
+          ) : shown === "coding" || shown === "low-level-design" ? (
+            <CodingPage kind={shown} onGoHome={goHome} onOpenSettings={openSettings} backRef={backRef} />
+          ) : (
+            <EditorPage onGoHome={goHome} onOpenSettings={openSettings} backRef={backRef} />
+          )}
+        </div>
+        {screen === "settings" ? <SettingsPage overInterview={Boolean(under)} onBack={goBack} /> : null}
         <ToastContainer />
       </ToastProvider>
     </SettingsProvider>

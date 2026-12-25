@@ -5,7 +5,7 @@ import { readInterview } from "../../src/features/judge/lib/timeline";
 import { RUBRIC, barFor, rubricFor } from "../../src/features/judge/model/rubric";
 import { AGENT_READING_LIST, READING_LIST, linksFor } from "../../src/features/judge/model/readingList";
 import { buildScorecard } from "../../src/features/judge/lib/scorecard";
-import { areaTrends } from "../../src/pages/HomePage/areaTrends";
+import { areaTrends } from "../../src/pages/ScoresPage/areaTrends";
 import { targetLevelLabels, type TargetLevel } from "../../src/entities/settings/model/types";
 import type { JudgeReport } from "../../src/entities/recording";
 import { SAMPLES } from "../judge/samples";

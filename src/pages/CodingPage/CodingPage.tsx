@@ -26,7 +26,6 @@ import { JudgeReportDialog } from "../../features/judge";
 import { PartnerPanel } from "../../features/partner";
 import { RecordingDetail, listRecordings, loadRecording } from "../../features/recorder";
 import type { RecordingSession, RecordingSummary } from "../../features/recorder";
-import { SettingsDialog } from "../../features/settings";
 import { useCanvasProcess } from "../../processes/canvas";
 import { useCanvasNudge, useChatbotProcess } from "../../processes/chatbot";
 import { CODING_PACING, LOW_LEVEL_PACING, useErrorToasts, useInterviewClock, useLeaveInterview, useScorecards } from "../../processes/interview";
@@ -67,8 +66,10 @@ const WORDS = {
 
 type CodingPageProps = {
   kind: Exclude<SessionKind, "system-design">;
-  /** Back to the home dashboard. */
+  /** Back to the home page. */
   onGoHome: () => void;
+  /** Opens Settings over this page, which stays as it is. */
+  onOpenSettings: () => void;
   /** What the browser's Back button does here. */
   backRef: MutableRefObject<BackHandler | undefined>;
 };
@@ -77,7 +78,7 @@ type CodingPageProps = {
  * The page for interviews where you write code: coding, and low-level design, where you design the
  * classes yourself and get one change to the requirements partway through.
  */
-export function CodingPage({ kind, onGoHome, backRef }: CodingPageProps) {
+export function CodingPage({ kind, onGoHome, onOpenSettings, backRef }: CodingPageProps) {
   const lowLevel = kind === "low-level-design";
   const words = WORDS[kind];
   const { settings, updateSettings } = useSettings();
@@ -95,7 +96,6 @@ export function CodingPage({ kind, onGoHome, backRef }: CodingPageProps) {
   const [recordings, setRecordings] = useState<RecordingSummary[]>([]);
   const [selectedRecording, setSelectedRecording] = useState<RecordingSession>();
   const [sidebarOpen, setSidebarOpen] = useState(() => localStorage.getItem(SIDEBAR_KEY) === "true");
-  const [settingsOpen, setSettingsOpen] = useState(false);
 
   const refreshRecordings = useCallback(async (canvasId?: string) => {
     const id = canvasId ?? session.activeCanvasIdRef.current;
@@ -455,11 +455,11 @@ export function CodingPage({ kind, onGoHome, backRef }: CodingPageProps) {
             onClick={() => void leaving.goHome()}
             disabled={recording.isRecording}
             aria-label="Home"
-            title={recording.isRecording ? "Stop the interview to go back home" : "Home: all your interviews"}
+            title={recording.isRecording ? "Stop the interview to go back home" : "Home"}
           >
             <Home aria-hidden="true" size={16} />
           </Button>
-          <Button type="button" variant="outline" size="icon" onClick={() => setSettingsOpen(true)} aria-label="Settings">
+          <Button type="button" variant="outline" size="icon" onClick={onOpenSettings} aria-label="Settings">
             <Settings aria-hidden="true" size={16} />
           </Button>
           <div>
@@ -728,7 +728,7 @@ export function CodingPage({ kind, onGoHome, backRef }: CodingPageProps) {
       {leaving.asking ? (
         <ConfirmDialog
           title="Leave this interview?"
-          message="If you leave, your interview is saved and its clock stops. To carry on where you left off, open it again from the home page."
+          message="If you leave, your interview is saved and its clock stops. To carry on where you left off, open it again from Past interviews."
           confirmLabel="Leave"
           cancelLabel="Stay"
           onCancel={leaving.stay}
@@ -771,8 +771,6 @@ export function CodingPage({ kind, onGoHome, backRef }: CodingPageProps) {
           transcriptionStatus={recording.transcriptionStatus}
         />
       ) : null}
-
-      <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} settings={settings} onUpdateSettings={updateSettings} />
 
       {recording.showJudgeReport && recording.judgeReport && (selectedRecording ?? recording.lastSession) ? (
         <JudgeReportDialog

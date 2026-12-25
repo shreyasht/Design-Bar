@@ -2107,88 +2107,7 @@ select.ui-input {
   }
 }
 
-.settings-dialog {
-  min-width: 0;
-  overflow-y: auto;
-  width: min(560px, calc(100vw - 32px));
-}
-
-.settings-section {
-  margin-top: 24px;
-  padding-bottom: 0;
-  border-bottom: 0;
-}
-
-.settings-section-heading {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 10px;
-  color: hsl(var(--foreground));
-  font-size: 15px;
-  font-weight: 600;
-}
-
-.settings-section-heading svg {
-  display: none;
-}
-
-.settings-section h3 {
-  margin: 0 0 12px;
-  color: hsl(var(--foreground));
-  font-size: 15px;
-  font-weight: 600;
-}
-
-.settings-field {
-  display: grid;
-  gap: 6px;
-  margin-top: 14px;
-  color: hsl(var(--foreground));
-  font-size: 13px;
-  font-weight: 500;
-}
-
-.settings-field-hint {
-  margin-top: 0;
-  color: hsl(var(--muted-foreground));
-  font-size: 12px;
-  font-weight: 400;
-  line-height: 1.45;
-}
-
-.settings-field-error {
-  font-size: 12px;
-  color: hsl(var(--bad));
-  margin-top: 2px;
-}
-
-.input--error {
-  border-color: hsl(var(--bad)) !important;
-}
-
-.settings-field .ui-input {
-  height: 32px;
-  font-size: 13px;
-}
-
-.settings-toggles {
-  overflow: hidden;
-  border-radius: 10px;
-  background: hsl(var(--muted));
-}
-
-.settings-field + .settings-toggles,
-.settings-field-hint + .settings-toggles {
-  margin-top: 16px;
-}
-
-.settings-toggles + .settings-field {
-  margin-top: 16px;
-}
-
-/* In a list, each setting is a row with its switch at the far end. */
-.settings-toggles .settings-toggle {
+.settings-toggle {
   flex-direction: row-reverse;
   justify-content: space-between;
   width: 100%;
@@ -2901,17 +2820,6 @@ select.ui-input {
   }
 }
 
-/* Spoken replies: voice test buttons in Settings */
-.settings-voice-test {
-  background: none;
-  border: none;
-  padding: 0;
-  color: inherit;
-  text-decoration: underline;
-  cursor: pointer;
-  font: inherit;
-}
-
 /* Interview clock */
 .metric-pill--over {
   color: hsl(var(--bad));
@@ -3086,7 +2994,94 @@ select.ui-input {
 .voice-indicator--dragging { cursor: grabbing; opacity: 0.92; }
 .voice-indicator-button { cursor: pointer; }
 
-/* Home dashboard */
+/* The screen that's open. Settings can sit over it. */
+.screen { height: 100%; }
+
+/* Settings: sections on the left, the chosen one on the right */
+.settings-page {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  background: hsl(var(--background));
+}
+.settings-layout {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 24px 40px;
+  align-items: start;
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 48px clamp(16px, 5vw, 40px) 72px;
+}
+.settings-layout > .home-header { grid-column: 1 / -1; }
+.settings-nav { position: sticky; top: 24px; display: grid; gap: 2px; }
+.settings-nav button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: transparent;
+  color: hsl(var(--foreground));
+  font-size: 14px;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.settings-nav svg { flex: 0 0 auto; color: hsl(var(--brand-text)); }
+.settings-nav button:hover { background: hsl(var(--accent) / 0.5); }
+.settings-nav button[aria-current] { background: hsl(var(--brand)); color: hsl(var(--brand-foreground)); font-weight: 500; }
+.settings-nav button[aria-current] svg { color: inherit; }
+.settings-group + .settings-group { margin-top: 28px; }
+.settings-group h3 { margin: 0 0 8px 4px; color: hsl(var(--muted-foreground)); font-size: 13px; font-weight: 600; }
+.settings-rows {
+  border-radius: 12px;
+  background: hsl(var(--card));
+  box-shadow: var(--edge), 0 0 0 1px hsl(var(--border) / 0.4);
+}
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: 48px;
+  padding: 9px 16px;
+}
+.settings-row + .settings-row { border-top: 1px solid hsl(var(--border) / 0.5); }
+.settings-row-text { display: grid; gap: 1px; min-width: 0; font-size: 14px; }
+.settings-row-hint { color: hsl(var(--muted-foreground)); font-size: 12px; }
+.settings-row-hint code { font-family: var(--font-code); font-size: 11px; white-space: nowrap; }
+.settings-row-error { color: hsl(var(--bad)); font-size: 12px; }
+.settings-row-control { display: flex; flex: 0 0 auto; gap: 8px; max-width: 55%; }
+.ui-input.settings-row-control { width: 250px; }
+.settings-number { display: flex; flex: 0 0 auto; align-items: center; gap: 8px; color: hsl(var(--muted-foreground)); }
+.settings-number .ui-input { width: 76px; }
+.settings-switch { flex: 0 0 auto; padding: 0; border-radius: 999px; background: transparent; cursor: pointer; }
+.settings-switch .settings-toggle-dot { display: block; }
+@media (max-width: 760px) {
+  .settings-layout { grid-template-columns: minmax(0, 1fr); padding-top: 28px; }
+  .settings-nav { position: static; grid-template-columns: 1fr 1fr; }
+}
+
+/* Which kind of interview, on the pages that look back */
+.kind-tabs { display: inline-flex; justify-self: start; gap: 2px; padding: 3px; border-radius: 10px; background: hsl(var(--muted)); }
+.kind-tabs button {
+  height: 28px;
+  padding: 0 14px;
+  border-radius: 7px;
+  background: transparent;
+  color: hsl(var(--muted-foreground));
+  font-weight: 500;
+  cursor: pointer;
+}
+.kind-tabs button:hover { color: hsl(var(--foreground)); }
+.kind-tabs button[aria-pressed="true"] { background: hsl(var(--popover)); color: hsl(var(--foreground)); box-shadow: var(--edge), 0 1px 4px rgb(0 0 0 / 0.18); }
+:root:not([data-theme="light"]) .kind-tabs button[aria-pressed="true"] { background: hsl(240 3% 25%); }
+
+/* Home, and the pages that look like it */
 .home-page {
   height: 100%;
   box-sizing: border-box;
@@ -3175,6 +3170,7 @@ select.ui-input {
 .home-area .home-chart-dot { r: 3px; }
 .home-area-change { color: hsl(var(--muted-foreground)); font-size: 11px; font-weight: 400; }
 .home-sessions { list-style: none; margin: 10px -12px -12px; padding: 0; }
+.home-sessions--page { margin: -12px; }
 .home-sessions li + li { border-top: 1px solid hsl(var(--border) / 0.5); }
 .home-session {
   width: 100%;

@@ -12,7 +12,6 @@ import { JudgeReportDialog } from "../../features/judge";
 import { NameDialog } from "../../shared/components/NameDialog";
 import { QuestionDialog } from "../../features/questions";
 import { RecordingDetail } from "../../features/recorder";
-import { SettingsDialog } from "../../features/settings";
 import { Sidebar } from "../../widgets/Sidebar";
 import { Toolbar } from "../../widgets/Toolbar";
 import { Button } from "../../shared/components/ui/button";
@@ -50,13 +49,15 @@ function initialCollapsed() {
 }
 
 type EditorPageProps = {
-  /** Back to the home dashboard. */
+  /** Back to the home page. */
   onGoHome?: () => void;
+  /** Opens Settings over this page, which stays as it is. */
+  onOpenSettings?: () => void;
   /** What the browser's Back button does here. */
   backRef?: MutableRefObject<BackHandler | undefined>;
 };
 
-export function EditorPage({ onGoHome, backRef }: EditorPageProps = {}) {
+export function EditorPage({ onGoHome, onOpenSettings, backRef }: EditorPageProps = {}) {
   const { settings, updateSettings } = useSettings();
   const excalidrawApiRef = useRef<ExcalidrawApi>();
   const chatbotStateRef = useRef<ChatbotState>({
@@ -73,7 +74,6 @@ export function EditorPage({ onGoHome, backRef }: EditorPageProps = {}) {
   const [recordings, setRecordings] = useState<RecordingSummary[]>([]);
   const [selectedRecording, setSelectedRecording] = useState<RecordingSession>();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(initialCollapsed);
-  const [settingsOpen, setSettingsOpen] = useState(false);
   const [questionGenStatus, setQuestionGenStatus] = useState<QuestionGenStatus>({ state: "idle" });
   const [questionDialogOpen, setQuestionDialogOpen] = useState(false);
 
@@ -366,7 +366,7 @@ export function EditorPage({ onGoHome, backRef }: EditorPageProps = {}) {
                 onClick={() => void leaving.goHome()}
                 disabled={recording.isRecording}
                 aria-label="Home"
-                title={recording.isRecording ? "Stop the recording to go back home" : "Home: all your interviews"}
+                title={recording.isRecording ? "Stop the recording to go back home" : "Home"}
               >
                 <Home aria-hidden="true" size={16} />
               </Button>
@@ -375,7 +375,7 @@ export function EditorPage({ onGoHome, backRef }: EditorPageProps = {}) {
               type="button"
               variant="outline"
               size="icon"
-              onClick={() => setSettingsOpen(true)}
+              onClick={onOpenSettings}
               aria-label="Settings"
             >
               <Settings aria-hidden="true" size={16} />
@@ -515,7 +515,7 @@ export function EditorPage({ onGoHome, backRef }: EditorPageProps = {}) {
       {leaving.asking ? (
         <ConfirmDialog
           title="Leave this interview?"
-          message="If you leave, your interview is saved and its clock stops. To carry on where you left off, open it again from the home page."
+          message="If you leave, your interview is saved and its clock stops. To carry on where you left off, open it again from Past interviews."
           confirmLabel="Leave"
           cancelLabel="Stay"
           onCancel={leaving.stay}
@@ -564,13 +564,6 @@ export function EditorPage({ onGoHome, backRef }: EditorPageProps = {}) {
           transcriptionStatus={recording.transcriptionStatus}
         />
       ) : null}
-
-        <SettingsDialog
-          open={settingsOpen}
-          onOpenChange={setSettingsOpen}
-          settings={settings}
-          onUpdateSettings={updateSettings}
-        />
 
         <QuestionDialog
           open={questionDialogOpen}

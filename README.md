@@ -119,7 +119,7 @@ After pulling an update, run `npm run setup` again. Options and troubleshooting 
   and free articles on what to improve.
 - **Plenty to practice:** 32 system design problems, eight of them about AI agents, 30 coding problems
   and five low-level design problems, or bring your own.
-- **Progress over time:** a dashboard of every interview, with your weakest areas first.
+- **Progress over time:** your scores on a page of their own, with your weakest areas first.
 - **Private by default:** your voice stays on your computer, and no API keys are needed.
 
 The full list is in **[docs/FEATURES.md](docs/FEATURES.md)**.
@@ -155,7 +155,7 @@ More detail, including optional scorecards in git and the separate web build, is
 
 ```mermaid
 flowchart LR
-  B["Browser: canvas, Hobbs voice pill,<br/>dashboard, IndexedDB"] -- localhost --> S["Local bridge<br/>127.0.0.1 only"]
+  B["Browser: canvas, Hobbs voice pill,<br/>scores, IndexedDB"] -- localhost --> S["Local bridge<br/>127.0.0.1 only"]
   S --> A["AI tool:<br/>Claude Code or Codex"]
   S --> W["Whisper (speech to text)"]
   S --> K["Kokoro (Hobbs's voice)"]
@@ -185,7 +185,7 @@ That checks the tool and saves the choice as `"ai": { "backend": "codex" }` in `
 computer. It can't be changed from the browser. The one thing the page can have run is the Java code in a
 coding interview, and the server takes that only from the app itself, not from other websites.
 
-**Models.** In Settings → AI models, set the **Interviewer model** (talks with you and writes questions;
+**Models.** In Settings → AI, set the **Interviewer model** (talks with you and writes questions;
 a fast model keeps replies quick) and the **Judge model** (scores the session). Leave them empty for the
 defaults. You can also set them in the config file, as `"interviewerModel"` and `"judgeModel"` in `"ai"`.
 

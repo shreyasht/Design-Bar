@@ -8,7 +8,7 @@ flowchart LR
   subgraph Browser["Your browser (http://127.0.0.1:5180)"]
     Canvas["Excalidraw canvas or code editor<br/>+ recorder"]
     Pill["Hobbs voice pill<br/>(hands-free mic, VAD)"]
-    Home["Home dashboard<br/>(sessions, scores, problems)"]
+    Home["Home, problems, scores,<br/>past interviews, settings"]
     IDB[("IndexedDB<br/>canvases, chats, recordings,<br/>drafts, settings")]
     Canvas --- IDB
     Pill --- IDB
@@ -55,7 +55,7 @@ The same picture in plain text:
  ┌──────────────────────────────┐            ┌──────────────────────────┐
  │ Canvas or editor + recorder  │            │ /api/chat ───────────────┼──► Claude Code or Codex ──► AI provider
  │ Hobbs voice pill (mic, VAD)  │──localhost─│ /api/transcribe ─────────┼──► faster-whisper (transcribe.py)     (prompts only)
- │ Home dashboard               │            │ /api/tts ────────────────┼──► Kokoro (tts.py)
+ │ Home, scores, settings       │            │ /api/tts ────────────────┼──► Kokoro (tts.py)
  │ IndexedDB (all your data)    │            │ /api/run ────────────────┼──► Java, with limits (code-runner.mjs)
  │                              │            │ /api/backup/* ───────────┼──► ~/SolveOutLoud (plain files)
  └──────────────────────────────┘            │ /api/feedback ───────────┼──► git commit + push to your notes repo (optional)
@@ -98,6 +98,8 @@ loses nothing.
 after it. Back from an interview goes home, and Forward or a refresh opens it again. While an interview is running,
 Back asks first (`useLeaveInterview.ts`). Leaving saves it unfinished, the way a refresh does, so it can be resumed;
 the clock stops and the microphone closes. A dialog that's open is closed first (`src/shared/lib/backButton.ts`).
+Settings is a page too. Opened from an interview it covers it, and the interview goes on underneath, clock and
+microphone included, so nothing is lost and Back returns to it.
 Closing the tab, refreshing, or pressing Back twice very fast during an interview brings up the browser's own question.
 
 ## Using fewer tokens
@@ -151,7 +153,7 @@ question, a generated one and an old recording. When it matches:
   agents, and more words that count as a hint when he speaks up about the canvas.
 - **The judge** scores two more areas, "Agent Loop & Tools" and "Agent Safety & Evaluation", is told how the
   other areas read for an agent, and can pick from `agent-reading-list.json` too. Every other area keeps its
-  name and scale, so the lines on the home page carry on.
+  name and scale, so the lines on the Scores page carry on.
 
 For any other question the instructions are exactly what they'd be without this.
 
@@ -279,7 +281,7 @@ a strong one about an AI agent and one that never opens the agent box, a strong 
 
 | Path | What's there |
 |---|---|
-| `src/pages/` | Home dashboard, the list of system design problems, the canvas page and the page for coding and low-level design |
+| `src/pages/` | Home, the lists of problems, Scores, Past interviews, Settings, the canvas page and the page for coding and low-level design |
 | `src/processes/` | Hooks that tie features together: recording, chat and hands-free mode, canvas, interview clock |
 | `src/features/coding/` | Problems, editor, running tests, pasted questions |
 | `src/features/` | Judge, chat interviewer, question generator and sample questions, settings, recorder |
@@ -297,7 +299,7 @@ a strong one about an AI agent and one that never opens the agent box, a strong 
 ## Safety rails in the bridge
 
 - Scorecards on your phone ([`server/phone-review.mjs`](../server/phone-review.mjs)) is the one thing other
-  devices can reach, and only after you switch it on from the home page. It's a separate server on your local
+  devices can reach, and only after you switch it on in Settings. It's a separate server on your local
   network address (port `PHONE_PORT`, 5181 by default) that can only read scorecards from the backup folder. It
   has no way to use the AI tool, run code, send audio or write files. A phone needs the 6-digit code from your
   screen, five wrong codes switch it off, and it's off again after a restart. It uses plain HTTP, so someone on

@@ -56,7 +56,7 @@ npm run dist:linux   # Package Linux .AppImage
 ## How to Add Things
 
 - **New IPC channel**: handler in `electron/main.ts` → expose in `electron/preload.ts` → type in `src/vite-env.d.ts`
-- **New setting**: field in `src/settings/types.ts` (type + default) → UI in `src/components/SettingsDialog.tsx`
+- **New setting**: field in `src/entities/settings/model/types.ts` (type + default) → row in `src/pages/SettingsPage/SettingsPage.tsx`
 - **New recorded action**: add to `RecordedAction` union in `src/recorder/types.ts` → emit via `recorder.recordCustomEvent()`
 - **Change AI prompts**: edit `src/judge/buildJudgePrompt.ts`, `src/chatbot/buildChatbotPrompt.ts`, or `src/questions/generateQuestion.ts`
 

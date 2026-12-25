@@ -69,7 +69,7 @@ When `LOCAL_AI` is on:
   `POST /api/transcribe` (body = raw audio, `Content-Type` = the blob's type) and gets back
   `{ segments: [{ startMs, endMs, text }] }`. Used for session transcripts and chatbot voice input.
 - Chatbot voice input records first and transcribes when you stop (no live streaming).
-- The Settings dialog hides the API key fields. Settings → AI models picks the
+- The Settings page hides the API key fields. Settings → AI picks the
   models; left empty, the interviewer uses Sonnet and the judge uses Opus (with Codex: Sol and Astra).
 
 How the server calls Claude Code (in an empty temp folder, all tools off, prompt on stdin):
@@ -188,7 +188,7 @@ Optional settings:
 | `WHISPER_LANGUAGE` | detect | e.g. `en` |
 | `WHISPER_DEVICE` | `auto` | `cpu` or `cuda` (NVIDIA GPU) |
 | `SOLVE_OUT_LOUD_BACKEND` | `claude` | `claude` or `codex` (overrides `"ai"."backend"` in `solve-out-loud.config.json`; see README "Choose your AI tool and models") |
-| `CLAUDE_MODEL` | `sonnet` interviewer, `opus` judge | One Claude model for both; Settings → AI models is the easier place to choose |
+| `CLAUDE_MODEL` | `sonnet` interviewer, `opus` judge | One Claude model for both; Settings → AI is the easier place to choose |
 | `CLAUDE_BIN` | `claude` | Full path to the `claude` program if it isn't on your PATH |
 | `CODEX_BIN` | `codex` | Full path to the `codex` program if it isn't on your PATH |
 | `PORT` | `5180` | Port for the local server |
@@ -202,7 +202,7 @@ Optional settings:
 - **Disk backup (on by default):** every canvas, chat, recording (with audio) and judge report is
   copied as plain files to `~/SolveOutLoud` (change it in Settings). Deleted items move to
   `~/SolveOutLoud/_deleted`, never removed. On a fresh browser, the home page restores everything from
-  that folder automatically, and **Restore from backup** does it on demand.
+  that folder automatically, and Settings → Saved interviews → **Restore** does it on demand.
 - **Used this app when it was called Design Bar?** Nothing to do. `~/DesignBar`, `design-bar.config.json`
   and the downloaded voice model stay in use. To move over, stop the app and rename them to
   `~/SolveOutLoud` and `solve-out-loud.config.json`.
@@ -256,7 +256,7 @@ open http://127.0.0.1:5173 (Vite forwards `/api` to the server).
 
 1. `npm run local:check` reports both ready.
 2. `npm run local` prints `running at http://127.0.0.1:5180`.
-3. In the app: create a canvas. Settings shows "AI provider: Local mode" and no key fields.
+3. In the app: create a canvas. Settings → AI shows your AI tool and no key fields.
 4. Generate a question: a system design question appears (the server log shows `[chat] answered`).
 5. Chatbot: type a message and get a reply. Use voice input: speak, stop, and your words appear.
 6. Start a recording, draw and talk for 30 seconds, stop. The transcript appears
@@ -266,7 +266,7 @@ open http://127.0.0.1:5173 (Vite forwards `/api` to the server).
    code: with Java installed, results appear under the editor.
 9. From another device on your network, `http://<your-ip>:5180` does **not** load
    (the server only listens on 127.0.0.1).
-10. Home → **Scorecards on your phone** → Switch on: a phone on the same Wi-Fi shows your scorecards after you
+10. Settings → Saved interviews → Read them on your phone → **Set up** → Switch on: a phone on the same Wi-Fi shows your scorecards after you
     enter the code. If your computer's firewall asks whether `node` may accept connections, allow it.
 
 ## Troubleshooting

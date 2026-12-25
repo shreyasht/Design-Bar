@@ -1,4 +1,4 @@
-// What clicking an interview on the home page opens: the scorecard once it's
+// What clicking a past interview opens: the scorecard once it's
 // finished and scored, and the interview itself in every other case.
 
 import { createElement } from "react";
@@ -8,7 +8,7 @@ import "./setup";
 import type { SessionKind } from "../../src/entities/coding";
 import type { JudgeReport, RecordingSession } from "../../src/entities/recording";
 import { JudgeReportDialog } from "../../src/features/judge/ui/JudgeReport";
-import { loadSessions } from "../../src/pages/HomePage/HomePage";
+import { loadInterviews } from "../../src/processes/interview/pastInterviews";
 import { installBrowserStorage } from "../../src/shared/lib/storage/browserStorage";
 import { saveRecordingDraft } from "../../src/shared/lib/storage/sessionDrafts";
 
@@ -44,9 +44,9 @@ async function interview(name: string, kind: SessionKind | undefined, recordings
   return canvas.id;
 }
 
-const rowOf = async (kind: SessionKind, id: string) => (await loadSessions())[kind].rows.find((r) => r.canvas.id === id)!;
+const rowOf = async (kind: SessionKind, id: string) => (await loadInterviews())[kind].rows.find((r) => r.canvas.id === id)!;
 
-describe("clicking an interview on the home page", () => {
+describe("clicking a past interview", () => {
   it.each(["coding", "low-level-design", "system-design"] as const)("opens the latest scorecard of a finished %s interview", async (kind) => {
     const id = await interview("Done twice", kind === "system-design" ? undefined : kind, [{ day: 1, score: 2 }, { day: 2, score: 4 }, { day: 3 }]);
     const row = await rowOf(kind, id);

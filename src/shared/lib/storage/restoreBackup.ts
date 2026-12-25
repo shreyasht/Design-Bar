@@ -19,6 +19,10 @@ async function readJson<T>(relPath: string): Promise<T | null> {
 
 export type RestoreResult = { found: number; restored: number; recordings: number };
 
+export function restoredText({ restored, recordings }: RestoreResult): string {
+  return `Restored ${restored} interview${restored === 1 ? "" : "s"} and ${recordings} recording${recordings === 1 ? "" : "s"} from your backup folder.`;
+}
+
 export async function restoreFromBackup(): Promise<RestoreResult> {
   const listing = await listBackup();
   const result: RestoreResult = { found: listing?.canvases.length ?? 0, restored: 0, recordings: 0 };

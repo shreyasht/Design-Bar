@@ -12,24 +12,24 @@
   -moz-osx-font-smoothing: grayscale;
   --font-ui: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", system-ui, sans-serif;
   --font-code: ui-monospace, SFMono-Regular, Menlo, Consolas, "JetBrains Mono", monospace;
-  /* Surfaces, darkest first: the page, a panel on it, and whatever floats above both. */
-  --background: 0 0% 7%;
-  --foreground: 240 6% 93%;
-  --sidebar: 240 3% 9%;
-  --card: 240 4% 11%;
-  --card-foreground: 240 6% 93%;
-  --popover: 240 3% 14%;
-  --popover-foreground: 240 6% 93%;
-  --field: 240 4% 9%;
-  --secondary: 240 3% 20%;
-  --secondary-foreground: 240 6% 93%;
-  --muted: 240 3% 17%;
-  --muted-foreground: 240 4% 68%;
+  /* Greys with a little blue in them. Surfaces, darkest first: the page, a panel on it, and whatever floats above both. */
+  --background: 222 17% 8%;
+  --foreground: 220 16% 94%;
+  --sidebar: 222 16% 10%;
+  --card: 222 15% 12.5%;
+  --card-foreground: 220 16% 94%;
+  --popover: 222 14% 15.5%;
+  --popover-foreground: 220 16% 94%;
+  --field: 222 16% 10%;
+  --secondary: 222 12% 22%;
+  --secondary-foreground: 220 16% 94%;
+  --muted: 222 13% 18%;
+  --muted-foreground: 220 11% 71%;
   /* Hover and pressed-in backgrounds. */
-  --accent: 240 3% 22%;
-  --accent-foreground: 240 6% 96%;
-  --border: 240 4% 27%;
-  --input: 240 4% 30%;
+  --accent: 222 13% 24%;
+  --accent-foreground: 220 16% 96%;
+  --border: 222 12% 28%;
+  --input: 222 11% 33%;
   /* The one accent colour, for the main action, what is selected and links. */
   --brand: 216 81% 48%;
   --brand-hover: 216 81% 54%;
@@ -48,22 +48,22 @@
 
 :root[data-theme="light"] {
   color-scheme: light;
-  --background: 240 11% 96%;
-  --foreground: 240 6% 11%;
-  --sidebar: 240 9% 94%;
+  --background: 216 36% 96%;
+  --foreground: 222 20% 11%;
+  --sidebar: 216 32% 94%;
   --card: 0 0% 100%;
-  --card-foreground: 240 6% 11%;
+  --card-foreground: 222 20% 11%;
   --popover: 0 0% 100%;
-  --popover-foreground: 240 6% 11%;
+  --popover-foreground: 222 20% 11%;
   --field: 0 0% 100%;
-  --secondary: 240 7% 91%;
-  --secondary-foreground: 240 6% 11%;
-  --muted: 240 8% 92%;
-  --muted-foreground: 240 4% 38%;
-  --accent: 240 6% 88%;
-  --accent-foreground: 240 6% 11%;
-  --border: 240 6% 83%;
-  --input: 240 5% 76%;
+  --secondary: 216 24% 90%;
+  --secondary-foreground: 222 20% 11%;
+  --muted: 216 26% 91%;
+  --muted-foreground: 219 13% 36%;
+  --accent: 216 22% 87%;
+  --accent-foreground: 222 20% 11%;
+  --border: 216 20% 82%;
+  --input: 216 15% 73%;
   --brand-hover: 216 81% 42%;
   --brand-text: 215 91% 40%;
   --ring: 216 81% 52%;
@@ -74,6 +74,34 @@
   --shadow-float: 0 1px 2px rgb(0 0 0 / 0.06), 0 8px 24px rgb(0 0 0 / 0.1);
   --shadow-dialog: 0 2px 6px rgb(0 0 0 / 0.08), 0 32px 80px rgb(0 0 0 / 0.24);
 }
+
+/* Each kind of interview has a colour: --kind for its tile, --kind-text for words and lines. It only says which kind
+   this is: --brand stays for what you press and for the interviewer, and green, amber and red for how it went. */
+[data-kind="system-design"] { --kind: 187 70% 32%; --kind-text: 184 58% 60%; }
+[data-kind="coding"] { --kind: 260 52% 56%; --kind-text: 258 90% 81%; }
+[data-kind="low-level-design"] { --kind: 330 62% 45%; --kind-text: 330 85% 78%; }
+[data-kind="leadership"] { --kind: 22 46% 41%; --kind-text: 24 66% 73%; }
+:root[data-theme="light"] [data-kind="system-design"] { --kind-text: 188 90% 24%; }
+:root[data-theme="light"] [data-kind="coding"] { --kind-text: 260 50% 45%; }
+:root[data-theme="light"] [data-kind="low-level-design"] { --kind-text: 330 75% 37%; }
+:root[data-theme="light"] [data-kind="leadership"] { --kind-text: 22 62% 31%; }
+
+.kind-icon {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  background: hsl(var(--kind));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14);
+  color: white;
+}
+.kind-icon svg { width: 56%; height: 56%; }
+.brand > .kind-icon { width: 28px; height: 28px; margin-left: 8px; border-radius: 7px; }
+.home-title { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 16px; }
+.home-title .kind-icon { grid-row: 1 / 3; width: 48px; height: 48px; border-radius: 12px; }
+.home-header .home-title p { margin-top: 2px; }
 
 * {
   box-sizing: border-box;
@@ -561,7 +589,7 @@ button {
   height: 56px;
   padding: 0 12px 0 16px;
   border-top: 1px solid hsl(var(--border) / 0.6);
-  background: hsl(var(--sidebar));
+  background: linear-gradient(hsl(var(--brand) / 0.1), hsl(var(--brand) / 0.1)), hsl(var(--sidebar));
 }
 .caption-line {
   flex: 1 1 auto;
@@ -690,7 +718,7 @@ button {
 
 :root:not([data-theme="light"]) .theme-toggle-button.ui-button--default,
 :root:not([data-theme="light"]) .theme-toggle-button.ui-button--default:hover {
-  background: hsl(240 3% 30%);
+  background: hsl(222 12% 32%);
 }
 
 .theme-toggle-button.ui-button--ghost:hover {
@@ -1804,6 +1832,24 @@ select.ui-input {
 .judge-overall-score--4,
 .judge-overall-score--5 { color: hsl(var(--good)); }
 
+/* A score sits on a pale box of its own colour, and the top of its scorecard takes a little of it too. */
+.judge-overall-score,
+.home-session-score[class*="score--"] { padding: 5px 9px; border-radius: 8px; background: hsl(var(--score) / 0.13); }
+.judge-report-header:has(.judge-overall-score) { background: hsl(var(--score) / 0.07); }
+.judge-overall-score,
+.judge-report-header,
+.home-session-score { --score: var(--bad); }
+.judge-overall-score--3,
+.judge-report-header:has(.judge-overall-score--3),
+.home-session-score--3 { --score: var(--warn); }
+.judge-overall-score--4,
+.judge-overall-score--5,
+.judge-report-header:has(.judge-overall-score--4, .judge-overall-score--5),
+.home-session-score--4,
+.home-session-score--5 { --score: var(--good); }
+/* Darker on their own pale box, to stay as easy to read. */
+:root[data-theme="light"] :is(.judge-overall-score, .home-session-score) { --good: 144 100% 21%; --warn: 27 100% 29%; --bad: 352 82% 38%; }
+
 .judge-report-body {
   min-height: 0;
   overflow-y: auto;
@@ -2010,15 +2056,21 @@ select.ui-input {
 }
 
 .judge-column ol .judge-fold > summary {
+  align-items: center;
   justify-content: flex-start;
   counter-increment: fix;
 }
 
 .judge-column ol .judge-fold > summary::before {
   flex: 0 0 auto;
-  width: 8px;
+  width: 20px;
+  border-radius: 6px;
+  background: hsl(var(--warn) / 0.16);
   color: hsl(var(--warn));
+  font-size: 12px;
   font-weight: 700;
+  line-height: 20px;
+  text-align: center;
   font-variant-numeric: tabular-nums;
   content: counter(fix);
 }
@@ -2028,7 +2080,7 @@ select.ui-input {
 }
 
 .judge-column ol .judge-fold-more {
-  padding-left: 20px;
+  padding-left: 32px;
 }
 
 .judge-how {
@@ -3057,8 +3109,8 @@ select.ui-input {
   display: flex;
   align-items: center;
   gap: 10px;
-  height: 36px;
-  padding: 0 12px;
+  height: 40px;
+  padding: 0 8px;
   border-radius: 8px;
   background: transparent;
   color: hsl(var(--foreground));
@@ -3067,10 +3119,10 @@ select.ui-input {
   white-space: nowrap;
   cursor: pointer;
 }
-.settings-nav svg { flex: 0 0 auto; color: hsl(var(--brand-text)); }
+.settings-nav svg { box-sizing: border-box; flex: 0 0 auto; width: 24px; height: 24px; padding: 5px; border-radius: 6px; background: hsl(var(--brand)); color: white; }
 .settings-nav button:hover { background: hsl(var(--accent) / 0.5); }
 .settings-nav button[aria-current] { background: hsl(var(--brand)); color: hsl(var(--brand-foreground)); font-weight: 500; }
-.settings-nav button[aria-current] svg { color: inherit; }
+.settings-nav button[aria-current] svg { background: rgb(255 255 255 / 0.2); }
 .settings-group + .settings-group { margin-top: 28px; }
 .settings-group h3 { margin: 0 0 8px 4px; color: hsl(var(--muted-foreground)); font-size: 13px; font-weight: 600; }
 .settings-rows {
@@ -3114,8 +3166,8 @@ select.ui-input {
   cursor: pointer;
 }
 .kind-tabs button:hover { color: hsl(var(--foreground)); }
-.kind-tabs button[aria-pressed="true"] { background: hsl(var(--popover)); color: hsl(var(--foreground)); box-shadow: var(--edge), 0 1px 4px rgb(0 0 0 / 0.18); }
-:root:not([data-theme="light"]) .kind-tabs button[aria-pressed="true"] { background: hsl(240 3% 25%); }
+.kind-tabs button[aria-pressed="true"] { background: linear-gradient(hsl(var(--kind) / 0.1), hsl(var(--kind) / 0.1)), hsl(var(--popover)); color: hsl(var(--kind-text)); box-shadow: var(--edge), 0 1px 4px rgb(0 0 0 / 0.18); }
+:root:not([data-theme="light"]) .kind-tabs button[aria-pressed="true"] { background: linear-gradient(hsl(var(--kind) / 0.24), hsl(var(--kind) / 0.24)), hsl(222 13% 26%); }
 
 /* Home, and the pages that look like it */
 .home-page {
@@ -3182,14 +3234,14 @@ select.ui-input {
 .home-error { color: hsl(var(--bad)); }
 .home-chart { display: block; width: 100%; max-height: 240px; overflow: visible; }
 .home-chart-area { fill: url(#home-chart-fill); }
-.home-chart-fill-top { stop-color: hsl(var(--brand-text)); stop-opacity: 0.22; }
-.home-chart-fill-bottom { stop-color: hsl(var(--brand-text)); stop-opacity: 0; }
+.home-chart-fill-top { stop-color: hsl(var(--kind-text)); stop-opacity: 0.22; }
+.home-chart-fill-bottom { stop-color: hsl(var(--kind-text)); stop-opacity: 0; }
 .home-chart-grid { stroke: hsl(var(--border) / 0.5); stroke-width: 1; }
 .home-chart-bar { stroke: hsl(var(--muted-foreground)); stroke-width: 1; stroke-dasharray: 3 4; }
-.home-chart-line { fill: none; stroke: hsl(var(--brand-text)); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.home-chart-dot { r: 4px; fill: hsl(var(--brand-text)); stroke: hsl(var(--card)); stroke-width: 2; }
+.home-chart-line { fill: none; stroke: hsl(var(--kind-text)); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.home-chart-dot { r: 4px; fill: hsl(var(--kind-text)); stroke: hsl(var(--card)); stroke-width: 2; }
 .home-chart-label { fill: hsl(var(--muted-foreground)); font-size: 11px; }
-.home-chart-dot--older { fill: hsl(var(--card)); stroke: hsl(var(--brand-text)); }
+.home-chart-dot--older { fill: hsl(var(--card)); stroke: hsl(var(--kind-text)); }
 .home-areas {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
@@ -3211,7 +3263,7 @@ select.ui-input {
 .home-session {
   width: 100%;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 170px 56px 20px;
+  grid-template-columns: minmax(0, 1fr) 170px 60px 20px;
   align-items: center;
   gap: 16px;
   margin: 1px 0;
@@ -3232,7 +3284,7 @@ select.ui-input {
 .home-session-title { font-weight: 500; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .home-session-meta,
 .home-session-verdict { font-size: 12px; color: hsl(var(--muted-foreground)); }
-.home-session-score { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; text-align: right; }
+.home-session-score { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; justify-self: end; }
 .home-session-score--1, .home-session-score--2 { color: hsl(var(--bad)); }
 .home-session-score--3 { color: hsl(var(--warn)); }
 .home-session-score--4, .home-session-score--5 { color: hsl(var(--good)); }
@@ -3243,7 +3295,7 @@ select.ui-input {
 }
 
 /* Scorecards on a phone: the page there, and the window on the computer that switches it on */
-.scorecards-page .home-session { grid-template-columns: 1fr 48px; }
+.scorecards-page .home-session { grid-template-columns: 1fr 56px; }
 .scorecards-page .home-sessions { margin: 0 -12px; }
 @media (max-width: 640px) {
   .home-page { padding-top: 28px; }
@@ -3278,7 +3330,7 @@ select.ui-input {
   cursor: pointer;
 }
 .problems button:hover { background: hsl(var(--accent) / 0.45); }
-.problem-number { color: hsl(var(--muted-foreground)); font-size: 13px; font-variant-numeric: tabular-nums; text-align: right; }
+.problem-number { color: hsl(var(--kind-text)); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
 .problem-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .problem-main strong { font-size: 14px; font-weight: 500; }
 .problem-main span,
@@ -3302,9 +3354,7 @@ select.ui-input {
   cursor: pointer;
   transition: background-color 120ms ease;
 }
-:root[data-theme="light"] .level-choices button { background: hsl(240 9% 95%); }
-.level-choices button:hover,
-:root[data-theme="light"] .level-choices button:hover { background: hsl(var(--accent)); }
+.level-choices button:hover { background: hsl(var(--accent)); }
 .level-choices strong { font-size: 14px; font-weight: 500; }
 .level-choices span { color: hsl(var(--muted-foreground)); font-size: 12px; }
 
@@ -3332,12 +3382,13 @@ select.ui-input {
 }
 .home-kinds button:hover { background: hsl(var(--accent) / 0.5); }
 .home-kinds button[aria-pressed="true"] {
-  background: hsl(var(--popover));
+  background: linear-gradient(hsl(var(--kind) / 0.09), hsl(var(--kind) / 0.09)), hsl(var(--popover));
   box-shadow: var(--edge), 0 1px 4px rgb(0 0 0 / 0.18);
 }
-:root:not([data-theme="light"]) .home-kinds button[aria-pressed="true"] { background: hsl(240 3% 25%); }
-.home-kinds button[aria-pressed="true"] svg { color: hsl(var(--brand-text)); }
-.home-kinds svg { flex: 0 0 auto; }
+:root:not([data-theme="light"]) .home-kinds button[aria-pressed="true"] { background: linear-gradient(hsl(var(--kind) / 0.2), hsl(var(--kind) / 0.2)), hsl(222 14% 20%); }
+/* The box you start from takes the colour of the kind you chose. */
+.home-kinds ~ .home-card { background: linear-gradient(hsl(var(--kind) / 0.12), hsl(var(--kind) / 0.12)), hsl(var(--card)); box-shadow: 0 0 0 1px hsl(var(--kind) / 0.45); }
+:root[data-theme="light"] .home-kinds ~ .home-card { background: linear-gradient(hsl(var(--kind) / 0.06), hsl(var(--kind) / 0.06)), hsl(var(--card)); box-shadow: 0 0 0 1px hsl(var(--kind) / 0.28); }
 .home-kinds strong { display: block; color: hsl(var(--foreground)); font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
 .home-card-head { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
 .home-card-head h2 { flex: 1 1 auto; }
@@ -3547,7 +3598,8 @@ select.ui-input {
 
 /* Leadership rounds: the themes and the story bank */
 .strong-story { display: grid; gap: 7px; margin: 10px 0 0; padding-left: 18px; font-size: 14px; }
-.strong-story li::marker { color: hsl(var(--brand-text)); }
+.strong-story li::marker { color: hsl(var(--kind-text)); }
+.theme-group h2 { color: hsl(var(--kind-text)); }
 .theme-group + .theme-group { margin-top: 26px; }
 .themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; margin: 12px 0 0; padding: 0; list-style: none; }
 .themes button {
@@ -3558,13 +3610,13 @@ select.ui-input {
   height: 100%;
   padding: 14px 16px;
   border-radius: 12px;
-  background: hsl(var(--muted));
+  background: hsl(var(--kind) / 0.13);
   color: inherit;
   text-align: left;
   cursor: pointer;
   transition: background-color 120ms ease;
 }
-:root[data-theme="light"] .themes button { background: hsl(240 9% 95%); }
+:root[data-theme="light"] .themes button { background: hsl(var(--kind) / 0.07); }
 .themes button:hover,
 :root[data-theme="light"] .themes button:hover { background: hsl(var(--accent)); }
 .themes strong { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }

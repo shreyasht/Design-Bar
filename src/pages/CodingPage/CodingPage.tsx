@@ -38,6 +38,7 @@ import { LOCAL_AI } from "../../shared/lib/ai/localMode";
 import type { TargetLevel } from "../../entities/settings/model/types";
 import { isSpeechSupported } from "../../shared/lib/audio/speech";
 import type { BackHandler } from "../../shared/lib/backButton";
+import { KindIcon } from "../../widgets/KindIcon";
 import { CaptionBar, ChatbotPanel } from "../../widgets/ChatbotPanel";
 import { Sidebar } from "../../widgets/Sidebar";
 import { Toolbar } from "../../widgets/Toolbar";
@@ -443,7 +444,7 @@ export function CodingPage({ kind, onGoHome, onOpenSettings, backRef }: CodingPa
   const params = problem?.call?.kind === "method" ? problem.call.params : [];
 
   return (
-    <div className="app-shell">
+    <div className="app-shell" data-kind={kind}>
       <header className="top-bar">
         <div className="brand">
           <Button
@@ -471,6 +472,7 @@ export function CodingPage({ kind, onGoHome, onOpenSettings, backRef }: CodingPa
           <Button type="button" variant="outline" size="icon" onClick={onOpenSettings} aria-label="Settings">
             <Settings aria-hidden="true" size={16} />
           </Button>
+          <KindIcon kind={kind} />
           <div>
             <div className="title-line">
               <h1>{settings.appName || "Solve Out Loud"}</h1>

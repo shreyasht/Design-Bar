@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Blocks, ClipboardPaste, Code2, List, Network, Plus, Settings, Shuffle, Users } from "lucide-react";
+import { ClipboardPaste, List, Plus, Settings, Shuffle } from "lucide-react";
 import { Button } from "../../shared/components/ui/button";
 import { LevelDialog } from "../../features/settings";
 import { useSettings } from "../../app/providers/SettingsProvider";
@@ -12,6 +12,7 @@ import { isManagerLevel, normalizeTargetLevel, type TargetLevel } from "../../en
 import { QUESTIONS } from "../../features/questions";
 import { THEMES } from "../../entities/leadership";
 import { PROBLEMS, PasteQuestionDialog, setUpPasted } from "../../features/coding";
+import { KindIcon } from "../../widgets/KindIcon";
 import { useInterviewKind } from "../../widgets/KindTabs";
 
 export const NEW_INTERVIEW_PREFIX = "New interview";
@@ -72,7 +73,7 @@ export function HomePage({ onOpenScores, onOpenInterviews, onOpenSettings, onNew
   }
 
   return (
-    <div className="home-page">
+    <div className="home-page" data-kind={kind}>
       <header className="home-header">
         <div>
           <h1>{settings.appName || "Solve Out Loud"}</h1>
@@ -94,29 +95,29 @@ export function HomePage({ onOpenScores, onOpenInterviews, onOpenSettings, onNew
       {restoreNote ? <p className="home-hint">{restoreNote}</p> : null}
 
       <div className="home-kinds" role="group" aria-label="Kind of interview">
-        <button type="button" aria-pressed={kind === "system-design"} onClick={() => chooseKind("system-design")}>
-          <Network size={20} aria-hidden="true" />
+        <button type="button" data-kind="system-design" aria-pressed={kind === "system-design"} onClick={() => chooseKind("system-design")}>
+          <KindIcon kind="system-design" />
           <span>
             <strong>System design</strong>
             Draw and defend a design with {settings.interviewerName || "Hobbs"}
           </span>
         </button>
-        <button type="button" aria-pressed={kind === "coding"} onClick={() => chooseKind("coding")}>
-          <Code2 size={20} aria-hidden="true" />
+        <button type="button" data-kind="coding" aria-pressed={kind === "coding"} onClick={() => chooseKind("coding")}>
+          <KindIcon kind="coding" />
           <span>
             <strong>Coding</strong>
             Solve a problem in Java while {settings.interviewerName || "Hobbs"} watches and asks
           </span>
         </button>
-        <button type="button" aria-pressed={kind === "low-level-design"} onClick={() => chooseKind("low-level-design")}>
-          <Blocks size={20} aria-hidden="true" />
+        <button type="button" data-kind="low-level-design" aria-pressed={kind === "low-level-design"} onClick={() => chooseKind("low-level-design")}>
+          <KindIcon kind="low-level-design" />
           <span>
             <strong>Low-level design</strong>
             Design the classes, build them in Java with an AI partner, then take a change
           </span>
         </button>
-        <button type="button" aria-pressed={kind === "leadership"} onClick={() => chooseKind("leadership")}>
-          <Users size={20} aria-hidden="true" />
+        <button type="button" data-kind="leadership" aria-pressed={kind === "leadership"} onClick={() => chooseKind("leadership")}>
+          <KindIcon kind="leadership" />
           <span>
             <strong>Leadership</strong>
             Tell real stories about people and hard calls, and hold up when {settings.interviewerName || "Hobbs"} digs in

@@ -22,6 +22,7 @@ import { Button } from "../../shared/components/ui/button";
 import { LOCAL_AI } from "../../shared/lib/ai/localMode";
 import { isSpeechSupported } from "../../shared/lib/audio/speech";
 import type { BackHandler } from "../../shared/lib/backButton";
+import { KindIcon } from "../../widgets/KindIcon";
 import { ChatbotPanel } from "../../widgets/ChatbotPanel";
 import { Sidebar } from "../../widgets/Sidebar";
 import { Toolbar } from "../../widgets/Toolbar";
@@ -194,7 +195,7 @@ export function LeadershipPage({ onGoHome, onOpenSettings, backRef }: Leadership
   const judging = recording.judgeStatus.state === "running" ? recording.judgeStatus.step ?? "Scoring" : undefined;
 
   return (
-    <div className="app-shell">
+    <div className="app-shell" data-kind="leadership">
       <header className="top-bar">
         <div className="brand">
           <Button
@@ -222,6 +223,7 @@ export function LeadershipPage({ onGoHome, onOpenSettings, backRef }: Leadership
           <Button type="button" variant="outline" size="icon" onClick={onOpenSettings} aria-label="Settings">
             <Settings aria-hidden="true" size={16} />
           </Button>
+          <KindIcon kind="leadership" />
           <div>
             <div className="title-line">
               <h1>{settings.appName || "Solve Out Loud"}</h1>

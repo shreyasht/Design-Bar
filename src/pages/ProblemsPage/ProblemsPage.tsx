@@ -10,6 +10,7 @@ import { Button } from "../../shared/components/ui/button";
 import { Input } from "../../shared/components/ui/input";
 import { useBackClosesDialog } from "../../shared/lib/backButton";
 import { findNumbered } from "../../shared/lib/findNumbered";
+import { KindIcon } from "../../widgets/KindIcon";
 
 /** Every question starts with "Design", so the list leaves it out. */
 const aboutQuestion = (q: SampleQuestion) => q.full.replace(/^Design (.)/, (_, first: string) => first.toUpperCase());
@@ -38,9 +39,10 @@ function ProblemsPage<T extends { number: number; title: string }>({ kind, title
   const found = findNumbered(all, search, textOf);
 
   return (
-    <div className="home-page">
+    <div className="home-page" data-kind={kind}>
       <header className="home-header">
-        <div>
+        <div className="home-title">
+          <KindIcon kind={kind} />
           <h1>{title}</h1>
           <p>{all.length > 1 ? `Pick one of ${all.length} to start an interview.` : "Pick it to start an interview."}</p>
         </div>

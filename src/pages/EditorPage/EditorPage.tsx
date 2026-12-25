@@ -7,6 +7,7 @@ import { generateQuestion, takePendingQuestion } from "../../features/questions"
 import type { QuestionGenStatus } from "../../features/questions";
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { BoxOutlines, type OutlineCanvas } from "../../widgets/BoxOutlines";
+import { KindIcon } from "../../widgets/KindIcon";
 import { CaptionBar, ChatbotPanel } from "../../widgets/ChatbotPanel";
 import { ConfirmDialog } from "../../shared/components/ConfirmDialog";
 import { JudgeReportDialog } from "../../features/judge";
@@ -367,7 +368,7 @@ export function EditorPage({ onGoHome, onOpenSettings, backRef }: EditorPageProp
   const showCanvas = !canvas.loading && canvas.activeCanvasId && canvas.initialData;
 
   return (
-      <div className="app-shell">
+      <div className="app-shell" data-kind="system-design">
         <header className="top-bar">
           <div className="brand">
             <Button
@@ -406,6 +407,7 @@ export function EditorPage({ onGoHome, onOpenSettings, backRef }: EditorPageProp
             >
               <Settings aria-hidden="true" size={16} />
             </Button>
+            <KindIcon kind="system-design" />
             <div>
               <div className="title-line">
                 <h1>{settings.appName || "Solve Out Loud"}</h1>

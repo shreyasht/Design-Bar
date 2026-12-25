@@ -119,7 +119,7 @@ export function ScoresPage({ onGoHome }: { onGoHome: () => void }) {
   }, [data]);
 
   return (
-    <div className="home-page">
+    <div className="home-page" data-kind={kind}>
       <header className="home-header">
         <h1>Scores</h1>
         <div className="home-header-actions">

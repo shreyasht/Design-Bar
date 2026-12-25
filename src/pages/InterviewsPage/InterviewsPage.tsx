@@ -45,7 +45,7 @@ export function InterviewsPage({ onGoHome, onOpenSession }: Props) {
   }
 
   return (
-    <div className="home-page">
+    <div className="home-page" data-kind={kind}>
       <header className="home-header">
         <h1>Past interviews</h1>
         <div className="home-header-actions">

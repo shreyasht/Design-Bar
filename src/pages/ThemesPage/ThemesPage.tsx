@@ -8,6 +8,7 @@ import { LevelDialog } from "../../features/settings";
 import { Button } from "../../shared/components/ui/button";
 import { LOCAL_AI } from "../../shared/lib/ai/localMode";
 import { useBackClosesDialog } from "../../shared/lib/backButton";
+import { KindIcon } from "../../widgets/KindIcon";
 
 const STATE: Record<Readiness, string> = {
   ready: "Story ready",
@@ -53,9 +54,10 @@ export function ThemesPage({ onGoHome, onStart }: ThemesPageProps) {
   };
 
   return (
-    <div className="home-page">
+    <div className="home-page" data-kind="leadership">
       <header className="home-header">
-        <div>
+        <div className="home-title">
+          <KindIcon kind="leadership" />
           <h1>Leadership round</h1>
           <p>Tell {interviewer} about things that really happened. Pick a theme, or be surprised.</p>
         </div>

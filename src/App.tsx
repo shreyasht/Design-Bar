@@ -5,7 +5,7 @@ import { ToastContainer } from "./widgets/ToastContainer";
 import { CodingPage } from "./pages/CodingPage";
 import { EditorPage } from "./pages/EditorPage";
 import { HomePage, NEW_INTERVIEW_PREFIX } from "./pages/HomePage";
-import { ProblemsPage } from "./pages/ProblemsPage";
+import { CodeProblemsPage, DesignProblemsPage } from "./pages/ProblemsPage";
 import { createCodingSession } from "./features/coding";
 import { setPendingQuestion, type SampleQuestion } from "./features/questions";
 import type { CodingProblem, SessionKind } from "./entities/coding";
@@ -43,8 +43,10 @@ export function App() {
             onNewSession={newSession}
             onBrowseProblems={openProblems}
           />
-        ) : screen === "problems" ? (
-          <ProblemsPage onGoHome={goHome} onStart={(q, level) => newSession(level, q)} />
+        ) : screen === "system-design-problems" ? (
+          <DesignProblemsPage onGoHome={goHome} onStart={(q, level) => newSession(level, q)} />
+        ) : screen === "coding-problems" || screen === "low-level-design-problems" ? (
+          <CodeProblemsPage kind={screen === "coding-problems" ? "coding" : "low-level-design"} onGoHome={goHome} onStart={newCodingSession} />
         ) : screen === "coding" || screen === "low-level-design" ? (
           <CodingPage kind={screen} onGoHome={goHome} backRef={backRef} />
         ) : (

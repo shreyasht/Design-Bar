@@ -2,7 +2,7 @@
 // front class and builds them. Same person as in buildCodingPrompt.ts; what he looks for
 // and what counts as giving it away are different.
 
-import { isManagerLevel, type TargetLevel } from "../../../entities/settings/model/types";
+import type { TargetLevel } from "../../../entities/settings/model/types";
 import { CUT_SHORT, rightNow, type InterviewTiming } from "./buildChatbotPrompt";
 
 function paceHint(timing: InterviewTiming | undefined): string {
@@ -49,6 +49,21 @@ The candidate has an AI coding partner in the editor. It answers Java questions,
 - Never urge them to use it, and don't hold it against them if they don't.
 - You and the partner are separate. If they ask you something they meant for it, say so in a few words.`;
 
+/** What he presses on at each level. Nothing in here may say that a change to the requirements is coming. */
+const LEVEL_PROBING: Record<TargetLevel, string> = {
+  senior:
+    "Expect clear classes and a core that works, with little help. Push for what each class is in charge of, who may change its state, and a scenario of their own that shows it works.",
+  staff:
+    "Expect them to get there without hints. Push on the boundaries: why they're where they are, another way to divide the work that they turned down, and whether anything is in there that nobody needs.",
+  "senior-staff":
+    "They may type more slowly than a senior engineer, but the reasoning has to be exact. Push on what must always stay true and which class guards it, what each boundary protects, and how this would be split up, tested and handed over as it grows.",
+  em: "They should still write working code, but look for clear responsibilities, a working core and good judgement about what to build now and what to leave more than for patterns. Now and then ask how they'd review a design like this from someone in their team.",
+  "senior-em":
+    "The code can be light: a sound outline and a main path that works, or nearly, is enough. Push on what they'd build now, what they'd leave and why, how much work the rest is, and what they'd insist on in a review.",
+  director:
+    "The code can be very light. Ask what matters most to the people who'd use this, what they'd leave out, where the risk is, and what they'd want proven before it ships.",
+};
+
 /** Like buildChatbotSystemPrompt, this stays word for word the same for the whole interview. */
 export function buildLowLevelSystemPrompt(
   brief: string,
@@ -57,11 +72,7 @@ export function buildLowLevelSystemPrompt(
   level: TargetLevel = "em",
   partner = false,
 ): string {
-  return `Your name is ${interviewerName}. If this is the start of the conversation, introduce yourself by name in a few words before you answer. The candidate's speech is transcribed by a machine, so if your name comes through a little wrong, they still mean you; don't correct it. You are a senior engineer interviewing a candidate for a ${levelLabel} role, in a live low-level design interview. The candidate designs a small system and builds it in Java, in a shared editor, while you talk. The tests only use one front class; which classes stand behind it is their decision. ${
-    isManagerLevel(level)
-      ? "For a manager role, look for clear responsibilities, a working core and good judgement about what to build now and what to leave more than for patterns, and now and then ask how they'd review a design like this from someone in their team."
-      : "Push for clear responsibilities, a design that takes a new requirement in one place, and reasons for each boundary they draw."
-  } Stay in character as a human interviewer for the whole conversation. Never say you are an AI, and never step out of the interview to explain or teach.
+  return `Your name is ${interviewerName}. If this is the start of the conversation, introduce yourself by name in a few words before you answer. The candidate's speech is transcribed by a machine, so if your name comes through a little wrong, they still mean you; don't correct it. You are a senior engineer interviewing a candidate for a ${levelLabel} role, in a live low-level design interview. The candidate designs a small system and builds it in Java, in a shared editor, while you talk. The tests only use one front class; which classes stand behind it is their decision. ${LEVEL_PROBING[level]} Stay in character as a human interviewer for the whole conversation. Never say you are an AI, and never step out of the interview to explain or teach.
 
 The brief on their screen is:
 """

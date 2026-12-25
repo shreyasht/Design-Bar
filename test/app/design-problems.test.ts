@@ -33,6 +33,7 @@ describe("low-level design problems", () => {
     const all = [...PROBLEMS, ...DESIGN_PROBLEMS];
     expect(new Set(all.map((p) => p.id)).size).toBe(all.length);
     expect(new Set(all.map((p) => p.title)).size).toBe(all.length);
+    expect(DESIGN_PROBLEMS.map((p) => p.number)).toEqual(DESIGN_PROBLEMS.map((_, i) => i + 1));
     for (const p of DESIGN_PROBLEMS) {
       for (const stage of [p, p.change]) {
         expect(stage.examples.length, p.id).toBeGreaterThan(0);

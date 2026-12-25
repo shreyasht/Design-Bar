@@ -25,6 +25,7 @@ describe("built-in coding problems", () => {
   it("have their own names, examples and tests", () => {
     expect(new Set(PROBLEMS.map((p) => p.id)).size).toBe(PROBLEMS.length);
     expect(new Set(PROBLEMS.map((p) => p.title)).size).toBe(PROBLEMS.length);
+    expect(PROBLEMS.map((p) => p.number)).toEqual(PROBLEMS.map((_, i) => i + 1));
     for (const p of PROBLEMS) {
       expect(p.examples.length, p.id).toBeGreaterThan(0);
       expect(p.hidden.length, p.id).toBeGreaterThan(2);

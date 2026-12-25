@@ -39,15 +39,15 @@ request from the browser.
 
 ## Adding a system design question
 
-The questions on the home page are in `src/features/questions/model/sampleQuestions.ts`: classics, and problems
-about building AI agents. Keep them open-ended, and don't give away what's hard. An agent problem has to say
+The numbered list is in `src/features/questions/model/sampleQuestions.ts`: classics, and problems about building
+AI agents. Give yours the next free number; numbers never change. Keep them open-ended, and don't give away what's hard. An agent problem has to say
 "AI agent" (see `src/shared/lib/agentQuestion.ts`): that's how Hobbs and the judge know to cover what matters
 for agents. Don't name a vendor, model or framework.
 
 ## Adding a coding problem
 
-Problems are in `src/features/coding/model/problems.ts`. Add yours to the list with a statement, two or
-three examples, the limits, the signature, hidden tests and a follow-up for Hobbs to ask.
+Problems are in `src/features/coding/model/problems.ts`. Add yours to the end of the list with the next
+free number, a statement whose first sentence says what it's about (the list shows it), two or three examples, the limits, the signature, hidden tests and a follow-up for Hobbs to ask.
 
 - Write it yourself. The ideas behind well-known problems are free to use; the text, examples and test data
   of LeetCode and other sites aren't. Give it a story of its own.
@@ -57,7 +57,7 @@ three examples, the limits, the signature, hidden tests and a follow-up for Hobb
 
 ## Adding a low-level design problem
 
-Problems are in `src/features/coding/model/designProblems.ts`. The same rules hold, and also:
+Problems are in `src/features/coding/model/designProblems.ts`, with numbers of their own. The same rules hold, and also:
 
 - The tests may only use one front class. Its brief says what it does, never which classes to have.
 - Add one change to the requirements that a good design takes in one place, with examples and hidden tests of its own.

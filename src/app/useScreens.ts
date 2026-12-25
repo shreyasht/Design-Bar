@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { SessionKind } from "../entities/coding";
 import type { BackHandler } from "../shared/lib/backButton";
 
-export type Screen = "home" | "problems" | "editor" | "coding" | "low-level-design";
-type Interview = Exclude<Screen, "home" | "problems">;
+type ProblemList = "system-design-problems" | "coding-problems" | "low-level-design-problems";
+export type Screen = "home" | ProblemList | "editor" | "coding" | "low-level-design";
+type Interview = Exclude<Screen, "home" | ProblemList>;
 /** `steps`: how far this screen is from the home page. */
 type Step = { screen?: Screen; steps?: number; dialog?: boolean } | null;
 
 const screenInHistory = (): Screen => (history.state as Step)?.screen ?? "home";
 const stepsFromHome = () => (history.state as Step)?.steps ?? (screenInHistory() === "home" ? 0 : 1);
-const isInterview = (screen: Screen) => screen !== "home" && screen !== "problems";
+const isInterview = (screen: Screen) => screen !== "home" && !screen.endsWith("-problems");
 
 /**
  * Which screen shows, kept in the browser's history so Back and Forward move between them.
@@ -38,7 +40,7 @@ export function useScreens() {
     [show],
   );
   const openInterview = useCallback((next: Interview) => open(next), [open]);
-  const openProblems = useCallback(() => open("problems"), [open]);
+  const openProblems = useCallback((kind: SessionKind) => open(`${kind}-problems`), [open]);
 
   /** From the list of problems, or an interview that's ready to be left. */
   const goHome = useCallback(() => {

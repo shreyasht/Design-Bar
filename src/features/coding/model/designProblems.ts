@@ -35,6 +35,7 @@ const parkingSpots = (short: number): CodingTest[] => [
 
 export const DESIGN_PROBLEMS: DesignProblem[] = [
   {
+    number: 1,
     id: "parking-lot",
     title: "Parking Lot",
     difficulty: "Medium",

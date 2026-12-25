@@ -10,6 +10,8 @@ import { DESIGN_PROBLEMS } from "./designProblems";
 const range = (n: number, value: (i: number) => number = (i) => i) => Array.from({ length: n }, (_, i) => value(i));
 
 export type BuiltInProblem = CodingProblem & {
+  /** Its place in the list of its kind. It never changes: a new problem takes the next free number. */
+  number: number;
   id: string;
   followUp: string;
   /** Large inputs, made only when tests run, that slow approaches don't get through in time. */
@@ -18,6 +20,7 @@ export type BuiltInProblem = CodingProblem & {
 
 export const PROBLEMS: BuiltInProblem[] = [
   {
+    number: 1,
     id: "gift-card",
     title: "Spend the Gift Card",
     difficulty: "Easy",
@@ -42,6 +45,7 @@ export const PROBLEMS: BuiltInProblem[] = [
     followUp: "Nice. Now say the shop sends you the prices already sorted from low to high, and memory is very tight. What would you change?",
   },
   {
+    number: 2,
     id: "config-brackets",
     title: "Config File Check",
     difficulty: "Easy",
@@ -64,6 +68,7 @@ export const PROBLEMS: BuiltInProblem[] = [
     followUp: "Good. Now the tool should tell people where the problem is. How would you return the position of the first bracket that's wrong?",
   },
   {
+    number: 3,
     id: "resell-ticket",
     title: "Resell the Ticket",
     difficulty: "Easy",
@@ -85,6 +90,7 @@ export const PROBLEMS: BuiltInProblem[] = [
     followUp: "Good. Now you can trade as often as you like, holding one ticket at a time. How does your approach change?",
   },
   {
+    number: 4,
     id: "undo-step",
     title: "Drop a Step",
     difficulty: "Medium",
@@ -105,6 +111,7 @@ export const PROBLEMS: BuiltInProblem[] = [
     followUp: "Good. Suppose the list is so long you only want to walk through it once. Does your version do that, and if not, could it?",
   },
   {
+    number: 5,
     id: "fresh-playlist",
     title: "Longest Fresh Stretch",
     difficulty: "Medium",
@@ -126,6 +133,7 @@ export const PROBLEMS: BuiltInProblem[] = [
     followUp: "Nice. Now a song may come back once within the stretch, but not twice. What would you change?",
   },
   {
+    number: 6,
     id: "busy-blocks",
     title: "Busy Blocks",
     difficulty: "Medium",
@@ -150,6 +158,7 @@ export const PROBLEMS: BuiltInProblem[] = [
     followUp: "Good. Now meetings come in one at a time, all day long, and people want the blocks after each one. How would you keep them up to date?",
   },
   {
+    number: 7,
     id: "garden-beds",
     title: "Garden Beds",
     difficulty: "Medium",
@@ -171,6 +180,7 @@ export const PROBLEMS: BuiltInProblem[] = [
     followUp: "Good. You may plant one extra square anywhere. How would you find the largest bed you could end up with?",
   },
   {
+    number: 8,
     id: "release-waves",
     title: "Release Waves",
     difficulty: "Medium",
@@ -193,6 +203,7 @@ export const PROBLEMS: BuiltInProblem[] = [
     followUp: "Nice. Now each service takes its own number of minutes to release, and services can go out as soon as they're ready. How long does the whole release take?",
   },
   {
+    number: 9,
     id: "busiest-pages",
     title: "Busiest Pages",
     difficulty: "Medium",
@@ -215,6 +226,7 @@ export const PROBLEMS: BuiltInProblem[] = [
     followUp: "Good. Now the log never ends and marketing looks at a live top ten. What would you keep in memory, and what would you give up?",
   },
   {
+    number: 10,
     id: "recent-files",
     title: "Recent Files",
     difficulty: "Medium",
@@ -255,6 +267,7 @@ export const PROBLEMS: BuiltInProblem[] = [
     followUp: "Good. Now several threads use this at the same time. What can go wrong, and how would you handle it?",
   },
   {
+    number: 11,
     id: "exact-postage",
     title: "Exact Postage",
     difficulty: "Medium",
@@ -276,6 +289,7 @@ export const PROBLEMS: BuiltInProblem[] = [
     followUp: "Nice. Now the post office has only a few of each stamp left, and tells you how many. What changes?",
   },
   {
+    number: 12,
     id: "smallest-truck",
     title: "Smallest Truck",
     difficulty: "Medium",
@@ -296,6 +310,7 @@ export const PROBLEMS: BuiltInProblem[] = [
     followUp: "Good. Now boxes can be loaded in any order you like. Is it still the same kind of problem?",
   },
   {
+    number: 13,
     id: "shortest-clip",
     title: "Shortest Clip",
     difficulty: "Hard",
@@ -323,6 +338,7 @@ export const PROBLEMS: BuiltInProblem[] = [
     followUp: "Nice. Now some people on the list must appear more than once, say Ana three times. How much of your solution survives?",
   },
   {
+    number: 14,
     id: "peak-load",
     title: "Peak Load",
     difficulty: "Hard",

@@ -5,8 +5,11 @@ import { buildJudgePrompt } from "../../src/features/judge/api/buildJudgePrompt"
 import { readInterview } from "../../src/features/judge/lib/timeline";
 import { interviewLimitMs } from "../../src/entities/recording/model/types";
 import { buildChatbotSystemPrompt } from "../../src/features/chatbot/api/buildChatbotPrompt";
+import { buildCodingSystemPrompt } from "../../src/features/chatbot/api/buildCodingPrompt";
+import { buildLowLevelSystemPrompt } from "../../src/features/chatbot/api/buildLowLevelPrompt";
 import { normalizeTargetLevel, targetLevelLabels, type TargetLevel } from "../../src/entities/settings/model/types";
-import { QUESTIONS, SAMPLE_QUESTIONS, findQuestions, setPendingQuestion, takePendingQuestion } from "../../src/features/questions/model/sampleQuestions";
+import { QUESTIONS, SAMPLE_QUESTIONS, setPendingQuestion, takePendingQuestion } from "../../src/features/questions/model/sampleQuestions";
+import { findNumbered } from "../../src/shared/lib/findNumbered";
 import type { JudgeReport, RecordingSession } from "../../src/entities/recording";
 
 function session(overrides: Partial<RecordingSession> = {}): RecordingSession {
@@ -69,16 +72,21 @@ describe("Hobbs at each level", () => {
   const levels = Object.keys(targetLevelLabels) as TargetLevel[];
   const prompt = (level: TargetLevel) => buildChatbotSystemPrompt("Design a URL shortener.", level);
 
-  it("is told what to press on, differently at each one", () => {
-    const pitch = levels.map((level) => /Pitch your probing at that level\. (.*) Ask about these/.exec(prompt(level))?.[1]);
-    expect(new Set(pitch).size).toBe(6);
-    for (const level of levels) expect(prompt(level)).toContain(`candidate for a ${targetLevelLabels[level]} role`);
-    expect(pitch[levels.indexOf("director")]).toMatch(/build or buy/);
-    expect(pitch[levels.indexOf("senior")]).not.toMatch(/budget|hiring/);
-  });
-  it("keeps every other rule the same", () => {
-    const rules = new Set(levels.map((level) => prompt(level).slice(prompt(level).indexOf("How you behave:"))));
+  const prompts = {
+    "system design": prompt,
+    coding: (level: TargetLevel) => buildCodingSystemPrompt("Add two numbers.", targetLevelLabels[level], "Hobbs", level),
+    "low-level design": (level: TargetLevel) => buildLowLevelSystemPrompt("Build a car park.", targetLevelLabels[level], "Hobbs", level),
+  };
+
+  it.each(Object.entries(prompts))("presses on something else at each one in %s, by the same rules", (_kind, build) => {
+    expect(new Set(levels.map(build)).size).toBe(6);
+    for (const level of levels) expect(build(level)).toContain(`candidate for a ${targetLevelLabels[level]} role`);
+    const rules = new Set(levels.map((level) => build(level).slice(build(level).indexOf("How you behave:"))));
     expect(rules.size).toBe(1);
+  });
+  it("asks a Director about the business, and a Senior Engineer about the system", () => {
+    expect(prompt("director")).toMatch(/what the money buys, what they wouldn't build/);
+    expect(prompt("senior")).not.toMatch(/budget|hiring/);
   });
 });
 
@@ -127,7 +135,7 @@ describe("sample questions", () => {
     expect(new Set(QUESTIONS.map((q) => q.title)).size).toBe(QUESTIONS.length);
   });
   it("finds problems by name, topic, wording and number", () => {
-    const titles = (search: string) => findQuestions(search).map((q) => q.title);
+    const titles = (search: string) => findNumbered(QUESTIONS, search, (q) => `${q.title} ${q.topic} ${q.full}`).map((q) => q.title);
     expect(titles("")).toHaveLength(QUESTIONS.length);
     expect(titles(" CHAT ")).toContain("Chat App");
     expect(titles("concerts tour")).toEqual(["Ticket Booking"]);

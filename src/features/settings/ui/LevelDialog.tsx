@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { SessionKind } from "../../../entities/coding";
 import { targetLevelLabels, type TargetLevel } from "../../../entities/settings/model/types";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "../../../shared/components/ui/dialog";
 
@@ -11,10 +12,14 @@ const ROLES: Record<TargetLevel, string> = {
   director: "Leads an organization through its managers",
 };
 
+/** Interviews where you write code stop at Senior Engineering Manager. */
+const levelsFor = (kind: SessionKind) => (Object.keys(targetLevelLabels) as TargetLevel[]).filter((level) => kind === "system-design" || level !== "director");
+
 type LevelDialogProps = {
+  kind: SessionKind;
   /** What's about to start, such as the problem's name. */
   title: string;
-  /** The level from Settings, ready to pick with Enter. */
+  /** The level from Settings, ready to pick with Enter if it's offered. */
   usual: TargetLevel;
   interviewerName: string;
   onCancel: () => void;
@@ -23,8 +28,10 @@ type LevelDialogProps = {
 };
 
 /** Asked before every new interview. */
-export function LevelDialog({ title, usual, interviewerName, onCancel, onPick }: LevelDialogProps) {
+export function LevelDialog({ kind, title, usual, interviewerName, onCancel, onPick }: LevelDialogProps) {
   const [starting, setStarting] = useState(false);
+  const levels = levelsFor(kind);
+  const ready = levels.includes(usual) ? usual : levels[levels.length - 1];
 
   async function pick(level: TargetLevel) {
     setStarting(true);
@@ -45,10 +52,13 @@ export function LevelDialog({ title, usual, interviewerName, onCancel, onPick }:
           </DialogDescription>
         </DialogHeader>
         <div className="level-choices">
-          {(Object.keys(targetLevelLabels) as TargetLevel[]).map((level) => (
-            <button key={level} type="button" autoFocus={level === usual} disabled={starting} onClick={() => void pick(level)}>
+          {levels.map((level) => (
+            <button key={level} type="button" autoFocus={level === ready} disabled={starting} onClick={() => void pick(level)}>
               <strong>{targetLevelLabels[level]}</strong>
-              <span>{ROLES[level]}</span>
+              <span>
+                {ROLES[level]}
+                {level === usual ? " · your usual level" : ""}
+              </span>
             </button>
           ))}
         </div>

@@ -13,9 +13,9 @@ import { formatDuration } from "../../shared/utils/utils";
 import { LOCAL_AI } from "../../shared/lib/ai/localMode";
 import { useBackClosesDialog } from "../../shared/lib/backButton";
 import { restoreFromBackup } from "../../shared/lib/storage/restoreBackup";
-import { normalizeTargetLevel, type TargetLevel } from "../../entities/settings/model/types";
+import { isManagerLevel, normalizeTargetLevel, type TargetLevel } from "../../entities/settings/model/types";
 import { QUESTIONS } from "../../features/questions";
-import { DESIGN_PROBLEMS, PROBLEMS, PasteQuestionDialog, setUpPasted } from "../../features/coding";
+import { PROBLEMS, PasteQuestionDialog, setUpPasted } from "../../features/coding";
 import { areaTrends, type AreaTrend, type JudgedInterview } from "./areaTrends";
 
 export const NEW_INTERVIEW_PREFIX = "New interview";
@@ -211,8 +211,8 @@ type Props = {
   onOpenSession: (canvasId: string, kind?: SessionKind) => void;
   /** Start a system design interview without a question yet. */
   onNewSession: (level: TargetLevel) => Promise<void>;
-  /** Open the list of system design problems. */
-  onBrowseProblems: () => void;
+  /** Open the list of problems of this kind. */
+  onBrowseProblems: (kind: SessionKind) => void;
   /** Start a coding or low-level design interview on this problem. */
   onStartCoding: (problem: CodingProblem, level: TargetLevel) => Promise<void>;
 };
@@ -297,12 +297,16 @@ export function HomePage({ onOpenSession, onNewSession, onBrowseProblems, onStar
     setStarting({ title: problem.title, start: (level) => onStartCoding(problem, level) });
   }
 
-  /** A problem you haven't done yet, or any once you've done them all. */
+  /** A problem you haven't done yet, or any once you've done them all. Managers don't get the hard ones. */
   function surpriseMe() {
-    const done = new Set(all?.coding.rows.map((r) => r.title));
-    const left = PROBLEMS.filter((p) => !done.has(p.title));
-    const from = left.length ? left : PROBLEMS;
-    startCoding(from[Math.floor(Math.random() * from.length)]);
+    const start = (level: TargetLevel) => {
+      const done = new Set(all?.coding.rows.map((r) => r.title));
+      const fair = PROBLEMS.filter((p) => !isManagerLevel(level) || p.difficulty !== "Hard");
+      const left = fair.filter((p) => !done.has(p.title));
+      const from = left.length ? left : fair;
+      return onStartCoding(from[Math.floor(Math.random() * from.length)], level);
+    };
+    setStarting({ title: "A surprise problem", start });
   }
 
   const stats = useMemo(() => {
@@ -376,29 +380,24 @@ export function HomePage({ onOpenSession, onNewSession, onBrowseProblems, onStar
             <Button variant="outline" onClick={() => setPasting(true)}>
               <ClipboardPaste size={15} /> Paste your own question
             </Button>
-            <Button onClick={surpriseMe}>
+            <Button variant="outline" onClick={surpriseMe}>
               <Shuffle size={15} /> Surprise me
             </Button>
+            <Button onClick={() => onBrowseProblems(kind)}>
+              <List size={16} /> Browse problems
+            </Button>
           </div>
-          <div className="home-samples">
-            {PROBLEMS.map((p) => (
-              <button key={p.id} type="button" className="home-sample" onClick={() => startCoding(p)}>
-                {p.title} <span className={`problem-difficulty problem-difficulty--${p.difficulty?.toLowerCase()}`}>{p.difficulty}</span>
-              </button>
-            ))}
-          </div>
+          <p className="home-hint">Pick from {PROBLEMS.length} problems, or paste a question of your own.</p>
         </section>
       ) : kind === "low-level-design" ? (
         <section className="home-card">
-          <h2>Start a low-level design interview</h2>
-          <p className="home-hint">You decide which classes there are. The tests only use one of them, and partway through the requirements change.{settings.enableAiPartner ? " Your AI partner asks questions and writes the code you guide it to, but leaves the design to you." : ""}</p>
-          <div className="home-samples">
-            {DESIGN_PROBLEMS.map((p) => (
-              <button key={p.id} type="button" className="home-sample" onClick={() => startCoding(p)}>
-                {p.title} <span className={`problem-difficulty problem-difficulty--${p.difficulty?.toLowerCase()}`}>{p.difficulty}</span>
-              </button>
-            ))}
+          <div className="home-card-head">
+            <h2>Start a low-level design interview</h2>
+            <Button onClick={() => onBrowseProblems(kind)}>
+              <List size={16} /> Browse problems
+            </Button>
           </div>
+          <p className="home-hint">You decide which classes there are. The tests only use one of them, and partway through the requirements change.{settings.enableAiPartner ? " Your AI partner asks questions and writes the code you guide it to, but leaves the design to you." : ""}</p>
         </section>
       ) : (
         <section className="home-card">
@@ -407,7 +406,7 @@ export function HomePage({ onOpenSession, onNewSession, onBrowseProblems, onStar
             <Button variant="outline" onClick={() => setStarting({ title: "A new interview", start: onNewSession })}>
               <Plus size={16} /> New interview
             </Button>
-            <Button onClick={onBrowseProblems}>
+            <Button onClick={() => onBrowseProblems(kind)}>
               <List size={16} /> Browse problems
             </Button>
           </div>
@@ -533,6 +532,7 @@ export function HomePage({ onOpenSession, onNewSession, onBrowseProblems, onStar
 
       {starting ? (
         <LevelDialog
+          kind={kind}
           title={starting.title}
           usual={normalizeTargetLevel(settings.targetLevel)}
           interviewerName={settings.interviewerName || "Hobbs"}

@@ -208,17 +208,6 @@ export const AGENT_QUESTIONS: SampleQuestion[] = [
 
 export const QUESTIONS = [...SAMPLE_QUESTIONS, ...AGENT_QUESTIONS].sort((a, b) => a.number - b.number);
 
-/** The problems with every one of these words in them. A number on its own finds that problem. */
-export function findQuestions(search: string): SampleQuestion[] {
-  const words = search.toLowerCase().replace(/#/g, " ").split(/\s+/).filter(Boolean);
-  const numbered = QUESTIONS.filter((q) => words.length === 1 && String(q.number) === words[0]);
-  if (numbered.length) return numbered;
-  return QUESTIONS.filter((q) => {
-    const text = `${q.title} ${q.topic} ${q.full}`.toLowerCase();
-    return words.every((word) => text.includes(word));
-  });
-}
-
 /** A question picked on the Problems page, applied when the editor opens. */
 let pending: SampleQuestion | null = null;
 

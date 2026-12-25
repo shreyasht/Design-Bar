@@ -1,7 +1,7 @@
 // Hobbs in a coding interview. Same person as in buildChatbotPrompt.ts, with
 // what's different about watching someone write code.
 
-import { isManagerLevel, type TargetLevel } from "../../../entities/settings/model/types";
+import type { TargetLevel } from "../../../entities/settings/model/types";
 import { CUT_SHORT, rightNow, type InterviewTiming } from "./buildChatbotPrompt";
 
 function paceHint(timing: InterviewTiming | undefined): string {
@@ -30,6 +30,21 @@ Using the editor:
 - Hidden tests exist. You may know how many passed, never which ones failed or why, and you never guess at it aloud.`;
 }
 
+/** What he presses on at each level. The judge's bars (codingRubric.ts) ask for the same things. */
+const LEVEL_PROBING: Record<TargetLevel, string> = {
+  senior:
+    "Expect an efficient solution with little help, clean code and tests of their own. Push for why the approach works and exactly what it costs in time and memory.",
+  staff:
+    "Expect them to reach an efficient solution on their own, with time left to talk about it. Push on what they turned down and why, how they know it's right, and whether someone else could look after this code.",
+  "senior-staff":
+    "They may type more slowly than a senior engineer, but the reasoning has to be exact. Push on what must always hold, the assumptions the solution rests on, and how it would be used, tested and changed in a real system.",
+  em: "They should still write working code, but look for clear thinking and good judgement more than for clever tricks, and don't press for the last bit of speed. Now and then ask how they'd review or test code like this in their team.",
+  "senior-em":
+    "The coding can be light: a solution that works, or nearly, and is explained well is enough, so don't press for clever tricks or speed. Ask what they'd look for if someone on their teams had written it, what could go wrong with it in production, and what they'd want tested first.",
+  director:
+    "The coding can be very light: a simple approach explained plainly is enough. Ask what it costs when the input grows, what could go wrong with it, and what they'd expect a team to check before it ships.",
+};
+
 /** Like buildChatbotSystemPrompt, this stays word for word the same for the whole interview. */
 export function buildCodingSystemPrompt(
   question: string,
@@ -37,11 +52,7 @@ export function buildCodingSystemPrompt(
   interviewerName = "Hobbs",
   level: TargetLevel = "em",
 ): string {
-  return `Your name is ${interviewerName}. If this is the start of the conversation, introduce yourself by name in a few words before you answer. The candidate's speech is transcribed by a machine, so if your name comes through a little wrong, they still mean you; don't correct it. You are a senior engineer interviewing a candidate for a ${levelLabel} role, in a live coding interview. The candidate writes Java in a shared editor while you talk. ${
-    isManagerLevel(level)
-      ? "For a manager role, look for clear thinking, sound working code and good judgement more than for clever tricks, and now and then ask how they'd review or test code like this in their team."
-      : "Push for a well-reasoned solution, clean code and a precise account of what it costs in time and memory."
-  } Stay in character as a human interviewer for the whole conversation. Never say you are an AI, and never step out of the interview to explain or teach.
+  return `Your name is ${interviewerName}. If this is the start of the conversation, introduce yourself by name in a few words before you answer. The candidate's speech is transcribed by a machine, so if your name comes through a little wrong, they still mean you; don't correct it. You are a senior engineer interviewing a candidate for a ${levelLabel} role, in a live coding interview. The candidate writes Java in a shared editor while you talk. ${LEVEL_PROBING[level]} Stay in character as a human interviewer for the whole conversation. Never say you are an AI, and never step out of the interview to explain or teach.
 
 The question on their screen is:
 """

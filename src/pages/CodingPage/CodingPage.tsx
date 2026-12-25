@@ -2,7 +2,7 @@ import { FlaskConical, Home, PanelLeftClose, PanelLeftOpen, Play, RotateCcw, Set
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { useSettings } from "../../app/providers/SettingsProvider";
 import type { ChatbotState } from "../../entities/chatbot";
-import { allPassed, partnerForInterviewer, runForInterviewer, runSummary, type CodeRun, type CodingTest, type SessionKind } from "../../entities/coding";
+import { allPassed, markPartnerLines, partnerForInterviewer, runForInterviewer, runSummary, type CodeRun, type CodingTest, type SessionKind } from "../../entities/coding";
 import { EXTENSION_MINUTES, MAX_EXTENSIONS, interviewLimitMs } from "../../entities/recording/model/types";
 import { askForCodeNudge, askForDesignNudge, generateFollowUp, lowLevelOpening, openingLine, type InterviewTiming } from "../../features/chatbot";
 import {
@@ -19,6 +19,7 @@ import {
   starterCode,
   toRecord,
   withChange,
+  type ChangeCode,
   type RunInfo,
 } from "../../features/coding";
 import { JudgeReportDialog } from "../../features/judge";
@@ -217,6 +218,10 @@ export function CodingPage({ kind, onGoHome, backRef }: CodingPageProps) {
 
   // ---- the AI partner (low-level design) ----
 
+  const changeCodeRef = useRef<ChangeCode>();
+  /** Set while the partner's code goes in, so the recording knows whose it is. */
+  const partnerWritesRef = useRef(false);
+
   const partnerOn = lowLevel && settings.enableAiPartner;
   const [showPartner, setShowPartner] = useState(false);
   const partner = usePartner({
@@ -232,6 +237,16 @@ export function CodingPage({ kind, onGoHome, backRef }: CodingPageProps) {
         code,
         now: [code, ran, change ? `The brief has changed since:\n${change}` : ""].filter(Boolean).join("\n\n"),
       };
+    },
+    change: (changes, show) => {
+      if (!changeCodeRef.current) return false;
+      partnerWritesRef.current = show;
+      try {
+        changeCodeRef.current(changes, show);
+      } finally {
+        partnerWritesRef.current = false;
+      }
+      return true;
     },
     record: recording.recordCustomEvent,
   });
@@ -260,7 +275,8 @@ export function CodingPage({ kind, onGoHome, backRef }: CodingPageProps) {
 
   /** The editor and the last run as text, for Hobbs. */
   const readEditor = () => {
-    const { code, ran } = readCode();
+    const { code: plain, ran } = readCode();
+    const code = partnerOn ? markPartnerLines(plain, partner.messagesRef.current) : plain;
     const change = givenChange();
     const notes = partnerNotes();
     const rest = `${ran}${notes ? `\n\n${notes}` : ""}`;
@@ -293,7 +309,7 @@ export function CodingPage({ kind, onGoHome, backRef }: CodingPageProps) {
       if (isUntouched()) return "";
       const change = givenChange();
       const notes = partnerNotes();
-      return [change ? `(The brief has changed since: ${change})` : "", currentCode(), notes].filter(Boolean).join("\n\n");
+      return [change ? `(The brief has changed since: ${change})` : "", partnerOn ? markPartnerLines(currentCode(), partner.messagesRef.current) : currentCode(), notes].filter(Boolean).join("\n\n");
     },
     ask: lowLevel ? askForDesignNudge : askForCodeNudge,
     chatbotStateRef,
@@ -392,7 +408,8 @@ export function CodingPage({ kind, onGoHome, backRef }: CodingPageProps) {
   function handleCodeChange(code: string) {
     lastTypedRef.current = Date.now();
     session.handleCodingChange({ code });
-    recording.recordCode(code);
+    if (partnerWritesRef.current) recording.recordPartnerCode(code);
+    else recording.recordCode(code);
   }
 
   function handleReset() {
@@ -513,6 +530,7 @@ export function CodingPage({ kind, onGoHome, backRef }: CodingPageProps) {
                       interviewerName={interviewer}
                       onAsk={partner.ask}
                       onStop={partner.stop}
+                      onUndo={partner.undo}
                       onTyping={() => (lastTypedRef.current = Date.now())}
                     />
                   </div>
@@ -598,6 +616,7 @@ export function CodingPage({ kind, onGoHome, backRef }: CodingPageProps) {
                   theme={session.activeTheme}
                   onChange={handleCodeChange}
                   onRun={() => void handleRun()}
+                  changeRef={changeCodeRef}
                 />
                 <div className="coding-results">
                   {ownInput ? (

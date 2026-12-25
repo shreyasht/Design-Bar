@@ -380,6 +380,7 @@ export function useRecordingProcess(options: RecordingProcessOptions) {
   }, []);
 
   const recordCode = useCallback((code: string) => recorderRef.current.recordCode(code), []);
+  const recordPartnerCode = useCallback((code: string) => recorderRef.current.recordPartnerCode(code), []);
   const recordRun = useCallback((run: CodeRun, summary: string) => recorderRef.current.recordRun(run, summary), []);
 
   return {
@@ -405,6 +406,7 @@ export function useRecordingProcess(options: RecordingProcessOptions) {
     recordChange,
     recordCustomEvent,
     recordCode,
+    recordPartnerCode,
     recordRun,
     interview,
     updateInterview,

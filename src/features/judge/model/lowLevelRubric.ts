@@ -129,17 +129,17 @@ export const LOW_LEVEL_RUBRIC: RubricArea[] = [
   {
     name: "Directing the AI Partner",
     covers:
-      "Working with the AI partner beside the editor: whether the thinking stays theirs, how clearly they say what they want, and whether they check what comes back. How often they ask doesn't matter. Neither does clever wording.",
+      "Guiding the AI partner that writes code for them: whether the thinking stays theirs, how clearly they say what they want and settle its questions, and whether they check what it wrote. How often they use it doesn't matter. Neither does clever wording.",
     below:
-      "1: asks it for the design or the whole answer, more than once, or puts its code in without understanding it. 2: asks it for one decision that was theirs to make, or gives it vague requests, or uses its code without looking at it and only finds out from a failing test.",
+      "1: asks it for the design or the whole answer, more than once, or keeps code from it that they can't explain. 2: asks it for one decision that was theirs to make, or leaves it to guess when it asks, or never looks at what it wrote until a test fails.",
     bar: {
-      senior: "Decides first, then hands over small pieces with what goes in, what comes out and the rule. Reads what comes back before using it.",
+      senior: "Decides first, then says what goes in, what comes out and the rule. Answers its questions with a decision, and reads what it wrote before moving on.",
       staff: "Decides first, and hands over only what's quick to check. Can explain every line of it as their own.",
       principal: "Hands over typing, never a decision, and says how they know that what came back is right.",
-      em: "The decisions are theirs, each request is clear enough for a new team member, and they check the answer as they'd review someone's work.",
+      em: "The decisions are theirs, each request is clear enough for a new team member, and they check what it wrote as they'd review someone's work.",
       "senior-em": "The decisions are theirs, and they say what they'd hand to it, what they wouldn't, and how they'd check it.",
     },
-    above: "4: finds something wrong in an answer, or turns one down, and says why. 5: also says what they kept for themselves and why, or tries its code on the case most likely to break it.",
+    above: "4: finds something wrong in what it wrote, or takes it out, and says why. 5: also says what they kept for themselves and why, or tries its code on the case most likely to break it.",
     when: (_level, session) => askedThePartner(session),
   },
   fromCoding("Communication"),

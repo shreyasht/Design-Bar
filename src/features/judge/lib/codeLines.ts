@@ -8,6 +8,9 @@ import type { Draft } from "./timeline";
 
 const BUCKET_MS = 30_000;
 
+const changeText = (added: string[], removed: string[]) =>
+  [added.length ? `wrote ${added.join(" | ")}` : "", removed.length ? `took out ${removed.join(" | ")}` : ""].filter(Boolean).join("; and ");
+
 export function codeLines(session: RecordingSession): Draft[] {
   const { coding, events } = session;
   if (!coding) return [];
@@ -20,8 +23,7 @@ export function codeLines(session: RecordingSession): Draft[] {
   const tell = () => {
     if (!latest || latest.code === told) return;
     const { added, removed } = lineDiff(told, latest.code);
-    const parts = [added.length ? `wrote ${added.join(" | ")}` : "", removed.length ? `took out ${removed.join(" | ")}` : ""];
-    const text = parts.filter(Boolean).join("; and ");
+    const text = changeText(added, removed);
     const own = added.filter(saysSomething);
     const taken = own.filter((l) => fromPartner.has(l.trim())).length;
     const who = taken ? `Code (${taken} of ${own.length} written lines just as the AI partner gave them)` : "Code";
@@ -30,7 +32,14 @@ export function codeLines(session: RecordingSession): Draft[] {
   };
   for (const e of events) {
     const atMs = e.elapsedMs ?? 0;
-    if (e.action === "code_changed" && e.code !== undefined) {
+    if (e.action === "code_changed" && e.by === "partner" && e.code !== undefined) {
+      tell(); // what they typed themselves before it
+      const { added, removed } = lineDiff(told, e.code);
+      const text = changeText(added, removed);
+      if (text) lines.push({ atMs, source: "partner", who: "AI partner, in the code", text });
+      told = e.code;
+      latest = undefined;
+    } else if (e.action === "code_changed" && e.code !== undefined) {
       const bucket = Math.floor(atMs / BUCKET_MS);
       if (latest && latest.bucket !== bucket) tell();
       latest = { code: e.code, atMs, bucket };
@@ -50,9 +59,25 @@ export function codeLines(session: RecordingSession): Draft[] {
 /** Whether a line of code says anything, as opposed to a bracket on its own. */
 export const saysSomething = (line: string) => /[\p{L}\p{N}]/u.test(line);
 
+/** The lines of code that the AI partner wrote and the candidate never wrote themselves. */
+export function partnerLines({ coding, events }: RecordingSession): Set<string> {
+  const partner = new Set<string>();
+  const own = new Set<string>();
+  let before = coding?.startCode ?? "";
+  for (const e of events) {
+    if (e.action !== "code_changed" || e.code === undefined) continue;
+    for (const line of lineDiff(before, e.code).added) if (saysSomething(line)) (e.by === "partner" ? partner : own).add(line);
+    before = e.code;
+  }
+  for (const line of own) partner.delete(line);
+  return partner;
+}
+
 /** The final code line by line, with when each line first showed up. Lines with only brackets are left out. */
-export function finalCodeLines({ coding, events }: RecordingSession): Draft[] {
+export function finalCodeLines(session: RecordingSession): Draft[] {
+  const { coding, events } = session;
   if (!coding) return [];
+  const theirs = partnerLines(session);
   const kept = events.filter((e) => e.action === "code_changed" && e.code !== undefined);
   return coding.code
     .split("\n")
@@ -60,6 +85,7 @@ export function finalCodeLines({ coding, events }: RecordingSession): Draft[] {
     .filter(saysSomething)
     .map((text) => {
       const atMs = coding.startCode.includes(text) ? undefined : kept.find((e) => e.code!.includes(text))?.elapsedMs;
-      return { ...(atMs !== undefined && { atMs }), source: "code", who: "Code", text };
+      const whose = theirs.has(text) ? ({ source: "partner", who: "AI partner, in the code" } as const) : ({ source: "code", who: "Code" } as const);
+      return { ...(atMs !== undefined && { atMs }), ...whose, text };
     });
 }

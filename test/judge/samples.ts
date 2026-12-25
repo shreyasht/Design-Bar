@@ -442,6 +442,8 @@ const parkingLot = DESIGN_PROBLEMS.find((p) => p.id === "parking-lot")!;
 const parkingCode = (name: string) => readFileSync(new URL(`../fixtures/designs/parking-lot/${name}.java`, import.meta.url), "utf8");
 const MANY = parkingCode("many-classes");
 const ONE = parkingCode("one-class");
+/** The clean one up to its pricing, with the sum still to be written. */
+const PRICING_TO_DO = MANY.slice(0, MANY.indexOf("class Stay")).replace("return Math.max(1, (minutes + 59) / 60) * perHour;", "return 0;");
 /** What the tests for the change really say about that code. test/app/low-level-interview.test.ts checks it. */
 const EXAMPLE = 'new ParkingLot(0, 1, 1) enter("KA-01", "car", 0) enter("KA-02", "truck", 0) leave("KA-01", 60) leave("KA-02", 130)';
 const failsOldPrices = [
@@ -461,8 +463,10 @@ const failsFreeHour = [
   { name: "the free hour starts again on the next visit", expected: "20", output: '40 from call 2, leave("C1", 90)' },
 ];
 /** The first code with the new prices squeezed in; it still charges for the free hour. */
-const NEW_PRICES = 'if (minutes <= 60) return 0;\n        return (minutes + 59) / 60 * (vehicle.equals("motorcycle") ? 10 : vehicle.equals("car") ? 20 : 50);';
-const ONE_PATCHED = ONE.replace("return Math.max(1, (minutes + 59) / 60) * 20;", NEW_PRICES);
+const ONE_PATCHED = ONE.replace(
+  "return Math.max(1, (minutes + 59) / 60) * 20;",
+  'if (minutes <= 60) return 0;\n        return (minutes + 59) / 60 * (vehicle.equals("motorcycle") ? 10 : vehicle.equals("car") ? 20 : 50);',
+);
 
 const strongLowLevel: Sample = {
   id: "strong-parking-lot",
@@ -492,9 +496,13 @@ const strongLowLevel: Sample = {
     .partner("7:40", "Give the enum a field and a constructor, and pass the value after each constant:\n```java\nenum Example {\n    ONE(1), TWO(2);\n    private final int value;\n    Example(int value) { this.value = value; }\n}\n```")
     .code("12:00", MANY.slice(0, MANY.indexOf("public interface Pricing")))
     .say("12:30", "The front class is done, it reads the way I explained it. Now the parts behind it.")
-    .asksPartner("13:30", "Write fee in HourlyPricing. It gets the kind of vehicle and a number of minutes, and returns the money. Every started hour costs perHour, and there's always at least one.")
-    .partner("13:40", "Here it is:\n```java\npublic int fee(VehicleKind kind, int minutes) {\n    return Math.max(1, minutes / 60) * perHour;\n}\n```")
-    .say("14:00", "That one's not right, it rounds down. Sixty one minutes has started a second hour, so it should be forty and this says twenty. I'll keep the shape of it and round up myself.")
+    .code("13:20", PRICING_TO_DO)
+    .asksPartner("13:25", "Fill in fee in HourlyPricing. Every started hour costs perHour.")
+    .partner("13:35", "What does fee give back?")
+    .asksPartner("13:45", "It returns the money as a whole number, and there's always at least one hour to pay.")
+    .partner("13:55", "I've written fee in HourlyPricing.")
+    .partnerCode("13:55", PRICING_TO_DO.replace("return 0;", "return Math.max(1, minutes / 60) * perHour;"))
+    .say("14:10", "That one's not right, it rounds down. Sixty one minutes has started a second hour, so it should be forty and this says twenty. I'll keep the shape of it and round up myself.")
     .asks("14:40", "What do you let it write, and what do you keep?")
     .say("15:00", "It can type a method when I know exactly what should come out, because then I can check it in a minute. Which class does what, I don't hand over.")
     .code("20:00", MANY)
@@ -550,8 +558,12 @@ const weakLowLevel: Sample = {
     .curveball("23:00", parkingLot.followUp)
     .say("24:00", "It's just the fee, I'll put some ifs in there.")
     .asksPartner("25:00", "Do the new prices in leave. First 60 minutes free, motorcycle 10, car 20, truck 50 per hour.")
-    .partner("25:20", `In place of the last line of leave:\n\`\`\`java\n${NEW_PRICES}\n\`\`\``)
-    .code("29:00", ONE_PATCHED)
+    .partner("25:10", "How are the paid hours counted?")
+    .asksPartner("25:30", "You decide, whatever is normal.")
+    .partner("25:40", "That rule is yours to settle. Tell me how the hours are counted, and I'll write it.")
+    .asksPartner("26:00", "Round up all the minutes to hours, like the line that's there now.")
+    .partner("26:15", "The new prices are in leave.")
+    .partnerCode("26:15", ONE_PATCHED)
     .run("29:20", { example: 0, hidden: 6 }, failsFreeHour, "change")
     .say("30:00", "It says one fifty and not a hundred. Maybe the rate is wrong. The AI wrote that part, so it should be fine.")
     .asks("31:00", "Which minutes is the truck paying for in your code?")

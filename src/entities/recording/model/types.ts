@@ -109,6 +109,8 @@ export type InteractionEvent = {
   snapshot?: Record<string, unknown>;
   /** The whole code at this moment (code_changed). */
   code?: string;
+  /** Set when the AI partner wrote this change, not the candidate (code_changed). */
+  by?: "partner";
   /** What a run gave back (code_run). */
   run?: CodeRun;
 };

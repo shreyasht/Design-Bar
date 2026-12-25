@@ -111,8 +111,8 @@ After pulling an update, run `npm run setup` again. Options and troubleshooting 
 ## What it does
 
 - **Three kinds of interview:** system design on an [Excalidraw](https://excalidraw.com) canvas, coding
-  in Java with tests you can run, and low-level design, where you design the classes, build them beside
-  an AI partner you direct, and take a change to the requirements.
+  in Java with tests you can run, and low-level design, where you design the classes, build them with
+  an AI partner you guide, and take a change to the requirements.
 - **A realistic interviewer:** Hobbs talks with you hands-free, follows your drawing or code, throws in a
   curveball and gives small hints, never the answer.
 - **Scores you can check:** graded for the level you're interviewing for, with quotes from what you said

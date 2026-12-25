@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { PartnerMessage } from "../../entities/coding";
-import { askPartner } from "../../features/partner";
+import { placeEdits, takeBack, type CodeChange, type PartnerMessage } from "../../entities/coding";
+import { askPartner, notPlaced } from "../../features/partner";
 import type { RecordedAction } from "../../features/recorder";
 import type { Settings } from "../../features/settings";
 import { LOCAL_AI, PARTNER_MODEL, fetchLocalAiInfo } from "../../shared/lib/ai/localMode";
@@ -14,6 +14,8 @@ type PartnerOptions = {
   save: (messages: PartnerMessage[]) => void;
   /** The brief, the code, and all of what's true right now as text. */
   read: () => { brief: string; code: string; now: string };
+  /** Changes the code in the editor. `show` marks the new lines. False when there's no editor. */
+  change: (changes: CodeChange[], show: boolean) => boolean;
   record: (action: RecordedAction, text: string) => void;
 };
 
@@ -64,22 +66,41 @@ export function usePartner(options: PartnerOptions) {
       record("partner_asked", text);
       setError(undefined);
       setWriting(true);
-      const finish = (reply?: string, problem?: string) => {
+      const finish = (reply?: Awaited<ReturnType<typeof askPartner>>, problem?: string) => {
         if (askingRef.current !== controller) return; // another session, or a new interview
         askingRef.current = undefined;
         setWriting(false);
         setError(problem);
         if (!reply) return;
-        const next: PartnerMessage[] = [...asked, { from: "partner", text: reply }];
+        const answer: PartnerMessage = { from: "partner", text: reply.text };
+        // The code may have changed while it was writing, so the place is looked up only now.
+        const placed = reply.edits.length ? placeEdits(latest.current.read().code, reply.edits) : undefined;
+        if (reply.edits.length && !placed) answer.text = notPlaced(reply.edits);
+        latest.current.record("partner_replied", answer.text);
+        if (placed && latest.current.change(placed.changes, true)) answer.wrote = { pieces: placed.pieces, raw: reply.raw };
+        const next: PartnerMessage[] = [...asked, answer];
         keep(next);
         latest.current.save(next);
-        latest.current.record("partner_replied", reply);
       };
       const model = LOCAL_AI ? PARTNER_MODEL : settings.fastModel;
       void askPartner(settings.openRouterApiKey, model, { ...read(), messages: asked }, controller.signal).then(
         (reply) => finish(reply),
         (err) => finish(undefined, controller.signal.aborted ? undefined : err instanceof Error ? err.message : "Your AI partner couldn't answer."),
       );
+      return true;
+    },
+    [keep],
+  );
+
+  /** Takes back what it wrote with this answer. False when those lines have been changed since. */
+  const undo = useCallback(
+    (index: number): boolean => {
+      const { wrote } = messagesRef.current[index] ?? {};
+      const back = wrote && !wrote.undone && takeBack(latest.current.read().code, wrote.pieces);
+      if (!back || !latest.current.change(back, false)) return false;
+      const next = messagesRef.current.map((m, i) => (i === index ? { ...m, wrote: { ...wrote, undone: true } } : m));
+      keep(next);
+      latest.current.save(next);
       return true;
     },
     [keep],
@@ -98,6 +119,7 @@ export function usePartner(options: PartnerOptions) {
     error,
     model,
     ask,
+    undo,
     stop: useCallback(() => askingRef.current?.abort(), []),
     clear,
     /** Whether it's writing right now. */

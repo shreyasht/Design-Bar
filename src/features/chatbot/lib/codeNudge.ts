@@ -39,7 +39,7 @@ const LOW_LEVEL: Round = {
     "They're building something the brief doesn't ask for, or the code contradicts what they said a class is in charge of.",
     "They threw away or merged a main class, or moved its job elsewhere, without saying why.",
     "They've written a good part of it and never said which classes there are or what each is in charge of.",
-    "They've put in a large piece from their AI partner and moved on without a word about what it does.",
+    "Their AI partner wrote a large piece and they moved on without a word about what it does.",
   ],
   stayQuiet: "if there's a bug or you'd have cut the classes differently (they should find it), if a rule isn't handled yet,",
   example: "I see Account is gone now. Walk me through what changed.",

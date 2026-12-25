@@ -12,9 +12,9 @@ import { clock, clockText, interviewText, rubricText, scoringRules, strongAnswer
 const changeOf = (coding: CodingRecord | undefined): string => coding?.problem.change?.statement.replace(/`/g, "") ?? "";
 
 const ABOUT_PARTNER = `About the AI partner:
-- An AI assistant beside the editor, which they were allowed to use. "Candidate to AI partner" lines are what they typed to it, "AI partner" lines what it wrote back. It can't change the code itself. When lines were put in just as it wrote them, the "Code" line says how many.
-- It was told to answer questions about Java and to write small pieces they had already described, and to hand every design decision back. So a reply that hands one back means they had asked for it.
-- Asking about Java, or for a piece they described well, is normal and costs nothing. How much they typed themselves doesn't matter; what they decided does.
+- An AI assistant in the editor, which they were allowed to use. "Candidate to AI partner" lines are what they typed to it, "AI partner" lines what it said back, and "AI partner, in the code" lines what it wrote into their code. In the final code, lines marked "AI partner" still stand as it wrote them. All other code is the candidate's own typing.
+- It was told to write only what they guide it to, to ask about anything they leave open before it writes, and to hand every design decision back. So a reply that hands one back means they had asked for it. A question from it means the request left something open: look at how well they settled it.
+- Asking about Java, or having it write what they described well, is normal and costs nothing. How much they typed themselves doesn't matter; what they decided does.
 - Give credit for an idea only if they had it before the partner did. The partner's words are never proof of what the candidate knows, but you may quote them to show what they accepted, corrected or turned down.
 - They answer for all code in the editor, whoever wrote it: a mistake they took over from the partner counts as theirs.
 

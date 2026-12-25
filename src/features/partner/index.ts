@@ -1,2 +1,2 @@
-export { askPartner, buildPartnerSystemPrompt } from "./api/askPartner";
+export { askPartner, buildPartnerSystemPrompt, notPlaced } from "./api/askPartner";
 export { PartnerPanel } from "./ui/PartnerPanel";

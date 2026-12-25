@@ -156,7 +156,7 @@ describe("the judge in a low-level design interview", () => {
   it("sees what was asked of the AI partner, and takes none of its words for the candidate's", () => {
     const lines = allLines(readInterview(strong));
     expect(lines.find((l) => l.who === "Candidate to AI partner")).toMatchObject({ source: "candidate" });
-    const reply = lines.find((l) => l.source === "partner" && l.text.includes("Math.max(1, minutes / 60)"))!;
+    const reply = lines.find((l) => l.who === "AI partner" && l.text.includes("enum Example"))!;
     expect(reply.text).toContain(" | ");
     // "field and a constructor" were its words, "round up" was the candidate's.
     const check = new EvidenceChecker(readInterview(strong));
@@ -166,10 +166,19 @@ describe("the judge in a low-level design interview", () => {
   });
 
   it("is told which code came straight from the partner", () => {
-    const code = allLines(readInterview(weak)).filter((l) => l.source === "code" && l.atMs !== undefined && l.ref.startsWith("L"));
-    expect(code.map((l) => l.who)).toEqual(["Code", "Code", "Code (2 of 2 written lines just as the AI partner gave them)"]);
-    // They kept the first line of the partner's method and wrote the rest themselves.
-    expect(allLines(readInterview(strong)).filter((l) => l.who.startsWith("Code (")).map((l) => l.who)).toEqual(["Code (1 of 48 written lines just as the AI partner gave them)"]);
+    const changes = (s: RecordingSession) => allLines(readInterview(s)).filter((l) => l.ref.startsWith("L") && /^wrote|^took out/.test(l.text)).map((l) => [l.who, l.text]);
+    expect(changes(weak).map(([who]) => who)).toEqual(["Code", "Code", "AI partner, in the code"]);
+    // Its wrong line went in, and the candidate's own change took it out again.
+    expect(changes(strong)[2]).toEqual(["AI partner, in the code", "wrote return Math.max(1, minutes / 60) * perHour;; and took out return 0;"]);
+    expect(changes(strong)[3][0]).toBe("Code");
+    expect(changes(strong)[3][1]).toContain("took out return Math.max(1, minutes / 60) * perHour;");
+    // In the final code, only the lines that still stand as it wrote them are marked.
+    expect(prompt(weak)).toMatch(/\[C\d+ AI partner\] +if \(minutes <= 60\) return 0;/);
+    expect(prompt(weak).match(/^\[C\d+ AI partner\]/gm)).toHaveLength(2);
+    expect(prompt(strong)).not.toMatch(/^\[C\d+ AI partner\]/m);
+    // Code that was only shown and then copied over is told apart too.
+    const copied: RecordingSession = { ...weak, events: weak.events.map((e) => (e.by === "partner" ? { ...e, by: undefined } : e.summary === "The new prices are in leave." ? { ...e, summary: "Here:\n```java\nif (minutes <= 60) return 0;\n```" } : e)) };
+    expect(changes(copied)[2][0]).toBe("Code (1 of 2 written lines just as the AI partner gave them)");
   });
 
   it("scores the work with the partner only when there was some", () => {
@@ -202,7 +211,7 @@ describe("the judge in a low-level design interview", () => {
 
   it("lists on the scorecard what they asked it", () => {
     const card = buildScorecard(weak, { overallScore: 2, dimensions: [] } as unknown as Parameters<typeof buildScorecard>[1], "Parking Lot");
-    expect(card).toContain("You asked your AI partner 3 things:");
+    expect(card).toContain("You asked your AI partner 5 things:");
     expect(card).toContain("- (03:00) Write the full parking lot in Java with good design patterns.");
   });
 

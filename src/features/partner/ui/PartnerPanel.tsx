@@ -1,6 +1,6 @@
-import { Check, Copy, SendHorizontal, Square } from "lucide-react";
+import { Check, Copy, PencilLine, SendHorizontal, Square, Undo2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { replyParts, type PartnerMessage } from "../../../entities/coding";
+import { linesWritten, replyParts, type PartnerMessage } from "../../../entities/coding";
 import { Button } from "../../../shared/components/ui/button";
 
 type PartnerPanelProps = {
@@ -14,6 +14,8 @@ type PartnerPanelProps = {
   /** Resolves to false when the message wasn't sent, so it stays in the box. */
   onAsk: (text: string) => boolean;
   onStop: () => void;
+  /** Takes back what it wrote with this answer. False when those lines have been changed since. */
+  onUndo: (index: number) => boolean;
   /** Writing to the partner counts as being busy, like writing code. */
   onTyping: () => void;
 };
@@ -35,7 +37,29 @@ function CodeBlock({ code }: { code: string }) {
   );
 }
 
-function Reply({ text }: { text: string }) {
+const lines = (n: number) => `${n} ${n === 1 ? "line" : "lines"}`;
+
+/** What an answer did in the editor, and the way back. */
+function Written({ message, onUndo }: { message: PartnerMessage; onUndo: () => boolean }) {
+  const [stuck, setStuck] = useState(false);
+  const { added, removed } = linesWritten(message);
+  const what = [added.length || !removed.length ? `wrote ${lines(added.length)}` : "", removed.length ? `took out ${lines(removed.length)}` : ""].filter(Boolean).join(", ");
+  return (
+    <div className="partner-wrote">
+      <PencilLine aria-hidden="true" size={13} />
+      <span>{message.wrote?.undone ? "Undone" : `In your code: ${what}`}</span>
+      {message.wrote?.undone ? null : (
+        <Button type="button" variant="ghost" size="sm" onClick={() => setStuck(!onUndo())}>
+          <Undo2 aria-hidden="true" size={13} /> Undo
+        </Button>
+      )}
+      {stuck && !message.wrote?.undone ? <small>These lines have changed since, so nothing was undone. Ctrl+Z, or Cmd+Z on a Mac, goes back step by step.</small> : null}
+    </div>
+  );
+}
+
+function Reply({ message, onUndo }: { message: PartnerMessage; onUndo: () => boolean }) {
+  const { text, wrote } = message;
   return (
     <div className="partner-reply">
       {replyParts(text).map((part, i) =>
@@ -45,12 +69,13 @@ function Reply({ text }: { text: string }) {
           <p key={i}>{part.text.split("`").map((t, j) => (j % 2 ? <code key={j}>{t}</code> : t))}</p>
         ),
       )}
+      {wrote ? <Written message={message} onUndo={onUndo} /> : null}
     </div>
   );
 }
 
-/** The AI partner: it knows Java and writes small pieces you describe; you decide what goes into the editor. */
-export function PartnerPanel({ messages, writing, error, model, interviewerName, onAsk, onStop, onTyping }: PartnerPanelProps) {
+/** The AI partner: it asks about what you've left open, then writes the code you guide it to. */
+export function PartnerPanel({ messages, writing, error, model, interviewerName, onAsk, onStop, onUndo, onTyping }: PartnerPanelProps) {
   const [draft, setDraft] = useState("");
   const endRef = useRef<HTMLDivElement>(null);
 
@@ -68,8 +93,8 @@ export function PartnerPanel({ messages, writing, error, model, interviewerName,
       <div className="partner-messages">
         {messages.length === 0 && !writing ? (
           <div className="partner-hint">
-            <p>Your partner answers Java questions and writes small pieces you describe. It sees your editor but can&apos;t change it.</p>
-            <p>The design is yours: it won&apos;t pick your classes, solve the problem or tell you if you&apos;re right. {interviewerName} reads along.</p>
+            <p>Tell your partner what to write and it writes it into your code. If you leave something open, it asks first. It also answers Java questions.</p>
+            <p>The design is yours: it won&apos;t pick your classes, solve the problem or tell you if you&apos;re right. You can undo what it writes. {interviewerName} reads along.</p>
             {model ? <p>It runs on {model[0].toUpperCase() + model.slice(1)}, the smallest model you have, so check its work.</p> : null}
           </div>
         ) : null}
@@ -79,7 +104,7 @@ export function PartnerPanel({ messages, writing, error, model, interviewerName,
               {m.text}
             </p>
           ) : (
-            <Reply key={i} text={m.text} />
+            <Reply key={i} message={m} onUndo={() => onUndo(i)} />
           ),
         )}
         {writing ? <p className="partner-waiting">Writing...</p> : null}
@@ -90,7 +115,7 @@ export function PartnerPanel({ messages, writing, error, model, interviewerName,
         <textarea
           value={draft}
           rows={3}
-          placeholder="Ask about Java, or describe one method"
+          placeholder="Say what to write, or ask about Java"
           aria-label="Message to your AI partner"
           onChange={(e) => {
             setDraft(e.target.value);

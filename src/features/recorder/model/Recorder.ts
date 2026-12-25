@@ -468,7 +468,7 @@ export class Recorder {
     this.audioRecorder.resume();
   }
 
-  recordCustomEvent(action: RecordedAction, summary: string, extra?: Pick<InteractionEvent, "code" | "run">): void {
+  recordCustomEvent(action: RecordedAction, summary: string, extra?: Pick<InteractionEvent, "code" | "run" | "by">): void {
     if (!this.activeSession) return;
     const now = Date.now();
     this.activeSession.events.push({
@@ -490,6 +490,16 @@ export class Recorder {
     const sinceKept = this.activeDurationMs - (this.lastKeptCode().elapsedMs ?? 0);
     if (sinceKept >= CODE_LATEST_MS) this.keepCode();
     else this.codeTimer = setTimeout(() => this.keepCode(), Math.max(CODE_SETTLED_MS, CODE_SPACING_MS - sinceKept));
+  }
+
+  /** What the AI partner wrote is a change of its own, apart from what the candidate typed before and after it. */
+  recordPartnerCode(code: string): void {
+    const coding = this.activeSession?.coding;
+    if (!coding) return;
+    this.keepCode();
+    coding.code = code;
+    const { added, removed } = lineDiff(this.lastKeptCode().code, code);
+    this.recordCustomEvent("code_changed", `AI partner: ${added.length} lines added, ${removed.length} removed`, { code, by: "partner" });
   }
 
   recordRun(run: CodeRun, summary: string): void {

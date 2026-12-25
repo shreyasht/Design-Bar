@@ -1,7 +1,7 @@
 import type { ChatMessage } from "../../../shared/lib/ai/chatCompletion";
 import type { RecordingSession } from "../../../entities/recording";
 import { normalizeTargetLevel, targetLevelLabels, type TargetLevel } from "../../../entities/settings/model/types";
-import { saysSomething } from "../lib/codeLines";
+import { partnerLines, saysSomething } from "../lib/codeLines";
 import type { Interview } from "../lib/timeline";
 import { CODING_LEVEL_BARS } from "../model/codingRubric";
 import { CODING_READING_LIST } from "../model/readingList";
@@ -11,9 +11,10 @@ import { clock, clockText, interviewText, rubricText, scoringRules, strongAnswer
 /** The final code as written, with a number on every line that says something. */
 export function finalCodeText(session: RecordingSession): string {
   let n = 0;
+  const partner = partnerLines(session);
   return (session.coding?.code ?? "")
     .split("\n")
-    .map((line) => (saysSomething(line) ? `[C${++n}] ${line}` : line))
+    .map((line) => (saysSomething(line) ? `[C${++n}${partner.has(line.trim()) ? " AI partner" : ""}] ${line}` : line))
     .join("\n")
     .trim();
 }

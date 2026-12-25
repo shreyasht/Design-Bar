@@ -195,10 +195,18 @@ editor, runner and recording. It's told apart by its problem, which has a `chang
 - **The AI partner** (`src/features/partner/`, `src/processes/partner/`) sees the brief, the editor and the last
   run, never the change before it's given or the problem's notes. It leaves the design to you in two ways: its
   instructions say so (`api/askPartner.ts`), and plain code checks each answer before you see it
-  (`lib/limits.ts`). An answer that brings up a class or a pattern you haven't named, or more than 25 lines of
-  code, is swapped for a line that hands the decision back. That can't catch everything: a hint in ordinary
-  words gets through. What you ask and what it answers are in the recording, so Hobbs sees the last few
-  requests, and the judge sees all of them and how many lines of code came straight from it.
+  (`lib/limits.ts`). An answer that brings up a class or a pattern you haven't named, or much more code than
+  you've said anything about, is swapped for a line that hands the decision back. That can't catch
+  everything: a hint in ordinary words gets through.
+- **It asks before it writes.** With every piece of code it has to copy your own words that the code follows, and
+  say what's still open. If anything is open, or those words aren't really yours, you get the question and no
+  code goes in (`checkReply`).
+- **Writing into the editor** (`src/entities/coding/lib/codeEdits.ts`). Each edit names the lines it goes with. The
+  place is looked up when the answer is there, not when you asked, and only an exact and single match counts.
+  Otherwise nothing changes and you get the code to read. Undo works the same way, so it never touches lines
+  you've changed since, and Ctrl+Z takes back one answer as one step.
+- **Whose code is whose.** What the partner writes is a change of its own in the recording (`by: "partner"`).
+  Hobbs gets the code with its lines marked, plus the last few requests. The judge gets all of it.
 - **The partner's model** is always the smallest: Haiku with Claude Code, Luna with Codex. No setting changes
   it. The server checks which model really answered, and gives an error if it was another one.
 

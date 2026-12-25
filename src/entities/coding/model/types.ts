@@ -1,3 +1,5 @@
+import type { WrittenPiece } from "../lib/codeEdits";
+
 /** What a session practises. Sessions from before coding interviews have no kind. */
 export type SessionKind = "system-design" | "coding" | "low-level-design";
 
@@ -72,7 +74,18 @@ export type CodeRun = {
 };
 
 /** One message to or from the AI partner in a low-level design interview. */
-export type PartnerMessage = { from: "you" | "partner"; text: string };
+export type PartnerMessage = {
+  from: "you" | "partner";
+  text: string;
+  /** What it wrote into the editor with this answer. */
+  wrote?: {
+    pieces: WrittenPiece[];
+    /** The reply as the model gave it, so it sees its own format again on the next turn. */
+    raw: string;
+    /** They took it back with Undo. */
+    undone?: boolean;
+  };
+};
 
 /** The coding part of a saved session file (see ExcalidrawFile). */
 export type CodingFile = {

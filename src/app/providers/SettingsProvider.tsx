@@ -3,7 +3,7 @@ import type { Settings } from "../../entities/settings";
 import { changeSettings, defaultSettings, loadSettings, saveSettings } from "../../entities/settings";
 import { configureSpeech } from "../../shared/lib/audio/speech";
 import { configureBackup } from "../../shared/lib/storage/diskBackup";
-import { LOCAL_AI, configureLocalModels } from "../../shared/lib/ai/localMode";
+import { configureLocalModels } from "../../shared/lib/ai/localMode";
 
 type SettingsContextValue = {
   settings: Settings;
@@ -40,15 +40,10 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     configureBackup({ enabled: settings.backupEnabled ?? true, dir: settings.backupDir || "~/SolveOutLoud" });
   }, [settings.backupEnabled, settings.backupDir]);
 
-  // Local mode: the app's fast model is the interviewer, its smart model the judge.
+  // The interviewer's and the judge's models.
   useEffect(() => {
-    if (LOCAL_AI) configureLocalModels({
-        fastId: settings.fastModel,
-        smartId: settings.smartModel,
-        interviewer: settings.localInterviewerModel?.trim() ?? "",
-        judge: settings.localJudgeModel?.trim() ?? "",
-      });
-  }, [settings.fastModel, settings.smartModel, settings.localInterviewerModel, settings.localJudgeModel]);
+    configureLocalModels({ interviewer: settings.localInterviewerModel?.trim() ?? "", judge: settings.localJudgeModel?.trim() ?? "" });
+  }, [settings.localInterviewerModel, settings.localJudgeModel]);
 
   const value = useMemo(() => ({ settings, updateSettings }), [settings, updateSettings]);
 

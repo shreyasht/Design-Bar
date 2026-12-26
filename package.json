@@ -5,11 +5,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build:web": "tsc -p tsconfig.json && vite build --mode web",
-    "dev:web": "vite --mode web",
-    "local": "tsc -p tsconfig.json && vite build --mode claude && node server/local-ai-server.mjs",
+    "local": "tsc -p tsconfig.json && vite build && node server/local-ai-server.mjs",
     "local:server": "node server/local-ai-server.mjs",
-    "dev:local": "vite --mode claude",
+    "dev:local": "vite",
     "local:check": "node server/local-ai-server.mjs --check",
     "setup": "node scripts/setup.mjs",
     "setup:codex": "node scripts/setup.mjs --codex",
@@ -19,8 +17,7 @@
     "judge:check": "vitest run --config vitest.judge.config.mjs test/judge",
     "partner:check": "vitest run --config vitest.judge.config.mjs test/partner",
     "check:links": "node scripts/check-links.mjs",
-    "test:python": "node -e \"process.exit(require('child_process').spawnSync(require('fs').existsSync('.venv-whisper/bin/python') ? '.venv-whisper/bin/python' : 'python3', ['-m', 'pytest', 'test/python', '--cov=server', '--cov-report=term'], { stdio: 'inherit' }).status)\"",
-    "preview": "vite preview"
+    "test:python": "node -e \"process.exit(require('child_process').spawnSync(require('fs').existsSync('.venv-whisper/bin/python') ? '.venv-whisper/bin/python' : 'python3', ['-m', 'pytest', 'test/python', '--cov=server', '--cov-report=term'], { stdio: 'inherit' }).status)\""
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.2",

@@ -8,7 +8,7 @@ It sets up Solve Out Loud to run **locally in your browser**, with:
 - **Whisper** (open source, runs on your computer) for voice transcription, and
 - **Kokoro** (open source, runs on your computer) for a natural interviewer voice.
 
-No OpenRouter or Gemini keys are needed. Everything runs on `127.0.0.1`.
+No API keys are needed. Everything runs on `127.0.0.1`.
 
 > **Claude Code or Codex: how to use this file.** Work through "Setup" in order, run each check, and fix
 > problems before moving on. Don't change the rules in "Terms rule" below. When everything
@@ -58,19 +58,17 @@ services never may: https://learn.chatgpt.com/docs/app-server (section "Auth end
 | `server/local-ai-server.mjs` | Local server (Node built-ins only). Serves the built app from `dist/`, and handles `/api/chat` (asks Claude Code or Codex), `/api/transcribe` (runs Whisper) and `/api/health`. Listens on `127.0.0.1:5180` only. |
 | `server/codex.mjs` | Talks to Codex (`codex app-server`), if that's your AI tool. |
 | `server/transcribe.py` | Transcribes one audio file with [faster-whisper](https://github.com/SYSTRAN/faster-whisper) and prints JSON segments. |
-| `src/shared/lib/ai/localMode.ts` | `LOCAL_AI` flag and the browser-side calls to `/api/chat` and `/api/transcribe`. |
-| `.env.claude` | Sets `VITE_LOCAL_AI=1` when building with `--mode claude`. |
+| `src/shared/lib/ai/localMode.ts` | The browser-side calls to `/api/chat` and `/api/transcribe`. |
 | `src/shared/lib/storage/browserStorage.ts` | Stores canvases, recordings, audio, judge reports and settings in the browser (IndexedDB). |
 
-When `LOCAL_AI` is on:
-- `chatCompletion()` (`src/shared/lib/ai/chatCompletion.ts`) sends `{ model, messages, temperature?, maxTokens? }`
+How the page talks to it:
+- `chatCompletion()` (`src/shared/lib/ai/localMode.ts`) sends `{ role, aiModel, messages, temperature?, maxTokens? }`
   to `POST /api/chat` and gets back `{ content }`. Used by the judge, question generator and chatbot.
-- `transcribeAudio()` (`src/shared/lib/gemini/geminiClient.ts`) sends the recorded audio blob to
+- `transcribeAudio()` (in the same file) sends the recorded audio blob to
   `POST /api/transcribe` (body = raw audio, `Content-Type` = the blob's type) and gets back
   `{ segments: [{ startMs, endMs, text }] }`. Used for session transcripts and chatbot voice input.
 - Chatbot voice input records first and transcribes when you stop (no live streaming).
-- The Settings page hides the API key fields. Settings → AI picks the
-  models; left empty, the interviewer uses Sonnet and the judge uses Opus (with Codex: Sol and Astra).
+- Settings → AI picks the models; left empty, the interviewer uses Sonnet and the judge uses Opus (with Codex: Sol and Astra).
 
 How the server calls Claude Code (in an empty temp folder, all tools off, prompt on stdin):
 
@@ -241,7 +239,7 @@ none was, coding interviews still work without running tests. The first run down
 npm run local
 ```
 
-This type-checks, builds the web app in local mode into `dist/`, and starts the server.
+This type-checks, builds the web app into `dist/`, and starts the server.
 Open **http://127.0.0.1:5180**.
 
 For development with hot reload instead: run `npm run local:server` in one terminal (after one
@@ -287,5 +285,3 @@ open http://127.0.0.1:5173 (Vite forwards `/api` to the server).
 
 - Data lives in the browser's storage for `127.0.0.1:5180`. Clearing site data deletes it.
   Use a recording's Download button to keep a copy (a JSON file you can share for rating).
-- The plain web build (`npm run build:web`, keys in Settings) still works as before; local mode only
-  changes the build made with `--mode claude`.

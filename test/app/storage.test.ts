@@ -80,10 +80,14 @@ describe("browser storage (canvases, recordings, settings)", () => {
     const loaded = await loadSettings();
     expect(loaded.kokoroVoice).toBe("bm_george");
     expect(loaded.conversationSilenceMs).toBe(2000);
-    // Local mode fills key fields in memory but never saves the placeholder.
-    expect(loaded.openRouterApiKey).toBe("local");
+  });
+
+  it("drops the API keys and models an older version kept", async () => {
+    await window.settingsAPI.save({ ...defaultSettings, interviewMinutes: 60, openRouterApiKey: "sk-old", geminiApiKey: "old", fastModel: "x" } as never);
+    const loaded = await loadSettings();
+    expect(loaded.interviewMinutes).toBe(60);
     await saveSettings(loaded);
-    expect((await window.settingsAPI.load()).openRouterApiKey).toBe("");
+    expect(JSON.stringify(await window.settingsAPI.load())).not.toMatch(/sk-old|geminiApiKey|fastModel/);
   });
 
   it("switches stopping when you talk over him on once, and keeps it off if you turn it off again", async () => {

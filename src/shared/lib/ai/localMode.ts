@@ -1,14 +1,9 @@
-// Local mode: the app runs on your own computer and talks to a small server
-// (server/local-ai-server.mjs) instead of OpenRouter and Gemini. That server
-// passes prompts to your locally installed Claude Code or Codex and
-// transcribes audio with Whisper on your machine. No API keys are needed.
-//
-// Turned on by building with `--mode claude` (see .env.claude and LOCAL_SETUP.md).
+// The app runs on your own computer and talks to a small server there
+// (server/local-ai-server.mjs). That server passes prompts to your installed
+// Claude Code or Codex and transcribes audio with Whisper on your machine.
+// No API keys are needed.
 
-export const LOCAL_AI = import.meta.env.VITE_LOCAL_AI === "1";
-
-/** Placeholder stored in the key fields so the app's "is a key set?" checks pass. */
-export const LOCAL_KEY_PLACEHOLDER = "local";
+import type { TranscriptionSegment } from "../../types";
 
 async function postJson<T>(path: string, body: unknown, timeoutMs: number): Promise<T> {
   const controller = new AbortController();
@@ -38,30 +33,27 @@ async function postJson<T>(path: string, body: unknown, timeoutMs: number): Prom
 /** A picture sent with a prompt, as base64 without the "data:" part. */
 export type ChatPicture = { mediaType: "image/png" | "image/jpeg"; data: string };
 
-export type LocalChatMessage = { role: "system" | "user" | "assistant"; content: string };
+export type ChatMessage = {
+  /** The first message holds the instructions. A later "system" one says what's true right now, and isn't part of the conversation. */
+  role: "system" | "user" | "assistant";
+  content: string;
+};
 
-// Which model answers: the app's "fast" model id is the interviewer role and its
-// "smart" id the judge role. An empty model lets the server use the AI tool's
+/** Who's asked. The partner always gets the smallest model there is, whatever is set. */
+export type AiRole = "interviewer" | "judge" | "partner";
+
+// The models set in Settings. An empty one lets the server use the AI tool's
 // default for that role (such as Sonnet and Opus for Claude Code).
-const models = { fastId: "", smartId: "", interviewer: "", judge: "" };
+const models = { interviewer: "", judge: "" };
 
 export function configureLocalModels(next: Partial<typeof models>): void {
   Object.assign(models, next);
 }
 
-/** The AI partner's model id. The server always gives it the smallest model there is, whatever is set. */
-export const PARTNER_MODEL = "partner";
+const modelFor = (role: AiRole) => (role === "partner" ? "" : models[role]);
 
-function routeFor(model: string): { role: "interviewer" | "judge" | "partner"; aiModel: string } {
-  if (model === PARTNER_MODEL) return { role: "partner", aiModel: "" };
-  const judge = Boolean(model) && model === models.smartId && models.smartId !== models.fastId;
-  return judge ? { role: "judge", aiModel: models.judge } : { role: "interviewer", aiModel: models.interviewer };
-}
-
-/** The model you set for the job this id stands for, for showing in a report. */
-export function localModelName(model: string): string {
-  return routeFor(model).aiModel || "default model";
-}
+/** The model you set for the judge, for showing in a report. */
+export const judgeModelName = () => models.judge || "default model";
 
 export type LocalAiInfo = { backend: string; label: string; models: { interviewer: string; judge: string; partner: string } };
 
@@ -75,19 +67,27 @@ export async function fetchLocalAiInfo(): Promise<LocalAiInfo | null> {
   }
 }
 
-export async function localChat(
-  model: string,
-  messages: LocalChatMessage[],
-  options?: { temperature?: number; maxTokens?: number; onDelta?: (text: string) => void; picture?: ChatPicture; signal?: AbortSignal },
+export async function chatCompletion(
+  role: AiRole,
+  messages: ChatMessage[],
+  options?: {
+    temperature?: number;
+    maxTokens?: number;
+    onDelta?: (text: string) => void;
+    /** A picture to send along. */
+    picture?: ChatPicture;
+    /** Stop writing the reply; it isn't needed any more. */
+    signal?: AbortSignal;
+  },
 ): Promise<string> {
   const { onDelta, signal, ...rest } = options ?? {};
-  const route = routeFor(model);
+  const route = { role, aiModel: modelFor(role) };
   if (!onDelta) {
     const data = await postJson<{ content: string }>(
       "/api/chat",
-      { model, ...route, messages, ...rest },
+      { ...route, messages, ...rest },
       // A little longer than the server allows itself, so its own message comes through.
-      route.role === "judge" ? 620_000 : 300_000,
+      role === "judge" ? 620_000 : 300_000,
     );
     return data.content;
   }
@@ -99,7 +99,7 @@ export async function localChat(
     const response = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ model, ...route, messages, ...rest, stream: true }),
+      body: JSON.stringify({ ...route, messages, ...rest, stream: true }),
       signal: controller.signal,
     });
     if (!response.ok || !response.body) {
@@ -138,9 +138,8 @@ export async function localChat(
   }
 }
 
-export type LocalSegment = { startMs: number; endMs: number; text: string };
-
-export async function localTranscribe(audioBlob: Blob, options?: { quick?: boolean; signal?: AbortSignal }): Promise<LocalSegment[]> {
+export async function transcribeAudio(audioBlob: Blob, options?: { quick?: boolean; signal?: AbortSignal }): Promise<TranscriptionSegment[]> {
+  if (audioBlob.size < 1024) return [];
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 600_000);
   options?.signal?.addEventListener("abort", () => controller.abort());
@@ -156,7 +155,7 @@ export async function localTranscribe(audioBlob: Blob, options?: { quick?: boole
     if (!response.ok) {
       throw new Error(`Local transcription failed ${response.status}: ${text}`);
     }
-    const data = JSON.parse(text) as { segments: LocalSegment[] };
+    const data = JSON.parse(text) as { segments: TranscriptionSegment[] };
     return Array.isArray(data.segments) ? data.segments : [];
   } finally {
     clearTimeout(timeout);

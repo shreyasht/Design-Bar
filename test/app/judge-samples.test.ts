@@ -20,7 +20,7 @@ afterEach(() => vi.restoreAllMocks());
 async function judge(sample: Sample, replies: string[]): Promise<JudgeReport> {
   let call = 0;
   vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response(JSON.stringify({ content: replies[call++] })));
-  return runJudge("local", "smart", sample.session, () => undefined, sample.level);
+  return runJudge(sample.session, () => undefined, sample.level);
 }
 
 const average = (r: JudgeReport) => r.dimensions.reduce((sum, d) => sum + d.score, 0) / r.dimensions.length;

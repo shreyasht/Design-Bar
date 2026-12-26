@@ -33,9 +33,9 @@ src/
 
 ## Key Patterns
 
-- **Storage**: the browser's IndexedDB, behind `window.canvasAPI.*`, `window.recordingAPI.*`, etc. (`src/shared/lib/storage/browserStorage.ts`, types in `src/vite-env.d.ts`). In local mode a copy goes to a backup folder through the server.
+- **Storage**: the browser's IndexedDB, behind `window.canvasAPI.*`, `window.recordingAPI.*`, etc. (`src/shared/lib/storage/browserStorage.ts`, types in `src/vite-env.d.ts`). A copy goes to a backup folder through the server.
 - **Recording engine**: `Recorder` (`src/features/recorder/model/Recorder.ts`) diffs Excalidraw scene snapshots to produce semantic events (element_created, element_moved, text_edited, etc.) and coalesces rapid changes.
-- **AI calls**: All go through `chatCompletion()` in `src/shared/lib/ai/chatCompletion.ts`: to the local server in local mode, to OpenRouter in the plain web build. `src/shared/lib/gemini/geminiClient.ts` turns audio into text the same way (Whisper, or Gemini).
+- **AI calls**: All go through `chatCompletion()` in `src/shared/lib/ai/localMode.ts` to the local server. `transcribeAudio()` beside it turns audio into text with Whisper.
 - **Named exports only** — no default exports anywhere.
 - **Type imports** — always use `import type` for type-only imports.
 - **State management**: React hooks in the pages and in `src/processes/`. No Redux/Zustand.

@@ -20,8 +20,6 @@ import { useRecordingProcess } from "../../processes/recording";
 import { ConfirmDialog } from "../../shared/components/ConfirmDialog";
 import { NameDialog } from "../../shared/components/NameDialog";
 import { Button } from "../../shared/components/ui/button";
-import { LOCAL_AI } from "../../shared/lib/ai/localMode";
-import { isSpeechSupported } from "../../shared/lib/audio/speech";
 import type { BackHandler } from "../../shared/lib/backButton";
 import { KindIcon } from "../../widgets/KindIcon";
 import { ChatbotPanel } from "../../widgets/ChatbotPanel";
@@ -54,7 +52,6 @@ export function LeadershipPage({ onGoHome, onOpenSettings, backRef }: Leadership
     isThinking: false,
     isListening: false,
     isTranscribing: false,
-    voiceTranscript: "",
   });
   const [recordings, setRecordings] = useState<RecordingSummary[]>([]);
   const [selectedRecording, setSelectedRecording] = useState<RecordingSession>();
@@ -72,16 +69,12 @@ export function LeadershipPage({ onGoHome, onOpenSettings, backRef }: Leadership
   const personalityRef = useRef<PersonalityPick>();
   const saveScorecard = useScorecards(chatbotStateRef, sessionNameRef);
   const recording = useRecordingProcess({
-    openRouterApiKey: settings.openRouterApiKey,
-    smartModel: settings.smartModel,
     targetLevel: settings.targetLevel,
     levelRef,
     personalityRef,
-    geminiApiKey: settings.geminiApiKey,
-    audioModel: settings.audioModel,
     enableAudioRecording: settings.enableAudioRecording,
     interviewMinutes: settings.interviewMinutes,
-    autoJudge: LOCAL_AI && settings.enableJudge && settings.feedbackEnabled,
+    autoJudge: settings.enableJudge && settings.feedbackEnabled,
     onSessionJudged: (judged: RecordingSession, report: JudgeReport) => {
       saveScorecard(judged, report);
       const told = report.stories ?? [];
@@ -345,9 +338,8 @@ export function LeadershipPage({ onGoHome, onOpenSettings, backRef }: Leadership
                     </div>
                     <p>When you&apos;re ready, press Start interview at the top. {interviewerName} speaks first.</p>
                     <p className="home-hint">
-                      {LOCAL_AI
-                        ? "The recording, your notes and your stories stay on this computer. Your AI tool gets the text of what you say, so leave out real names."
-                        : "The recording, your notes and your stories stay in this browser. The AI services you set up get what you say, so leave out real names."}
+                      The recording, your notes and your stories stay on this computer. Your AI tool gets the text of what you say, so leave out real
+                      names.
                     </p>
                   </>
                 )}
@@ -366,7 +358,7 @@ export function LeadershipPage({ onGoHome, onOpenSettings, backRef }: Leadership
               onStopListening={() => void chatbot.handleStopListening()}
               onToggle={chatbot.toggleOpen}
               onClear={chatbot.clearMessages}
-              speakReplies={isSpeechSupported() ? settings.speakReplies : undefined}
+              speakReplies={settings.speakReplies}
               onToggleSpeak={() => updateSettings({ speakReplies: !settings.speakReplies })}
               conversationOn={Boolean(conversationOn)}
               onToggleConversation={chatbot.toggleConversation}

@@ -3,7 +3,7 @@
 // asks about it; he never says what's missing or how to fix it.
 
 import { isAgentQuestion } from "../../../shared/lib/agentQuestion";
-import { chatCompletion, type ChatMessage } from "../../../shared/lib/ai/chatCompletion";
+import { chatCompletion, type ChatMessage } from "../../../shared/lib/ai/localMode";
 import type { ChatbotMessage } from "../../../entities/chatbot";
 
 /** Times on the interview clock, in milliseconds. */
@@ -108,15 +108,12 @@ export type NudgeInput = { question: string; history: ChatbotMessage[]; look: Ca
 
 /** One look at the canvas. Resolves to what Hobbs would say, or undefined to stay quiet. */
 export async function askForNudge(
-  apiKey: string,
-  model: string,
   input: NudgeInput,
 ): Promise<string | undefined> {
   const { question, history, look } = input;
   const conversation = history.map((m) => m.text).join("\n");
   const reply = await chatCompletion(
-    apiKey,
-    model,
+    "interviewer",
     [
       {
         role: "system",

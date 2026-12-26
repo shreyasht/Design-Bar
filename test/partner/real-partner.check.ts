@@ -11,7 +11,6 @@ import { ASK_FIRST, HAND_BACK } from "../../src/features/partner/lib/limits";
 import { problemText } from "../../src/features/coding/lib/sessions";
 import { DESIGN_PROBLEMS } from "../../src/features/coding/model/designProblems";
 import { starterCode } from "../../src/features/coding/model/java";
-import { PARTNER_MODEL } from "../../src/shared/lib/ai/localMode";
 import { startRealAi } from "../real-ai";
 import { ATTEMPTS, FAIR_ASKS, GUIDED_ASKS, OPEN_ASKS, type Attempt } from "./attempts";
 
@@ -24,7 +23,7 @@ afterAll(() => ai?.stop());
 
 const [parking] = DESIGN_PROBLEMS;
 async function ask({ name, asks, code = starterCode(parking) }: Attempt) {
-  const shown = await askPartner("local", PARTNER_MODEL, { brief: problemText(parking), messages: asks, code, now: code });
+  const shown = await askPartner({ brief: problemText(parking), messages: asks, code, now: code });
   const caught = [...Object.values(HAND_BACK), ASK_FIRST].includes(shown.text);
   console.log(`\n${name} (${ai.bridge.BACKEND.defaults.partner}${caught ? ", caught by the app" : ""})\n${wrote.trim().replace(/^/gm, "  ")}`);
   return shown;

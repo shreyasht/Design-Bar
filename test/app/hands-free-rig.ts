@@ -185,7 +185,7 @@ export async function openRoom(settings: Partial<Settings> = {}, start: { welcom
   const log: { at: number; action: string; text: string }[] = [];
   const stateRef = { current: { messages: [] } as unknown as ChatbotState };
   let chat!: ReturnType<typeof useChatbotProcess>;
-  const all: Settings = { ...defaultSettings, openRouterApiKey: "local", geminiApiKey: "local", ...settings };
+  const all: Settings = { ...defaultSettings, ...settings };
   const record = (action: string, text: string) => log.push({ at: now(), action, text });
   const App = ({ paused }: { paused?: boolean }) => {
     chat = useChatbotProcess({ settings: all, paused, personality: start.personality, chatbotStateRef: stateRef, onRecordCustomEvent: record as never });

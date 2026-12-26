@@ -23,7 +23,6 @@ import { runTranscription } from "../../features/recorder";
 import { persistTranscription } from "../../features/recorder";
 import { loadAudioBlob } from "../../features/recorder";
 import type { ExcalidrawElementData } from "../../shared/types";
-import { LOCAL_AI } from "../../shared/lib/ai/localMode";
 import { scenePicture } from "../../shared/lib/canvas/scenePicture";
 import {
   clearRecordingDraft,
@@ -41,16 +40,12 @@ type SceneState = {
 };
 
 type RecordingProcessOptions = {
-  openRouterApiKey: string;
-  smartModel: string;
   /** The level in Settings, for interviews that were started without picking one. */
   targetLevel?: TargetLevel;
   /** The level picked for the open interview. */
   levelRef: React.MutableRefObject<TargetLevel | undefined>;
   /** The interviewer picked for it. */
   personalityRef: React.MutableRefObject<PersonalityPick | undefined>;
-  geminiApiKey: string;
-  audioModel: string;
   enableAudioRecording: boolean;
   interviewMinutes?: number;
   /** Score each session automatically when it ends (after transcription). */
@@ -64,13 +59,9 @@ type RecordingProcessOptions = {
 
 export function useRecordingProcess(options: RecordingProcessOptions) {
   const {
-    openRouterApiKey,
-    smartModel,
     targetLevel,
     levelRef,
     personalityRef,
-    geminiApiKey,
-    audioModel,
     enableAudioRecording,
     interviewMinutes = 45,
     autoJudge = false,
@@ -261,10 +252,8 @@ export function useRecordingProcess(options: RecordingProcessOptions) {
         if (session.audioBlob) {
           await saveAudioBlob(session.canvasId, session.sessionId, session.audioBlob);
         }
-        if (session.audioBlob && geminiApiKey) {
+        if (session.audioBlob) {
           runTranscription(
-            geminiApiKey,
-            audioModel,
             session.audioBlob,
             session.sessionId,
             setTranscriptionStatus,
@@ -292,20 +281,17 @@ export function useRecordingProcess(options: RecordingProcessOptions) {
       }
       return session;
     },
-    [chatbotStateRef, geminiApiKey, audioModel, refreshRecordings, setSelectedRecording, autoJudge],
+    [chatbotStateRef, refreshRecordings, setSelectedRecording, autoJudge],
   );
 
   const runJudgeEvaluation = useCallback(
     async (session: RecordingSession) => {
-      if (!openRouterApiKey) return;
       try {
         const report = await runJudge(
-          openRouterApiKey,
-          smartModel,
           session,
           setJudgeStatus,
           session.interview?.level ?? targetLevel,
-          LOCAL_AI && !session.coding ? await scenePicture(session.finalScene.elements) : undefined,
+          !session.coding ? await scenePicture(session.finalScene.elements) : undefined,
         );
         await window.recordingAPI.saveJudge(session.canvasId, session.sessionId, report);
         setJudgeReport(report);
@@ -315,7 +301,7 @@ export function useRecordingProcess(options: RecordingProcessOptions) {
         // error status already set by runJudge
       }
     },
-    [openRouterApiKey, smartModel, targetLevel],
+    [targetLevel],
   );
 
   autoJudgeRef.current = (session) => void runJudgeEvaluation(session);
@@ -323,14 +309,6 @@ export function useRecordingProcess(options: RecordingProcessOptions) {
   const retryTranscription = useCallback(
     async (session: RecordingSession) => {
       if (!session.hasAudio) return;
-      if (!geminiApiKey) {
-        setTranscriptionStatus({
-          state: "error",
-          sessionId: session.sessionId,
-          error: "Gemini API key is required for audio transcription. Please configure it in Settings.",
-        });
-        return;
-      }
       const blob = await loadAudioBlob(session.canvasId, session.sessionId, session.audioMimeType);
       if (!blob) {
         setTranscriptionStatus({
@@ -342,8 +320,6 @@ export function useRecordingProcess(options: RecordingProcessOptions) {
       }
       try {
         const segments = await runTranscription(
-          geminiApiKey,
-          audioModel,
           blob,
           session.sessionId,
           setTranscriptionStatus,
@@ -366,7 +342,7 @@ export function useRecordingProcess(options: RecordingProcessOptions) {
         });
       }
     },
-    [geminiApiKey, audioModel, refreshRecordings, setSelectedRecording, setTranscriptionStatus, setLastSession],
+    [refreshRecordings, setSelectedRecording, setTranscriptionStatus, setLastSession],
   );
 
   const finishUnfinishedRecording = useCallback(

@@ -133,7 +133,7 @@ describe("Hobbs in a coding interview", () => {
 
   const nudge = async (reply: string, code = "int[] seen;") => {
     vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response(JSON.stringify({ content: reply })));
-    return askForCodeNudge("local", "fast", {
+    return askForCodeNudge({
       question: "Find two items.",
       history: [{ role: "user", text: "I'll use two loops.", timestamp: "", elapsedMs: 0, source: "voice" }],
       look: { canvas: code, before: "" },

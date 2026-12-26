@@ -3,10 +3,9 @@ import { ChevronLeft, Cpu, HardDrive, Mic, Target } from "lucide-react";
 import { useSettings } from "../../app/providers/SettingsProvider";
 import { normalizeTargetLevel, targetLevelLabels, type Settings, type TargetLevel } from "../../entities/settings/model/types";
 import { PhoneReviewDialog } from "../../features/phone";
-import { validateSettings } from "../../features/settings";
 import { Button } from "../../shared/components/ui/button";
-import { LOCAL_AI, fetchLocalAiInfo, type LocalAiInfo } from "../../shared/lib/ai/localMode";
-import { isSpeechSupported, speakText, stopSpeaking, useKokoroVoices, useSpeechVoices } from "../../shared/lib/audio/speech";
+import { fetchLocalAiInfo, type LocalAiInfo } from "../../shared/lib/ai/localMode";
+import { speakText, stopSpeaking, useKokoroVoices, useSpeechVoices } from "../../shared/lib/audio/speech";
 import { useBackClosesDialog } from "../../shared/lib/backButton";
 import { restoreFromBackup, restoredText } from "../../shared/lib/storage/restoreBackup";
 import { Choice, Group, NumberField, PlainRow, Switch, Text } from "./fields";
@@ -15,7 +14,7 @@ const SECTIONS = [
   { id: "interview", label: "Interview", icon: Target },
   { id: "voice", label: "Voice", icon: Mic },
   { id: "ai", label: "AI", icon: Cpu },
-  ...(LOCAL_AI ? [{ id: "saved", label: "Saved interviews", icon: HardDrive } as const] : []),
+  { id: "saved", label: "Saved interviews", icon: HardDrive },
 ] as const;
 
 type SectionId = (typeof SECTIONS)[number]["id"];
@@ -83,29 +82,25 @@ function InterviewSection({ settings, set, name }: SectionProps) {
 function VoiceSection({ settings, set, name }: SectionProps) {
   const voices = useSpeechVoices();
   const kokoroVoices = useKokoroVoices();
-  const kokoro = LOCAL_AI && settings.ttsEngine === "kokoro";
+  const kokoro = settings.ttsEngine === "kokoro";
   return (
     <>
       <Group>
         <Switch label="Record audio" on={settings.enableAudioRecording} onChange={(on) => set("enableAudioRecording", on)} />
-        {isSpeechSupported() ? (
-          <Switch label={`${name} speaks`} hint="When off, replies are text only." on={settings.speakReplies} onChange={(on) => set("speakReplies", on)} />
-        ) : null}
+        <Switch label={`${name} speaks`} hint="When off, replies are text only." on={settings.speakReplies} onChange={(on) => set("speakReplies", on)} />
       </Group>
-      {isSpeechSupported() && settings.speakReplies ? (
+      {settings.speakReplies ? (
         <Group title={`${name}'s voice`}>
-          {LOCAL_AI ? (
-            <Choice
-              label="Engine"
-              hint={kokoro && !kokoroVoices.length ? "Kokoro isn't running yet, so the browser's voice is used until it is." : undefined}
-              value={settings.ttsEngine}
-              options={[
-                ["kokoro", "Kokoro (natural)"],
-                ["browser", "Your browser's voice"],
-              ]}
-              onChange={(engine) => set("ttsEngine", engine as Settings["ttsEngine"])}
-            />
-          ) : null}
+          <Choice
+            label="Engine"
+            hint={kokoro && !kokoroVoices.length ? "Kokoro isn't running yet, so the browser's voice is used until it is." : undefined}
+            value={settings.ttsEngine}
+            options={[
+              ["kokoro", "Kokoro (natural)"],
+              ["browser", "Your browser's voice"],
+            ]}
+            onChange={(engine) => set("ttsEngine", engine as Settings["ttsEngine"])}
+          />
           {kokoro ? (
             <Choice
               label="Voice"
@@ -184,72 +179,40 @@ function VoiceSection({ settings, set, name }: SectionProps) {
 }
 
 function AiSection({ settings, set, name }: SectionProps) {
-  // Local mode: which AI tool the server runs, and its default models.
+  // Which AI tool the server runs, and its default models.
   const [aiInfo, setAiInfo] = useState<LocalAiInfo | null>(null);
   useEffect(() => {
-    if (LOCAL_AI) void fetchLocalAiInfo().then(setAiInfo);
+    void fetchLocalAiInfo().then(setAiInfo);
   }, []);
-  const errors = validateSettings(settings);
-  const errorOf = (field: keyof Settings) => errors.find((e) => e.field === field)?.message;
   return (
     <>
-      {LOCAL_AI ? (
-        <Group>
-          <PlainRow
-            label="AI tool"
-            hint={
-              <>
-                Runs on this computer, no API keys needed. To switch, stop the app and run <code>npm run setup:codex</code> or{" "}
-                <code>npm run setup:claude</code>.
-              </>
-            }
-          >
-            {aiInfo?.label ?? "Claude Code"}
-          </PlainRow>
-          <Text
-            label={`${name}'s model`}
-            hint="A fast one keeps replies quick."
-            value={settings.localInterviewerModel}
-            placeholder={aiInfo?.models.interviewer ?? "sonnet"}
-            onChange={(v) => set("localInterviewerModel", v)}
-          />
-          <Text
-            label="Judge's model"
-            hint="Claude Code: sonnet, opus, haiku. Codex: sol, astra, terra, luna. Or a full model name."
-            value={settings.localJudgeModel}
-            placeholder={aiInfo?.models.judge ?? "opus"}
-            onChange={(v) => set("localJudgeModel", v)}
-          />
-        </Group>
-      ) : (
-        <>
-          <Group title="API keys">
-            <Text
-              label="OpenRouter"
-              hint="For the interviewer, questions and judge."
-              type="password"
-              placeholder="sk-or-..."
-              value={settings.openRouterApiKey}
-              error={errorOf("openRouterApiKey")}
-              onChange={(v) => set("openRouterApiKey", v)}
-            />
-            <Text
-              label="Gemini"
-              hint="For writing down what you say."
-              type="password"
-              placeholder="AIza..."
-              value={settings.geminiApiKey}
-              error={errorOf("geminiApiKey")}
-              onChange={(v) => set("geminiApiKey", v)}
-            />
-          </Group>
-          <Group title="Models">
-            <Text label="Fast" hint="Interviewer and questions." value={settings.fastModel} onChange={(v) => set("fastModel", v)} />
-            <Text label="Smart" hint="Judge." value={settings.smartModel} onChange={(v) => set("smartModel", v)} />
-            <Text label="Transcription" hint="From Gemini." value={settings.audioModel} onChange={(v) => set("audioModel", v)} />
-          </Group>
-        </>
-      )}
+      <Group>
+        <PlainRow
+          label="AI tool"
+          hint={
+            <>
+              Runs on this computer, no API keys needed. To switch, stop the app and run <code>npm run setup:codex</code> or{" "}
+              <code>npm run setup:claude</code>.
+            </>
+          }
+        >
+          {aiInfo?.label ?? "Claude Code"}
+        </PlainRow>
+        <Text
+          label={`${name}'s model`}
+          hint="A fast one keeps replies quick."
+          value={settings.localInterviewerModel}
+          placeholder={aiInfo?.models.interviewer ?? "sonnet"}
+          onChange={(v) => set("localInterviewerModel", v)}
+        />
+        <Text
+          label="Judge's model"
+          hint="Claude Code: sonnet, opus, haiku. Codex: sol, astra, terra, luna. Or a full model name."
+          value={settings.localJudgeModel}
+          placeholder={aiInfo?.models.judge ?? "opus"}
+          onChange={(v) => set("localJudgeModel", v)}
+        />
+      </Group>
       <Group title="What the AI does">
         <Switch label="Interviews you" on={settings.enableChatbot} onChange={(on) => set("enableChatbot", on)} />
         <Switch label="Writes new questions" on={settings.enableQuestionGen} onChange={(on) => set("enableQuestionGen", on)} />

@@ -36,10 +36,8 @@ jobs:
           if [ -f coverage/coverage-summary.json ]; then
             node scripts/coverage-summary.mjs >> "$GITHUB_STEP_SUMMARY"
           fi
-      - name: Build (local mode and web)
-        run: |
-          npx vite build --mode claude
-          npx vite build --mode web
+      - name: Build
+        run: npx vite build
 
   mac:
     name: Running code on a Mac (limits, sandbox)

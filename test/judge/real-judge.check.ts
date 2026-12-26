@@ -9,7 +9,6 @@
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { runJudge } from "../../src/features/judge/lib/runJudge";
-import { configureLocalModels } from "../../src/shared/lib/ai/localMode";
 import { AGENT_SAMPLES, CODING_SAMPLES, LEADERSHIP_SAMPLES, LOW_LEVEL_SAMPLES, SAMPLES } from "./samples";
 import { startRealAi } from "../real-ai";
 import { promptHash, saveRecording } from "./recorded";
@@ -19,7 +18,6 @@ let replies: string[] = [];
 
 beforeAll(async () => {
   ai = await startRealAi((reply) => replies.push(reply));
-  configureLocalModels({ fastId: "fast", smartId: "smart" });
 });
 afterAll(() => ai?.stop());
 
@@ -27,7 +25,7 @@ describe("your judge on interviews with known scores", () => {
   it.each([...SAMPLES, ...AGENT_SAMPLES, ...CODING_SAMPLES, ...LOW_LEVEL_SAMPLES, ...LEADERSHIP_SAMPLES].map((s) => [s.id, s] as const))("%s", async (_id, sample) => {
     replies = [];
     const started = Date.now();
-    const report = await runJudge("local", "smart", sample.session, () => undefined, sample.level);
+    const report = await runJudge(sample.session, () => undefined, sample.level);
     const minutes = ((Date.now() - started) / 60_000).toFixed(1);
 
     const wrong: string[] = [];

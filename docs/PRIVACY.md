@@ -39,5 +39,3 @@ The short version is in the [README](../README.md#privacy-and-usage). These are 
 - **What else is downloaded.** The first setup downloads packages (npm, pip) and the Whisper and Kokoro
   models. In use, the page loads Excalidraw's drawing fonts from a public CDN; those requests carry no
   interview content.
-- **The separate web build is different.** Made with `npm run build:web`, it sends prompts to OpenRouter and audio to
-  Google Gemini with your own keys. Everything above is about local mode, the default.

@@ -2,7 +2,7 @@
 // only describes the method and writes example values; it never writes code that
 // gets run. Whatever can't be used safely is dropped, down to a plain editor.
 
-import { chatCompletion } from "../../../shared/lib/ai/chatCompletion";
+import { chatCompletion } from "../../../shared/lib/ai/localMode";
 import type { CodingProblem, CodingTest, Param } from "../../../entities/coding";
 import { isJavaName, isTestType } from "../model/java";
 
@@ -80,10 +80,9 @@ export function readPastedSetup(statement: string, raw: Record<string, unknown>)
   };
 }
 
-export async function setUpPasted(apiKey: string, model: string, statement: string): Promise<CodingProblem> {
+export async function setUpPasted(statement: string): Promise<CodingProblem> {
   const reply = await chatCompletion(
-    apiKey,
-    model,
+    "interviewer",
     [
       { role: "system", content: PROMPT },
       { role: "user", content: `The question:\n\n${statement.trim()}` },

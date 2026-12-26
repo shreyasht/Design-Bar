@@ -2,11 +2,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { placeEdits, takeBack, type CodeChange, type PartnerMessage } from "../../entities/coding";
 import { askPartner, notPlaced } from "../../features/partner";
 import type { RecordedAction } from "../../features/recorder";
-import type { Settings } from "../../features/settings";
-import { LOCAL_AI, PARTNER_MODEL, fetchLocalAiInfo } from "../../shared/lib/ai/localMode";
+import { fetchLocalAiInfo } from "../../shared/lib/ai/localMode";
 
 type PartnerOptions = {
-  settings: Settings;
   /** The open session; another one brings its own conversation. */
   sessionId?: string;
   /** The conversation as it was saved with the session. */
@@ -45,7 +43,7 @@ export function usePartner(options: PartnerOptions) {
   }, []);
 
   useEffect(() => {
-    if (LOCAL_AI) void fetchLocalAiInfo().then((info) => setModel(info?.models.partner));
+    void fetchLocalAiInfo().then((info) => setModel(info?.models.partner));
   }, []);
 
   useEffect(() => {
@@ -59,7 +57,7 @@ export function usePartner(options: PartnerOptions) {
       if (askingRef.current) return false;
       const controller = new AbortController();
       askingRef.current = controller;
-      const { settings, read, record, save } = latest.current;
+      const { read, record, save } = latest.current;
       const asked: PartnerMessage[] = [...messagesRef.current, { from: "you", text }];
       keep(asked);
       save(asked);
@@ -82,8 +80,7 @@ export function usePartner(options: PartnerOptions) {
         keep(next);
         latest.current.save(next);
       };
-      const model = LOCAL_AI ? PARTNER_MODEL : settings.fastModel;
-      void askPartner(settings.openRouterApiKey, model, { ...read(), messages: asked }, controller.signal).then(
+      void askPartner({ ...read(), messages: asked }, controller.signal).then(
         (reply) => finish(reply),
         (err) => finish(undefined, controller.signal.aborted ? undefined : err instanceof Error ? err.message : "Your AI partner couldn't answer."),
       );

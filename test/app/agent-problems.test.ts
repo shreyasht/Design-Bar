@@ -54,7 +54,7 @@ describe("generating an agent problem", () => {
   it("is one of the domains, and asks for an AI agent without giving away what's hard", async () => {
     expect(domains).toContain("AI Agents");
     const sent = reply('{"title": "Claims Agent", "full": "Design an AI agent that settles small insurance claims."}');
-    const question = await generateQuestion("local", "fast", { domain: "AI Agents" });
+    const question = await generateQuestion({ domain: "AI Agents" });
     expect(question).toEqual({ title: "Claims Agent", full: "Design an AI agent that settles small insurance claims." });
     expect(sent[0]).toContain('"Design an AI agent that [does this job]');
     expect(sent[0]).not.toContain("similar to [one product]");
@@ -62,12 +62,12 @@ describe("generating an agent problem", () => {
 
   it("always ends up as a question that counts as one", async () => {
     reply('{"title": "Claims Handler", "full": "Design a system that settles small insurance claims."}');
-    expect(isAgentQuestion((await generateQuestion("local", "fast", { domain: "AI Agents" })).full)).toBe(true);
+    expect(isAgentQuestion((await generateQuestion({ domain: "AI Agents" })).full)).toBe(true);
   });
 
   it("leaves the other domains as they were", async () => {
     const sent = reply('{"title": "Seat Booking", "full": "Design a seat booking system."}');
-    expect((await generateQuestion("local", "fast", { domain: "Booking & Scheduling" })).full).toBe("Design a seat booking system.");
+    expect((await generateQuestion({ domain: "Booking & Scheduling" })).full).toBe("Design a seat booking system.");
     expect(sent[0]).toContain("similar to [one product]");
     expect(sent[0]).not.toContain("AI agent");
   });
@@ -90,17 +90,17 @@ describe("Hobbs on an agent problem", () => {
 
   it("brings a curveball that fits, also when the AI can't write one", async () => {
     const sent = reply("A tool is down. What now?");
-    await generateCurveball("local", "fast", agent, []);
-    await generateCurveball("local", "fast", classic, []);
+    await generateCurveball(agent, []);
+    await generateCurveball(classic, []);
     expect(sent[0]).toContain("a model update that makes results worse");
     expect(sent[1]).toContain("a 10x traffic spike, a region or dependency outage");
     reply(" ");
-    expect(await generateCurveball("local", "fast", agent, [])).toMatch(/model|agent|task/);
+    expect(await generateCurveball(agent, [])).toMatch(/model|agent|task/);
   });
 
   it("doesn't let a nudge name a safeguard nobody mentioned", async () => {
     const ask = (question: string, said: string) =>
-      askForNudge("local", "fast", {
+      askForNudge({
         question,
         history: [{ role: "user", text: said, timestamp: "" }] as never,
         look: { before: "", canvas: "Connections:\n- Agent -> Refunds" },

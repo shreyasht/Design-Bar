@@ -2582,11 +2582,7 @@ select.ui-input {
   display: none;
 }
 
-/* Your own words are on the right; the label only shows while you're being heard. */
-.chatbot-message--user.chatbot-message--live .chatbot-message-label {
-  display: block;
-}
-
+/* Your own words are on the right, without a label. */
 .chatbot-message-source-tag {
   margin-top: 2px;
   color: hsl(var(--muted-foreground));
@@ -2716,39 +2712,6 @@ select.ui-input {
   padding: 8px 16px;
   font-size: 12px;
   color: hsl(var(--bad));
-}
-
-.chatbot-message--live {
-  opacity: 0.85;
-}
-
-.chatbot-voice-dots {
-  display: inline-flex;
-  gap: 2px;
-  margin-left: 4px;
-  vertical-align: middle;
-}
-
-.chatbot-voice-dots span {
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: currentColor;
-  opacity: 0.5;
-  animation: chatbot-voice-bounce 1.2s ease-in-out infinite;
-}
-
-.chatbot-voice-dots span:nth-child(2) {
-  animation-delay: 0.15s;
-}
-
-.chatbot-voice-dots span:nth-child(3) {
-  animation-delay: 0.3s;
-}
-
-@keyframes chatbot-voice-bounce {
-  0%, 60%, 100% { opacity: 0.2; transform: translateY(0); }
-  30% { opacity: 1; transform: translateY(-2px); }
 }
 
 @keyframes chatbot-slide-up {
@@ -3134,7 +3097,6 @@ select.ui-input {
 .settings-row-text { display: grid; gap: 1px; min-width: 0; font-size: 14px; }
 .settings-row-hint { color: hsl(var(--muted-foreground)); font-size: 12px; }
 .settings-row-hint code { font-family: var(--font-code); font-size: 11px; white-space: nowrap; }
-.settings-row-error { color: hsl(var(--bad)); font-size: 12px; }
 .settings-row-control { display: flex; flex: 0 0 auto; gap: 8px; max-width: 55%; }
 .ui-input.settings-row-control { width: 250px; }
 .settings-number { display: flex; flex: 0 0 auto; align-items: center; gap: 8px; color: hsl(var(--muted-foreground)); }

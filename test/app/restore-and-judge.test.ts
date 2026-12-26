@@ -88,7 +88,7 @@ describe("judge", () => {
         ),
     );
     const statuses: string[] = [];
-    const report = await runJudge("local", "smart", session, (s) => statuses.push(s.state === "running" ? s.step ?? "" : s.state), "staff");
+    const report = await runJudge(session, (s) => statuses.push(s.state === "running" ? s.step ?? "" : s.state), "staff");
     expect(report).toMatchObject({ overallScore: 3, targetLevel: "Lead / Staff Engineer", levelVerdict: "Lean hire", timeExtensions: 1, plannedMinutes: 45 });
     // No question was recorded, so there's no strong answer to compare with: three judging calls only.
     expect(fetch).toHaveBeenCalledTimes(3);
@@ -99,7 +99,7 @@ describe("judge", () => {
   it("reports a reply that isn't a valid scorecard", async () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response(JSON.stringify({ content: '{"summary": "no scores"}' })));
     const statuses: string[] = [];
-    await expect(runJudge("local", "smart", session, (s) => statuses.push(s.state))).rejects.toThrow(/missing required fields/);
+    await expect(runJudge(session, (s) => statuses.push(s.state))).rejects.toThrow(/missing required fields/);
     expect(statuses[0]).toBe("running");
     expect(statuses[statuses.length - 1]).toBe("error");
   });

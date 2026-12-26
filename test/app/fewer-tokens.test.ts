@@ -35,7 +35,7 @@ const kinds = [
 
 describe.each(kinds)("a %s interview", (_name, round) => {
   const turn = (history: ChatbotMessage[], words: string, minutes: number, work: string) =>
-    askChatbot("local", "fast", "Design a shop.", history, words, clock(minutes), "staff", "Hobbs", undefined, work, round);
+    askChatbot("Design a shop.", history, words, clock(minutes), "staff", "Hobbs", undefined, work, round);
 
   it("starts every turn with all of the turn before, though the clock and your work have changed", async () => {
     answer("Okay 7. What breaks first?");
@@ -66,7 +66,7 @@ describe.each([
   it("starts like the look before", async () => {
     answer("QUIET");
     const look = (turns: number, canvas: string) =>
-      ask("local", "fast", { question: "Design a shop.", history: talk(turns), look: { before: "", canvas }, levelLabel: "Staff Engineer", interviewerName: "Hobbs" });
+      ask({ question: "Design a shop.", history: talk(turns), look: { before: "", canvas }, levelLabel: "Staff Engineer", interviewerName: "Hobbs" });
     await look(3, "- App -> Orders");
     await look(6, "- App -> Billing");
     const [before, after] = sent;

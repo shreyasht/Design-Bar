@@ -21,7 +21,7 @@ import {
 } from "../../features/chatbot";
 import { loadChatDraft, saveChatDraft } from "../../shared/lib/storage/sessionDrafts";
 import { VoiceInput } from "../../features/chatbot";
-import type { Settings } from "../../features/settings";
+import type { Settings } from "../../entities/settings";
 import {
   heardText,
   holdSpeech,
@@ -37,7 +37,7 @@ import {
   stripMarkdown,
 } from "../../shared/lib/audio/speech";
 import { ConversationListener } from "../../shared/lib/audio/ConversationListener";
-import { transcribeAudio } from "../../shared/lib/gemini";
+import { transcribeAudio } from "../../shared/lib/ai/localMode";
 import type { ConversationPhase } from "../../entities/chatbot";
 import { normalizeTargetLevel } from "../../entities/settings/model/types";
 
@@ -49,7 +49,6 @@ const defaultChatbotState: ChatbotState = {
   isThinking: false,
   isListening: false,
   isTranscribing: false,
-  voiceTranscript: "",
 };
 
 type ChatbotProcessOptions = {
@@ -223,8 +222,6 @@ export function useChatbotProcess(options: ChatbotProcessOptions) {
       };
 
       const finished = askChatbot(
-        settings.openRouterApiKey,
-        settings.fastModel,
         before.interviewQuestionFull || before.interviewQuestion,
         before.messages,
         question,
@@ -288,7 +285,6 @@ export function useChatbotProcess(options: ChatbotProcessOptions) {
             messages: [...prev.messages, asked],
             isThinking: response === undefined && failure === undefined,
             error: undefined,
-            voiceTranscript: "",
           }));
           if (!speech) logQuestion();
           speech?.release();
@@ -374,17 +370,10 @@ export function useChatbotProcess(options: ChatbotProcessOptions) {
       closeMic();
       updateChatbotState((prev) => ({ ...prev, conversationOn: false, conversationPhase: undefined }));
     }
-    if (!voiceInputRef.current) {
-      voiceInputRef.current = new VoiceInput(settings.geminiApiKey, settings.audioModel);
-    } else {
-      voiceInputRef.current.updateModel(settings.audioModel);
-    }
-    voiceInputRef.current.setOnPartialTranscript((text) => {
-      updateChatbotState((prev) => ({ ...prev, voiceTranscript: text }));
-    });
+    voiceInputRef.current ??= new VoiceInput();
     voiceInputRef.current.startListening();
-    updateChatbotState((prev) => ({ ...prev, isListening: true, voiceTranscript: "" }));
-  }, [settings, updateChatbotState]);
+    updateChatbotState((prev) => ({ ...prev, isListening: true }));
+  }, [updateChatbotState]);
 
   const handleStopListening = useCallback(async () => {
     if (!voiceInputRef.current) return;
@@ -396,7 +385,7 @@ export function useChatbotProcess(options: ChatbotProcessOptions) {
         if (!isThinking) {
           await handleSend(text.trim(), "voice");
         } else {
-          updateChatbotState((prev) => ({ ...prev, voiceTranscript: "", error: "Still processing previous message" }));
+          updateChatbotState((prev) => ({ ...prev, error: "Still processing previous message" }));
         }
       }
     } catch (err) {
@@ -406,7 +395,7 @@ export function useChatbotProcess(options: ChatbotProcessOptions) {
         error: err instanceof Error ? err.message : "Voice transcription failed",
       }));
     } finally {
-      updateChatbotState((prev) => ({ ...prev, isTranscribing: false, voiceTranscript: "" }));
+      updateChatbotState((prev) => ({ ...prev, isTranscribing: false }));
     }
   }, [handleSend, updateChatbotState]);
 
@@ -492,8 +481,7 @@ export function useChatbotProcess(options: ChatbotProcessOptions) {
     });
     const turn = new VoiceTurn({
       transcribe: async (wav, signal) => {
-        const s = settingsRef.current;
-        const segments = await transcribeAudio(s.geminiApiKey, s.audioModel, wav, { quick: true, signal });
+        const segments = await transcribeAudio(wav, { quick: true, signal });
         return segments.map((seg) => seg.text).join(" ");
       },
       prepareReply: (text) => prepareReplyRef.current(text, "voice"),
@@ -548,11 +536,9 @@ export function useChatbotProcess(options: ChatbotProcessOptions) {
     (line: string) => {
       overRef.current = false;
       addInterviewerMessageRef.current(line, "interviewer_response");
-      // The web build can't turn speech into text without a key, so there you type.
-      if (settingsRef.current.geminiApiKey) void startConversation();
-      else updateChatbotState((prev) => ({ ...prev, isOpen: true }));
+      void startConversation();
     },
-    [startConversation, updateChatbotState],
+    [startConversation],
   );
 
   /** The interview ends: Hobbs stops, even mid-word, and the mic closes. */
@@ -565,7 +551,7 @@ export function useChatbotProcess(options: ChatbotProcessOptions) {
     stopSpeaking();
     if (chatbotStateRef.current.isListening) {
       voiceInputRef.current?.cancel();
-      updateChatbotState((prev) => ({ ...prev, isListening: false, voiceTranscript: "" }));
+      updateChatbotState((prev) => ({ ...prev, isListening: false }));
     }
   }, [chatbotStateRef, stopConversation, updateChatbotState]);
 
@@ -621,8 +607,6 @@ export function useChatbotProcess(options: ChatbotProcessOptions) {
     noReaskRef.current.add(last);
     reaskingRef.current = true;
     void askChatbot(
-      s.openRouterApiKey,
-      s.fastModel,
       state.interviewQuestionFull || state.interviewQuestion,
       state.messages,
       REASK_INSTRUCTION,

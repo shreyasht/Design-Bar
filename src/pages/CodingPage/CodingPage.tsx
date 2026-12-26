@@ -34,10 +34,8 @@ import { useRecordingProcess } from "../../processes/recording";
 import { ConfirmDialog } from "../../shared/components/ConfirmDialog";
 import { NameDialog } from "../../shared/components/NameDialog";
 import { Button } from "../../shared/components/ui/button";
-import { LOCAL_AI } from "../../shared/lib/ai/localMode";
 import type { PersonalityPick } from "../../entities/personality";
 import type { TargetLevel } from "../../entities/settings/model/types";
-import { isSpeechSupported } from "../../shared/lib/audio/speech";
 import type { BackHandler } from "../../shared/lib/backButton";
 import { KindIcon } from "../../widgets/KindIcon";
 import { CaptionBar, ChatbotPanel } from "../../widgets/ChatbotPanel";
@@ -93,7 +91,6 @@ export function CodingPage({ kind, onGoHome, onOpenSettings, backRef }: CodingPa
     isThinking: false,
     isListening: false,
     isTranscribing: false,
-    voiceTranscript: "",
   });
   const [recordings, setRecordings] = useState<RecordingSummary[]>([]);
   const [selectedRecording, setSelectedRecording] = useState<RecordingSession>();
@@ -110,16 +107,12 @@ export function CodingPage({ kind, onGoHome, onOpenSettings, backRef }: CodingPa
   const levelRef = useRef<TargetLevel>();
   const personalityRef = useRef<PersonalityPick>();
   const recording = useRecordingProcess({
-    openRouterApiKey: settings.openRouterApiKey,
-    smartModel: settings.smartModel,
     targetLevel: settings.targetLevel,
     levelRef,
     personalityRef,
-    geminiApiKey: settings.geminiApiKey,
-    audioModel: settings.audioModel,
     enableAudioRecording: settings.enableAudioRecording,
     interviewMinutes: settings.interviewMinutes,
-    autoJudge: LOCAL_AI && settings.enableJudge && settings.feedbackEnabled,
+    autoJudge: settings.enableJudge && settings.feedbackEnabled,
     onSessionJudged: useScorecards(chatbotStateRef, sessionNameRef),
     chatbotStateRef,
     refreshRecordings,
@@ -238,7 +231,6 @@ export function CodingPage({ kind, onGoHome, onOpenSettings, backRef }: CodingPa
   const partnerOn = lowLevel && settings.enableAiPartner;
   const [showPartner, setShowPartner] = useState(false);
   const partner = usePartner({
-    settings,
     sessionId,
     saved: file?.partner,
     save: (messages) => session.handleCodingChange({ partner: messages }),
@@ -357,7 +349,7 @@ export function CodingPage({ kind, onGoHome, onOpenSettings, backRef }: CodingPa
         if (lowLevel) showChange(true);
         return (
           problem?.followUp ??
-          generateFollowUp(settings.openRouterApiKey, settings.fastModel, chatbotStateRef.current.interviewQuestionFull, currentCode())
+          generateFollowUp(chatbotStateRef.current.interviewQuestionFull, currentCode())
         );
       },
     },
@@ -673,9 +665,6 @@ export function CodingPage({ kind, onGoHome, onOpenSettings, backRef }: CodingPa
                         )}
                       </div>
                     ) : null}
-                    {settings.enableCodeRunning && !LOCAL_AI ? (
-                      <p className="run-notice">Code runs only when Solve Out Loud runs on your computer (npm run local).</p>
-                    ) : null}
                     {runError ? <p className="test-summary test-summary--bad">{runError}</p> : null}
                     {run && settings.enableCodeRunning ? (
                       <ResultsPanel run={run} showHidden={!recording.isRecording} />
@@ -714,7 +703,7 @@ export function CodingPage({ kind, onGoHome, onOpenSettings, backRef }: CodingPa
                 onStopListening={() => void chatbot.handleStopListening()}
                 onToggle={chatbot.toggleOpen}
                 onClear={chatbot.clearMessages}
-                speakReplies={isSpeechSupported() ? settings.speakReplies : undefined}
+                speakReplies={settings.speakReplies}
                 onToggleSpeak={() => updateSettings({ speakReplies: !settings.speakReplies })}
                 conversationOn={Boolean(chatbot.chatbotState.conversationOn)}
                 onToggleConversation={chatbot.toggleConversation}

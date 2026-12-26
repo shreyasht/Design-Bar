@@ -1,15 +1,14 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Input } from "../../shared/components/ui/input";
 
-type RowProps = { label: string; hint?: ReactNode; error?: string };
+type RowProps = { label: string; hint?: ReactNode };
 
-function Row({ label, hint, error, id, children }: RowProps & { id?: string; children: ReactNode }) {
+function Row({ label, hint, id, children }: RowProps & { id?: string; children: ReactNode }) {
   return (
     <div className="settings-row">
       <div className="settings-row-text">
         <label htmlFor={id}>{label}</label>
         {hint ? <span className="settings-row-hint">{hint}</span> : null}
-        {error ? <span className="settings-row-error">{error}</span> : null}
       </div>
       {children}
     </div>
@@ -73,7 +72,6 @@ type TextProps = RowProps & {
   onChange: (value: string) => void;
   placeholder?: string;
   maxLength?: number;
-  type?: "text" | "password";
 };
 
 /**
@@ -101,12 +99,12 @@ function useDraft(value: string, commit: (draft: string) => string | void) {
   };
 }
 
-export function Text({ value, onChange, placeholder, maxLength, type = "text", ...row }: TextProps) {
+export function Text({ value, onChange, placeholder, maxLength, ...row }: TextProps) {
   const id = useId();
   const field = useDraft(value, onChange);
   return (
     <Row {...row} id={id}>
-      <Input {...field} id={id} type={type} placeholder={placeholder} maxLength={maxLength} spellCheck={false} className="settings-row-control" />
+      <Input {...field} id={id} type="text" placeholder={placeholder} maxLength={maxLength} spellCheck={false} className="settings-row-control" />
     </Row>
   );
 }

@@ -18,11 +18,6 @@ export function normalizeTargetLevel(level: unknown): TargetLevel {
 }
 
 export type Settings = {
-  openRouterApiKey: string;
-  geminiApiKey: string;
-  audioModel: string;
-  smartModel: string;
-  fastModel: string;
   enableAudioRecording: boolean;
   enableJudge: boolean;
   enableQuestionGen: boolean;
@@ -53,15 +48,15 @@ export type Settings = {
   conversationBargeIn: boolean;
   /** Set once settings saved while that was off by default have been switched on. */
   bargeInOffered?: boolean;
-  /** Voice engine for spoken replies: Kokoro (natural, local mode) or the browser's voice. */
+  /** Voice engine for spoken replies: Kokoro (natural) or the browser's voice. */
   ttsEngine: "kokoro" | "browser";
   /** Kokoro voice name, e.g. "af_heart". */
   kokoroVoice: string;
-  /** Local mode: mirror everything to plain files on disk. */
+  /** Mirror everything to plain files on disk. */
   backupEnabled: boolean;
   /** Backup folder; empty = ~/SolveOutLoud. */
   backupDir: string;
-  /** Local mode: after each session, score it and save the scorecard to a git repo, then push. */
+  /** After each session, score it and save the scorecard to a git repo, then push. */
   feedbackEnabled: boolean;
   /** Local clone of the repo that gets the scorecards. */
   feedbackRepoPath: string;
@@ -71,20 +66,15 @@ export type Settings = {
   interviewerName: string;
   /** Set once settings saved under the interviewer's old name have been moved to the new one. */
   interviewerRenamed?: boolean;
-  /** Local mode: model for the interviewer and question writing; empty = the AI tool's default (Sonnet for Claude Code, Sol for Codex). */
+  /** Model for the interviewer and question writing; empty = the AI tool's default (Sonnet for Claude Code, Sol for Codex). */
   localInterviewerModel: string;
-  /** Local mode: model for the judge; empty = the AI tool's default (Opus for Claude Code, Astra for Codex). */
+  /** Model for the judge; empty = the AI tool's default (Opus for Claude Code, Astra for Codex). */
   localJudgeModel: string;
   /** The settings you've picked in the app. The rest follow your config file, or the defaults. Missing if they were saved before this was kept. */
   chosen?: (keyof Settings)[];
 };
 
 export const defaultSettings: Settings = {
-  openRouterApiKey: "",
-  geminiApiKey: "",
-  audioModel: "gemini-3.5-transcribe-live",
-  smartModel: "nvidia/nemotron-3-ultra-550b-a55b:free",
-  fastModel: "google/gemini-3.1-flash-lite",
   enableAudioRecording: true,
   enableJudge: true,
   enableQuestionGen: true,

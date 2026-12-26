@@ -5,7 +5,6 @@ import { THEMES, THEME_GROUPS, themeOf, type Theme, type ThemeId } from "../../e
 import { StoryBank, StrongStory, loadStories, readiness, type BankStory, type Readiness } from "../../features/leadership";
 import { LevelDialog, type PickSetup } from "../../features/settings";
 import { Button } from "../../shared/components/ui/button";
-import { LOCAL_AI } from "../../shared/lib/ai/localMode";
 import { useBackClosesDialog } from "../../shared/lib/backButton";
 import { KindIcon } from "../../widgets/KindIcon";
 
@@ -89,7 +88,7 @@ export function ThemesPage({ onGoHome, onStart }: ThemesPageProps) {
         onChange={setStories}
         open={openStory}
         setOpen={setOpenStory}
-        keptIn={LOCAL_AI && settings.backupEnabled ? `and kept on this computer: in this browser and in ${settings.backupDir || "~/SolveOutLoud"}` : "and kept in this browser"}
+        keptIn={settings.backupEnabled ? `and kept on this computer: in this browser and in ${settings.backupDir || "~/SolveOutLoud"}` : "and kept in this browser"}
       />
 
       {picked ? (

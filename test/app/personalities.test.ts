@@ -73,7 +73,7 @@ describe("Hobbs in a mood", () => {
       return new Response(JSON.stringify({ content: "Okay." }));
     });
     const timing = { elapsedMs: minutes * 60_000, limitMs: 45 * 60_000, extensions: 0, maxExtensions: 2 };
-    await askChatbot("local", "fast", "Design a shop.", [], "Hi.", timing, "em", "Hobbs", undefined, undefined, round, undefined, personality);
+    await askChatbot("Design a shop.", [], "Hi.", timing, "em", "Hobbs", undefined, undefined, round, undefined, personality);
     return sent;
   }
 
@@ -136,7 +136,7 @@ describe("the judge", () => {
     let call = 0;
     vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response(JSON.stringify({ content: replies[call++] })));
     const session = { ...sample.session, interview: { ...sample.session.interview!, personality: "skeptical" as const } };
-    const report = await runJudge("local", "smart", session, () => undefined, sample.level);
+    const report = await runJudge(session, () => undefined, sample.level);
     expect(report.personality).toBe("skeptical");
     expect(buildScorecard(session, report, "Shop")).toContain("- **Interviewer:** Skeptical\n");
 

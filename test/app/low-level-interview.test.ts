@@ -58,7 +58,7 @@ describe("Hobbs in a low-level design interview", () => {
 
   const nudge = (reply: string, code = "class ParkingLot { int[] spots; }") => {
     vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response(JSON.stringify({ content: reply })));
-    return askForDesignNudge("local", "fast", {
+    return askForDesignNudge({
       question: problemText(parking),
       history: [{ role: "user", text: "A spot knows its size.", timestamp: "", elapsedMs: 0, source: "voice" }],
       look: { canvas: code, before: "" },

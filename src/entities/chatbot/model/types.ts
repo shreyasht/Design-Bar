@@ -10,7 +10,6 @@ export type ChatbotState = {
   isThinking: boolean;
   isListening: boolean;
   isTranscribing: boolean;
-  voiceTranscript: string;
   error?: string;
   /** Hands-free conversation mode: the mic stays open and turns are detected automatically. */
   conversationOn?: boolean;

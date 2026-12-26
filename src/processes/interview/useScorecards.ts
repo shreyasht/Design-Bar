@@ -4,15 +4,14 @@ import { useToast } from "../../app/providers/ToastProvider";
 import type { ChatbotState } from "../../entities/chatbot";
 import type { JudgeReport, RecordingSession } from "../../entities/recording";
 import { saveScorecardToRepo } from "../../features/judge/lib/scorecard";
-import { LOCAL_AI } from "../../shared/lib/ai/localMode";
 
-/** After a session is judged, saves its scorecard to the repo chosen in Settings (local mode, off by default). */
+/** After a session is judged, saves its scorecard to the repo chosen in Settings (off by default). */
 export function useScorecards(chatbotStateRef: MutableRefObject<ChatbotState>, sessionNameRef: MutableRefObject<string | undefined>) {
   const { settings } = useSettings();
   const { addToast } = useToast();
   return useCallback(
     (session: RecordingSession, report: JudgeReport) => {
-      if (!LOCAL_AI || !settings.feedbackEnabled) return;
+      if (!settings.feedbackEnabled) return;
       const title = chatbotStateRef.current.interviewQuestion.trim() || sessionNameRef.current || session.canvasName || "Interview";
       void saveScorecardToRepo(session, report, title, {
         repoPath: settings.feedbackRepoPath,

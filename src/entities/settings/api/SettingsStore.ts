@@ -1,27 +1,7 @@
 import { defaultSettings, type Settings } from "../model/types";
-import { LOCAL_AI, LOCAL_KEY_PLACEHOLDER } from "../../../shared/lib/ai/localMode";
 
-// In local mode the app needs no API keys, but parts of it only run AI features
-// when a key is set. Fill the key fields with a placeholder in memory and never
-// save the placeholder.
-function withLocalKeys(settings: Settings): Settings {
-  if (!LOCAL_AI) return settings;
-  return {
-    ...settings,
-    openRouterApiKey: settings.openRouterApiKey || LOCAL_KEY_PLACEHOLDER,
-    geminiApiKey: settings.geminiApiKey || LOCAL_KEY_PLACEHOLDER,
-  };
-}
-
-function withoutLocalKeys(settings: Settings): Settings {
-  if (!LOCAL_AI) return settings;
-  return {
-    ...settings,
-    openRouterApiKey:
-      settings.openRouterApiKey === LOCAL_KEY_PLACEHOLDER ? "" : settings.openRouterApiKey,
-    geminiApiKey: settings.geminiApiKey === LOCAL_KEY_PLACEHOLDER ? "" : settings.geminiApiKey,
-  };
-}
+/** Settings the app once had: its name, and the AI keys and models of a version for the web. They may still be in what was saved. */
+const OLD_KEYS = ["appName", "openRouterApiKey", "geminiApiKey", "audioModel", "smartModel", "fastModel"];
 
 const KEYS = Object.keys(defaultSettings) as (keyof Settings)[];
 
@@ -63,9 +43,8 @@ function resolve(saved: Settings, file: Partial<Settings>): Settings {
   return { ...replace(own, (key) => (picked.has(key) ? own[key] : (file[key] ?? defaultSettings[key]))), chosen };
 }
 
-/** Local mode: personal settings from solve-out-loud.config.json (not in git). */
+/** Personal settings from solve-out-loud.config.json (not in git). */
 async function loadConfigFile(): Promise<Partial<Settings>> {
-  if (!LOCAL_AI) return {};
   try {
     const response = await fetch("/api/config");
     if (!response.ok) return {};
@@ -77,9 +56,8 @@ async function loadConfigFile(): Promise<Partial<Settings>> {
 
 export async function loadSettings(): Promise<Settings> {
   const [saved, file] = await Promise.all([window.settingsAPI.load(), loadConfigFile()]);
-  // The app's name used to be a setting. It may still be in what was saved.
-  delete (saved as { appName?: string }).appName;
-  return withLocalKeys(resolve(saved, file));
+  for (const key of OLD_KEYS) delete (saved as Record<string, unknown>)[key];
+  return resolve(saved, file);
 }
 
 /** What you change in the app is your choice from then on, also when it's the same as the default. */
@@ -91,5 +69,5 @@ export function changeSettings(settings: Settings, patch: Partial<Settings>): Se
 /** Saves your choices. What came from the config file stays there, so changing the file still works. */
 export async function saveSettings(settings: Settings): Promise<void> {
   const picked = new Set(settings.chosen);
-  return window.settingsAPI.save(withoutLocalKeys(replace(settings, (key) => (picked.has(key) ? settings[key] : defaultSettings[key]))));
+  return window.settingsAPI.save(replace(settings, (key) => (picked.has(key) ? settings[key] : defaultSettings[key])));
 }

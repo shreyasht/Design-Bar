@@ -96,7 +96,7 @@ export function ChatbotPanel({
 
   if (!state.isOpen || (!running && state.messages.length === 0)) return null;
 
-  const hasMessages = state.messages.length > 0 || state.isThinking || ((state.isListening || state.isTranscribing) && !!state.voiceTranscript);
+  const hasMessages = state.messages.length > 0 || state.isThinking;
 
   return (
     <div className="chatbot-panel" role="dialog" aria-label={`Chat with ${interviewerName}`}>
@@ -161,19 +161,6 @@ export function ChatbotPanel({
         {state.messages.map((msg, i) => (
           <MessageBubble key={`${msg.timestamp}-${i}`} message={msg} interviewerName={interviewerName} />
         ))}
-        {(state.isListening || state.isTranscribing) && state.voiceTranscript && (
-          <div className="chatbot-message chatbot-message--user chatbot-message--live">
-            <span className="chatbot-message-label">
-              You
-              {state.isListening && (
-                <span className="chatbot-voice-dots">
-                  <span /><span /><span />
-                </span>
-              )}
-            </span>
-            <span>{state.voiceTranscript}</span>
-          </div>
-        )}
         {state.isThinking && <TypingIndicator />}
         <div ref={scrollEndRef} />
       </ScrollArea>

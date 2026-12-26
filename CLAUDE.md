@@ -41,7 +41,7 @@ Solve Out Loud (built on SystemDesign.ai) is a browser app, run locally with Cla
 ### Data Flow
 
 1. Canvases, recordings, audio, judge reports, chats and settings are saved in IndexedDB
-2. In local mode a plain-file copy goes to the backup folder (`src/shared/lib/storage/`, `/api/backup/*`)
+2. A plain-file copy goes to the backup folder (`src/shared/lib/storage/`, `/api/backup/*`)
 3. Drafts of a running interview are saved as it goes, so a crash or refresh loses nothing (`sessionDrafts.ts`)
 
 ### Recording Engine
@@ -55,8 +55,8 @@ The `Recorder` class (`src/features/recorder/model/Recorder.ts`) captures canvas
 
 ### AI Integration
 
-- `chatCompletion()` (`src/shared/lib/ai/chatCompletion.ts`) is the one way to the AI, used by judge, chatbot, partner and question gen. In local mode it asks the local server; in the plain web build, OpenRouter.
-- `transcribeAudio()` (`src/shared/lib/gemini/geminiClient.ts`) turns audio into text: local Whisper in local mode, Gemini in the plain web build.
+- `chatCompletion()` (`src/shared/lib/ai/localMode.ts`) is the one way to the AI, used by judge, chatbot, partner and question gen. It asks the local server and says who's asked: interviewer, judge or partner.
+- `transcribeAudio()` beside it turns audio into text with local Whisper.
 
 ## Conventions
 
@@ -78,8 +78,7 @@ reuse Claude Code's or Codex's login or tokens; only run the `claude` or `codex`
 ## Commands
 
 ```bash
-npm run local        # Local mode: build + start server at http://127.0.0.1:5180 (see LOCAL_SETUP.md)
-npm run build:web    # Plain web build (keys in Settings)
+npm run local        # Build + start server at http://127.0.0.1:5180 (see LOCAL_SETUP.md)
 npm run partner:check # Tries to talk the real AI partner round its limits (21 short requests)
 npm run judge:check  # Sample interviews against the real judge (uses the plan: 42 judge calls)
 ```

@@ -1,4 +1,4 @@
-import { chatCompletion } from "../../../shared/lib/ai/chatCompletion";
+import { chatCompletion } from "../../../shared/lib/ai/localMode";
 import { isAgentQuestion } from "../../../shared/lib/agentQuestion";
 
 const AGENT_DOMAIN = "AI Agents";
@@ -36,8 +36,6 @@ export type GenerateQuestionOptions = {
 };
 
 export async function generateQuestion(
-  apiKey: string,
-  model: string,
   options?: GenerateQuestionOptions,
 ): Promise<{ title: string; full: string }> {
   const selectedDomain = options?.domain != null ? options.domain : pickDomain();
@@ -49,8 +47,7 @@ export async function generateQuestion(
     : "";
 
   const response = await chatCompletion(
-    apiKey,
-    model,
+    "interviewer",
     [
       {
         role: "system",

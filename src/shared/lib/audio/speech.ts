@@ -1,9 +1,8 @@
-// Spoken replies. In local mode the natural Kokoro voice runs on this computer
-// (served by server/local-ai-server.mjs at /api/tts); otherwise, or if Kokoro
+// Spoken replies. The natural Kokoro voice runs on this computer
+// (served by server/local-ai-server.mjs at /api/tts); if you pick it, or if Kokoro
 // isn't available, the browser's built-in text-to-speech (Web Speech API) is used.
 
 import { useEffect, useState } from "react";
-import { LOCAL_AI } from "../ai/localMode";
 
 type SpeechConfig = { engine: "kokoro" | "browser"; kokoroVoice: string; speed: number };
 const config: SpeechConfig = { engine: "kokoro", kokoroVoice: "bm_george", speed: 1 };
@@ -14,17 +13,13 @@ export function configureSpeech(next: Partial<SpeechConfig>): void {
 }
 
 function kokoroAvailable(): boolean {
-  return LOCAL_AI && config.engine === "kokoro" && Date.now() > kokoroDownUntil;
+  return config.engine === "kokoro" && Date.now() > kokoroDownUntil;
 }
 
 let kokoroDownUntil = 0;
 
 function browserSpeechSupported(): boolean {
   return typeof window !== "undefined" && "speechSynthesis" in window;
-}
-
-export function isSpeechSupported(): boolean {
-  return LOCAL_AI || browserSpeechSupported();
 }
 
 /** Turn markdown into plain sentences so the voice doesn't read symbols aloud. */
@@ -504,11 +499,10 @@ export function useSpeechVoices(): SpeechSynthesisVoice[] {
   return voices;
 }
 
-/** Kokoro's voices (local mode only); empty if Kokoro isn't running. */
+/** Kokoro's voices; empty if Kokoro isn't running. */
 export function useKokoroVoices(): string[] {
   const [voices, setVoices] = useState<string[]>([]);
   useEffect(() => {
-    if (!LOCAL_AI) return;
     let cancelled = false;
     fetch("/api/tts/voices")
       .then((r) => (r.ok ? r.json() : { voices: [] }))

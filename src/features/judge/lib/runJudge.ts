@@ -1,5 +1,4 @@
-import { chatCompletion, type ChatMessage } from "../../../shared/lib/ai/chatCompletion";
-import { LOCAL_AI, localModelName, type ChatPicture } from "../../../shared/lib/ai/localMode";
+import { chatCompletion, judgeModelName, type ChatMessage, type ChatPicture } from "../../../shared/lib/ai/localMode";
 import type { RecordingSession } from "../../../entities/recording";
 import type { JudgeStatus } from "../../../entities/recording";
 import { strongRoundPoints } from "../api/buildLeadershipJudgePrompt";
@@ -21,8 +20,6 @@ function parseJson(text: string): Record<string, unknown> {
 }
 
 export async function runJudge(
-  apiKey: string,
-  model: string,
   session: RecordingSession,
   onStatusChange: (status: JudgeStatus) => void,
   targetLevel?: TargetLevel,
@@ -33,7 +30,7 @@ export async function runJudge(
   const { sessionId } = session;
   const running = (step: string) => onStatusChange({ state: "running", sessionId, step });
   const ask = async (messages: ChatMessage[], options?: { picture?: ChatPicture }) =>
-    parseJson(await chatCompletion(apiKey, model, messages, { temperature: 0.3, ...options }));
+    parseJson(await chatCompletion("judge", messages, { temperature: 0.3, ...options }));
 
   try {
     const interview = readInterview(session);
@@ -68,7 +65,7 @@ export async function runJudge(
     const combined = combineRuns(runs, areas, points);
     const report: JudgeReport = {
       sessionId,
-      model: LOCAL_AI ? localModelName(model) : model,
+      model: judgeModelName(),
       judgedAt: new Date().toISOString(),
       ...combined,
       // The short lists older reports have, kept in step with the detailed feedback.

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { ChatbotState } from "../../entities/chatbot";
 import { CanvasWatcher, NUDGE_RULES, askForNudge, type NudgeInput } from "../../features/chatbot";
-import type { Settings } from "../../features/settings";
+import type { Settings } from "../../entities/settings";
 import { normalizeTargetLevel, targetLevelLabels } from "../../entities/settings/model/types";
 
 type CanvasNudgeOptions = {
@@ -14,7 +14,7 @@ type CanvasNudgeOptions = {
   /** The canvas as text (see sceneGraph.ts), or the code in a coding interview. */
   readCanvas: () => string;
   /** Asks the AI whether to speak up; the canvas version unless given another. */
-  ask?: (apiKey: string, model: string, input: NudgeInput) => Promise<string | undefined>;
+  ask?: (input: NudgeInput) => Promise<string | undefined>;
   chatbotStateRef: React.MutableRefObject<ChatbotState>;
   /** Nobody's talking or thinking, so Hobbs may say something on his own. */
   canSpeakUp: () => boolean;
@@ -56,7 +56,7 @@ export function useCanvasNudge(options: CanvasNudgeOptions) {
       if (!look) return;
       looking = true;
       const messages = state.messages.length;
-      void ask(settings.openRouterApiKey, settings.fastModel, {
+      void ask({
         question: state.interviewQuestionFull || state.interviewQuestion,
         history: state.messages,
         look,

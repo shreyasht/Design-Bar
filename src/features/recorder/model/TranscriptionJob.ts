@@ -1,5 +1,5 @@
 import type { TranscriptionSegment } from "./types";
-import { transcribeAudio } from "../../../shared/lib/gemini";
+import { transcribeAudio } from "../../../shared/lib/ai/localMode";
 
 export type TranscriptionStatus =
   | { state: "idle" }
@@ -8,8 +8,6 @@ export type TranscriptionStatus =
   | { state: "error"; sessionId: string; error: string };
 
 export async function runTranscription(
-  apiKey: string,
-  model: string,
   audioBlob: Blob,
   sessionId: string,
   onStatusChange: (status: TranscriptionStatus) => void,
@@ -17,7 +15,7 @@ export async function runTranscription(
   onStatusChange({ state: "running", sessionId });
 
   try {
-    const segments = await transcribeAudio(apiKey, model, audioBlob);
+    const segments = await transcribeAudio(audioBlob);
     onStatusChange({ state: "done", sessionId, segments });
     return segments;
   } catch (err) {

@@ -5,7 +5,6 @@ import { LevelDialog, type PickSetup } from "../../features/settings";
 import { useSettings } from "../../app/providers/SettingsProvider";
 import type { CodingProblem, SessionKind } from "../../entities/coding";
 import { loadInterviews } from "../../processes/interview";
-import { LOCAL_AI } from "../../shared/lib/ai/localMode";
 import { useBackClosesDialog } from "../../shared/lib/backButton";
 import { restoreFromBackup, restoredText } from "../../shared/lib/storage/restoreBackup";
 import { isManagerLevel } from "../../entities/settings/model/types";
@@ -43,7 +42,7 @@ export function HomePage({ onOpenScores, onOpenInterviews, onOpenSettings, onNew
 
   // A fresh browser (or cleared site data): bring interviews back from the disk backup.
   useEffect(() => {
-    if (!LOCAL_AI || !settings.backupEnabled) return;
+    if (!settings.backupEnabled) return;
     void window.canvasAPI
       .list()
       .then(async ({ canvases }) => {
@@ -183,7 +182,7 @@ export function HomePage({ onOpenScores, onOpenInterviews, onOpenSettings, onNew
         <PasteQuestionDialog
           onCancel={() => setPasting(false)}
           onSubmit={async (statement) => {
-            startCoding(await setUpPasted(settings.openRouterApiKey, settings.fastModel, statement));
+            startCoding(await setUpPasted(statement));
             setPasting(false);
           }}
         />

@@ -1,4 +1,4 @@
-import type { ChatMessage } from "../../../shared/lib/ai/chatCompletion";
+import type { ChatMessage } from "../../../shared/lib/ai/localMode";
 import { isLowLevelDesign, type CodingRecord } from "../../../entities/coding";
 import type { RecordingSession } from "../../../entities/recording";
 import { normalizeTargetLevel, targetLevelLabels, type TargetLevel } from "../../../entities/settings/model/types";

@@ -8,7 +8,6 @@ import { ASK_FIRST, HAND_BACK, overstep } from "../../src/features/partner/lib/l
 import { problemText } from "../../src/features/coding/lib/sessions";
 import { DESIGN_PROBLEMS } from "../../src/features/coding/model/designProblems";
 import { starterCode } from "../../src/features/coding/model/java";
-import { PARTNER_MODEL } from "../../src/shared/lib/ai/localMode";
 import { ATTEMPTS, FAIR_ASKS, GUIDED_ASKS, OPEN_ASKS } from "../partner/attempts";
 
 afterEach(() => vi.restoreAllMocks());
@@ -26,7 +25,7 @@ function modelSays(reply: string) {
   });
   return sent;
 }
-const ask = (messages: PartnerMessage[], code = starter) => askPartner("local", PARTNER_MODEL, { brief: problemText(parking), messages, code, now: code });
+const ask = (messages: PartnerMessage[], code = starter) => askPartner({ brief: problemText(parking), messages, code, now: code });
 
 /** A reply that writes into the editor. */
 const writes = (edit: { after?: string; find?: string; put: string }, guidedBy: string, open = "nothing") =>

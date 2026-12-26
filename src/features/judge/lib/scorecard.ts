@@ -1,7 +1,6 @@
 // A Markdown scorecard for one interview, saved to a git repo you choose
 // by the local server, which commits and pushes it with your own git.
 
-import { LOCAL_AI } from "../../../shared/lib/ai/localMode";
 import { isLowLevelDesign, runSummary } from "../../../entities/coding";
 import { themeOf } from "../../../entities/leadership";
 import { personalityLabels } from "../../../entities/personality";
@@ -179,7 +178,6 @@ export async function saveScorecardToRepo(
   title: string,
   options: { repoPath: string; folder: string },
 ): Promise<ScorecardResult> {
-  if (!LOCAL_AI) return { written: false, pushed: false, error: "Only available when running locally" };
   const status = scorecardStatus(session);
   const response = await fetch("/api/feedback", {
     method: "POST",

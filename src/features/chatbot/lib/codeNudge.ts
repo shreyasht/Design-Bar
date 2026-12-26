@@ -2,7 +2,7 @@
 // clearly off. As with the canvas (canvasNudge.ts), he asks about what he sees;
 // he never says what's wrong or how to fix it.
 
-import { chatCompletion, type ChatMessage } from "../../../shared/lib/ai/chatCompletion";
+import { chatCompletion, type ChatMessage } from "../../../shared/lib/ai/localMode";
 import { lineDiff } from "../../../shared/utils/lineDiff";
 import { parseNudge, type CanvasLook, type NudgeInput } from "./canvasNudge";
 
@@ -54,17 +54,16 @@ function changes({ canvas, before }: CanvasLook): string {
 }
 
 /** One look at the code. Resolves to what Hobbs would say, or undefined to stay quiet. */
-export const askForCodeNudge = (apiKey: string, model: string, input: NudgeInput) => lookAtCode(apiKey, model, input, CODING);
+export const askForCodeNudge = (input: NudgeInput) => lookAtCode(input, CODING);
 
 /** The same in a low-level design interview. */
-export const askForDesignNudge = (apiKey: string, model: string, input: NudgeInput) => lookAtCode(apiKey, model, input, LOW_LEVEL);
+export const askForDesignNudge = (input: NudgeInput) => lookAtCode(input, LOW_LEVEL);
 
-async function lookAtCode(apiKey: string, model: string, input: NudgeInput, round: Round): Promise<string | undefined> {
+async function lookAtCode(input: NudgeInput, round: Round): Promise<string | undefined> {
   const { question, history, look } = input;
   const conversation = history.map((m) => m.text).join("\n");
   const reply = await chatCompletion(
-    apiKey,
-    model,
+    "interviewer",
     [
       {
         role: "system",

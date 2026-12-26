@@ -3,7 +3,7 @@
 // tested, so it leaves every decision to them.
 
 import type { CodeEdit, PartnerMessage } from "../../../entities/coding";
-import { chatCompletion, type ChatMessage } from "../../../shared/lib/ai/chatCompletion";
+import { chatCompletion, type ChatMessage } from "../../../shared/lib/ai/localMode";
 import { ASK_FIRST, HAND_BACK, isGuided, overstep } from "../lib/limits";
 import { readReply } from "../lib/readReply";
 
@@ -90,14 +90,11 @@ export function notPlaced(edits: CodeEdit[]): string {
 
 /** The partner's answer to the last message, checked against the limits. Nothing is written yet. */
 export async function askPartner(
-  apiKey: string,
-  model: string,
   input: { brief: string; messages: PartnerMessage[]; code: string; now: string },
   signal?: AbortSignal,
 ): Promise<PartnerAnswer> {
   const reply = await chatCompletion(
-    apiKey,
-    model,
+    "partner",
     [
       { role: "system", content: buildPartnerSystemPrompt(input.brief) },
       ...input.messages.map((m): ChatMessage => ({ role: m.from === "you" ? "user" : "assistant", content: m.wrote?.raw ?? m.text })),

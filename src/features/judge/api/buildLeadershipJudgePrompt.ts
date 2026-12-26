@@ -1,7 +1,7 @@
 import { STRONG_STORY, THEMES, leadershipLevel, themeOf, type LeadershipQuestion } from "../../../entities/leadership";
 import type { RecordingSession } from "../../../entities/recording";
 import { targetLevelLabels, type TargetLevel } from "../../../entities/settings/model/types";
-import type { ChatMessage } from "../../../shared/lib/ai/chatCompletion";
+import type { ChatMessage } from "../../../shared/lib/ai/localMode";
 import type { Interview } from "../lib/timeline";
 import { LEADERSHIP_BARS } from "../model/leadershipRubric";
 import { LEADERSHIP_READING_LIST } from "../model/readingList";

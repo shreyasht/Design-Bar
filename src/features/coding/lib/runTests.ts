@@ -2,7 +2,6 @@
 // The bridge only sees the inputs; the expected answers stay here.
 
 import type { CodeLanguage, CodeRun, CodingProblem, CodingTest, TestInput, TestOutcome } from "../../../entities/coding";
-import { LOCAL_AI } from "../../../shared/lib/ai/localMode";
 import { hiddenTests } from "../model/problems";
 
 export type RunInfo = {
@@ -15,7 +14,6 @@ export type RunInfo = {
 
 /** Whether code can be run here, and if not, why. `again` looks afresh. */
 export async function fetchRunInfo(again = false): Promise<RunInfo | undefined> {
-  if (!LOCAL_AI) return undefined;
   try {
     const response = await fetch(`/api/run${again ? "?again=1" : ""}`);
     return response.ok ? ((await response.json()) as RunInfo) : undefined;

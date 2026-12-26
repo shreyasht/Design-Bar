@@ -1,10 +1,6 @@
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
-  define: {
-    // The app reads these at build time; tests use local mode.
-    "import.meta.env.VITE_LOCAL_AI": JSON.stringify("1"),
-  },
   test: {
     include: ["test/**/*.test.{mjs,ts}"],
     environment: "node",
@@ -22,7 +18,7 @@ export default defineConfig({
         "src/features/questions/model/**/*.ts",
         "src/entities/**/*.ts",
       ],
-      exclude: ["**/*.d.ts", "**/index.ts", "**/model/types.ts", "src/shared/lib/ai/GeminiLiveClient.ts"],
+      exclude: ["**/*.d.ts", "**/index.ts", "**/model/types.ts"],
       reporter: ["text-summary", "text", "json-summary", "html"],
       reportsDirectory: "coverage",
     },

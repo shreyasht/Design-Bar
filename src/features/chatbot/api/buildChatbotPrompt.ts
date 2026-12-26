@@ -1,4 +1,4 @@
-import type { ChatMessage } from "../../../shared/lib/ai/chatCompletion";
+import type { ChatMessage } from "../../../shared/lib/ai/localMode";
 import type { ChatbotMessage } from "../../../entities/chatbot";
 import type { Personality } from "../../../entities/personality";
 import { targetLevelLabels, type TargetLevel } from "../../../entities/settings/model/types";

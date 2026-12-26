@@ -2,7 +2,6 @@
 // Kept in this browser and, like everything else, mirrored to the backup folder. Nothing here is ever sent anywhere.
 
 import type { StoryNote, ThemeId, ToldStory } from "../../../entities/leadership";
-import { LOCAL_AI } from "../../../shared/lib/ai/localMode";
 import { backupJson, backupPaths, readBackupFile } from "../../../shared/lib/storage/diskBackup";
 
 export type BankStory = StoryNote & {
@@ -34,7 +33,7 @@ function read(): BankStory[] | undefined {
 /** Your stories. In a fresh browser they come back from the backup folder first, so nothing there is overwritten. */
 export async function loadStories(): Promise<BankStory[]> {
   const here = read();
-  if (here || !LOCAL_AI) return here ?? [];
+  if (here) return here;
   const file = await readBackupFile(backupPaths.stories()).catch(() => null);
   if (!file) return [];
   try {

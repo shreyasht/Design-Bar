@@ -25,7 +25,7 @@ describe("the report window", () => {
     const replies = standInReplies("weak-news-feed");
     let call = 0;
     vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response(JSON.stringify({ content: replies[call++] })));
-    const html = render(await runJudge("local", "smart", SAMPLES[2].session, () => undefined, "em"));
+    const html = render(await runJudge(SAMPLES[2].session, () => undefined, "em"));
     vi.restoreAllMocks();
     for (const text of ["What went well", "Fix these first", "Next time:", "You could say:", "Compared with a strong answer (0 of 4 covered)", "Middle of 3 judging runs"]) {
       expect(html).toContain(text);

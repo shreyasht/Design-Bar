@@ -25,12 +25,10 @@ import type { RecordingSession, RecordingSummary } from "../../features/recorder
 import { useSettings } from "../../app/providers/SettingsProvider";
 import type { PersonalityPick } from "../../entities/personality";
 import { targetLevelLabels, type TargetLevel } from "../../entities/settings/model/types";
-import { isSpeechSupported } from "../../shared/lib/audio/speech";
 import { UnfinishedRecordingDialog } from "../../widgets/UnfinishedRecordingDialog";
 import { VoiceStateIndicator } from "../../widgets/VoiceStateIndicator";
 import { designOpening, generateCurveball, openQuestion, type InterviewTiming } from "../../features/chatbot";
 import { EXTENSION_MINUTES, MAX_EXTENSIONS, interviewLimitMs } from "../../entities/recording/model/types";
-import { LOCAL_AI } from "../../shared/lib/ai/localMode";
 import type { ChatbotState } from "../../entities/chatbot";
 import { useRecordingProcess } from "../../processes/recording";
 import { useCanvasProcess } from "../../processes/canvas";
@@ -70,7 +68,6 @@ export function EditorPage({ onGoHome, onOpenSettings, backRef }: EditorPageProp
     isThinking: false,
     isListening: false,
     isTranscribing: false,
-    voiceTranscript: "",
   });
 
   const [recordings, setRecordings] = useState<RecordingSummary[]>([]);
@@ -96,16 +93,12 @@ export function EditorPage({ onGoHome, onOpenSettings, backRef }: EditorPageProp
   const saveScorecard = useScorecards(chatbotStateRef, canvasNameRef);
 
   const recording = useRecordingProcess({
-    openRouterApiKey: settings.openRouterApiKey,
-    smartModel: settings.smartModel,
     targetLevel: settings.targetLevel,
     levelRef,
     personalityRef,
-    geminiApiKey: settings.geminiApiKey,
-    audioModel: settings.audioModel,
     enableAudioRecording: settings.enableAudioRecording,
     interviewMinutes: settings.interviewMinutes,
-    autoJudge: LOCAL_AI && settings.enableJudge && settings.feedbackEnabled,
+    autoJudge: settings.enableJudge && settings.feedbackEnabled,
     onSessionJudged: saveScorecard,
     chatbotStateRef,
     refreshRecordings,
@@ -215,8 +208,6 @@ export function EditorPage({ onGoHome, onOpenSettings, backRef }: EditorPageProp
       isDue: ({ elapsedMs, leftMs, meta }) => elapsedMs >= meta.baseMinutes * 60_000 * 0.5 && leftMs > 5 * 60_000,
       write: () =>
         generateCurveball(
-          settings.openRouterApiKey,
-          settings.fastModel,
           chatbotStateRef.current.interviewQuestionFull || chatbotStateRef.current.interviewQuestion,
           chatbotStateRef.current.messages,
         ),
@@ -276,15 +267,11 @@ export function EditorPage({ onGoHome, onOpenSettings, backRef }: EditorPageProp
   }
 
   async function handleConfirmGenerate(domain: string | null, context: string) {
-    if (!settings.openRouterApiKey || !canvas.activeCanvasId) return;
+    if (!canvas.activeCanvasId) return;
 
     setQuestionGenStatus({ state: "generating" });
     try {
-      const { title, full } = await generateQuestion(
-        settings.openRouterApiKey,
-        settings.fastModel,
-        { domain, context },
-      );
+      const { title, full } = await generateQuestion({ domain, context });
 
       const textElement = await createTextElement({ text: full, x: 100, y: 90, fontSize: 28 });
       const currentElements = excalidrawApiRef.current?.getSceneElements() ?? [];
@@ -511,7 +498,7 @@ export function EditorPage({ onGoHome, onOpenSettings, backRef }: EditorPageProp
                 onStopListening={() => void chatbot.handleStopListening()}
                 onToggle={chatbot.toggleOpen}
                 onClear={chatbot.clearMessages}
-                speakReplies={isSpeechSupported() ? settings.speakReplies : undefined}
+                speakReplies={settings.speakReplies}
                 onToggleSpeak={() => updateSettings({ speakReplies: !settings.speakReplies })}
                 conversationOn={Boolean(chatbot.chatbotState.conversationOn)}
                 onToggleConversation={chatbot.toggleConversation}

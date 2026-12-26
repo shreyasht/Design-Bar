@@ -85,7 +85,7 @@ describe("asking for a nudge", () => {
       return new Response(JSON.stringify({ content: "NUDGE: The orders used to go through Billing. What made you change that?" }));
     });
     const history = [{ role: "user", text: "Orders go through Billing first." }] as ChatbotMessage[];
-    const text = await askForNudge("local", "fast", {
+    const text = await askForNudge({
       question: "Design a shop.",
       history,
       look: { before: "Connections:\n- App -> Billing\n- Billing -> Orders", canvas: "Connections:\n- App -> Orders" },

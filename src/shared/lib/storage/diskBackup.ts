@@ -1,9 +1,7 @@
 // Mirrors everything the web app stores to plain files on disk (default
-// ~/SolveOutLoud), through the local server. Local mode only; best effort, so a
+// ~/SolveOutLoud), through the local server. Best effort, so a
 // failed backup never gets in the way of the interview. Restore rebuilds the
 // browser's storage from that folder, e.g. in a fresh browser.
-
-import { LOCAL_AI } from "../ai/localMode";
 
 type BackupConfig = { enabled: boolean; dir: string };
 const config: BackupConfig = { enabled: true, dir: "" };
@@ -14,7 +12,7 @@ export function configureBackup(next: Partial<BackupConfig>): void {
 }
 
 function active(): boolean {
-  return LOCAL_AI && config.enabled && suspended === 0;
+  return config.enabled && suspended === 0;
 }
 
 function url(endpoint: string, relPath?: string): string {
@@ -86,7 +84,6 @@ export type BackupListing = {
 };
 
 export async function listBackup(): Promise<BackupListing | null> {
-  if (!LOCAL_AI) return null;
   try {
     const response = await fetch(url("list"));
     return response.ok ? ((await response.json()) as BackupListing) : null;

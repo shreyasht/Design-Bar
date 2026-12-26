@@ -41,7 +41,7 @@ const judge = (sample: (typeof LEADERSHIP_SAMPLES)[number]) => {
   const replies = standInReplies(sample.id);
   let call = 0;
   vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response(JSON.stringify({ content: replies[call++] })));
-  return runJudge("local", "smart", sample.session, () => undefined, sample.level).then((report) => ({ report, calls: call }));
+  return runJudge(sample.session, () => undefined, sample.level).then((report) => ({ report, calls: call }));
 };
 
 describe("the themes", () => {
@@ -138,7 +138,7 @@ describe("Hobbs in a leadership round", () => {
     });
     for (const minutes of [3, 9]) {
       const timing = { elapsedMs: minutes * 60_000, limitMs: 45 * 60_000, extensions: 0, maxExtensions: 2 };
-      await askChatbot("local", "fast", "", [], "We fixed it.", timing, "em", "Hobbs", undefined, undefined, { kind: "leadership", questions: surprise });
+      await askChatbot("", [], "We fixed it.", timing, "em", "Hobbs", undefined, undefined, { kind: "leadership", questions: surprise });
     }
     expect(sent[0][0].content).toBe(prompt("em"));
     expect(sent[1][0]).toEqual(sent[0][0]);
@@ -183,7 +183,7 @@ describe("judging a round", () => {
     const replies = standInReplies(weak.id).map((r) => r.replace("backend and frontend had different opinions on the API", "Tell me about two people in your team who couldn't work together"));
     let call = 0;
     vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response(JSON.stringify({ content: replies[call++] })));
-    const report = await runJudge("local", "smart", weak.session, () => undefined, "em");
+    const report = await runJudge(weak.session, () => undefined, "em");
     expect(report.stories![0].situation).toBeUndefined();
     expect(report.stories![0].result).toBeDefined();
   });

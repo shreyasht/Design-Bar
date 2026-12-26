@@ -1,4 +1,4 @@
-import { chatCompletion } from "../../../shared/lib/ai/chatCompletion";
+import { chatCompletion } from "../../../shared/lib/ai/localMode";
 import type { ChatbotMessage } from "../../../entities/chatbot";
 import type { CodeKind } from "../../../entities/coding";
 import type { LeadershipQuestion } from "../../../entities/leadership";
@@ -20,8 +20,6 @@ import {
 export type Round = { kind: CodeKind; partner?: boolean } | { kind: "leadership"; questions: LeadershipQuestion[] };
 
 export async function askChatbot(
-  apiKey: string,
-  model: string,
   interviewQuestion: string,
   history: ChatbotMessage[],
   question: string,
@@ -44,7 +42,7 @@ export async function askChatbot(
         : buildChatbotSystemPrompt(interviewQuestion, level, interviewerName);
   const now = round?.kind === "leadership" ? leadershipNow(round.questions, timing) : (lowLevel ? lowLevelNow : round ? codingNow : designNow)(timing, canvas);
   const messages = buildChatbotMessages(systemPrompt + mannerSection(personality), history, question, now);
-  return chatCompletion(apiKey, model, messages, {
+  return chatCompletion("interviewer", messages, {
     temperature: 0.6,
     maxTokens: 250,
     onDelta,
@@ -53,11 +51,10 @@ export async function askChatbot(
 }
 
 /** One change to a coding question that's been solved, for questions that don't bring their own. */
-export async function generateFollowUp(apiKey: string, model: string, question: string, code: string): Promise<string> {
+export async function generateFollowUp(question: string, code: string): Promise<string> {
   try {
     const text = await chatCompletion(
-      apiKey,
-      model,
+      "interviewer",
       [
         {
           role: "system",
@@ -95,8 +92,6 @@ const AGENT_CURVEBALLS =
 
 /** One realistic mid-interview change, phrased by the interviewer. Falls back to a stock one. */
 export async function generateCurveball(
-  apiKey: string,
-  model: string,
   interviewQuestion: string,
   history: ChatbotMessage[],
 ): Promise<string> {
@@ -107,8 +102,7 @@ export async function generateCurveball(
     .join("\n");
   try {
     const text = await chatCompletion(
-      apiKey,
-      model,
+      "interviewer",
       [
         {
           role: "system",

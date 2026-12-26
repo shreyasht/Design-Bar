@@ -30,6 +30,17 @@ function pickDomain(): string | null {
   return domains[Math.floor(random)];
 }
 
+/** Reads the question out of a reply, also when there are other words or a code block around it. */
+function readQuestion(reply: string): { title: string; full: string } {
+  try {
+    const { title, full } = JSON.parse(reply.slice(reply.indexOf("{"), reply.lastIndexOf("}") + 1)) as { title?: unknown; full?: unknown };
+    if (typeof title === "string" && typeof full === "string" && full.trim()) return { title, full };
+  } catch {
+    // Not a question; said below.
+  }
+  throw new Error("The AI's reply wasn't a question. Please try again.");
+}
+
 export type GenerateQuestionOptions = {
   domain?: string | null;
   context?: string;
@@ -89,7 +100,7 @@ Respond with ONLY the JSON object. No preamble, no explanation.`,
     { temperature: 1.0 },
   );
 
-  const question = JSON.parse(response.trim()) as { title: string; full: string };
+  const question = readQuestion(response);
   // Hobbs and the judge know an agent problem by its words, so make sure they're there.
   if (forAgents && !isAgentQuestion(question.full)) question.full = `${question.full} Build it as an AI agent.`;
   return question;

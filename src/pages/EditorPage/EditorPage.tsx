@@ -611,12 +611,12 @@ export function EditorPage({ onGoHome, onOpenSettings, backRef }: EditorPageProp
           onGenerate={handleConfirmGenerate}
         />
 
-        {recording.showJudgeReport && recording.judgeReport && selectedRecording && (
+        {recording.showJudgeReport && recording.judgeReport && (selectedRecording ?? recording.lastSession) && (
           <JudgeReportDialog
             report={recording.judgeReport}
-            canvasName={selectedRecording.canvasName}
-            durationMs={selectedRecording.durationMs}
-            question={selectedRecording.question}
+            canvasName={(selectedRecording ?? recording.lastSession)!.canvasName}
+            durationMs={(selectedRecording ?? recording.lastSession)!.durationMs}
+            question={(selectedRecording ?? recording.lastSession)!.question}
             onClose={() => recording.setShowJudgeReport(false)}
           />
         )}

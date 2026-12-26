@@ -65,6 +65,16 @@ describe("generating an agent problem", () => {
     expect(isAgentQuestion((await generateQuestion({ domain: "AI Agents" })).full)).toBe(true);
   });
 
+  it("finds the question when the AI adds words or a code block around it", async () => {
+    const question = '{"title": "Seat Booking", "full": "Design a seat booking system."}';
+    for (const text of [`Here you go:\n${question}\nGood luck!`, `\`\`\`json\n${question}\n\`\`\``]) {
+      reply(text);
+      expect(await generateQuestion({ domain: "Booking & Scheduling" })).toEqual(JSON.parse(question));
+    }
+    reply("Sorry, I can't.");
+    await expect(generateQuestion({ domain: "Booking & Scheduling" })).rejects.toThrow("Please try again");
+  });
+
   it("leaves the other domains as they were", async () => {
     const sent = reply('{"title": "Seat Booking", "full": "Design a seat booking system."}');
     expect((await generateQuestion({ domain: "Booking & Scheduling" })).full).toBe("Design a seat booking system.");

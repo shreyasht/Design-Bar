@@ -241,6 +241,45 @@ describe("crash-safe drafts", () => {
   });
 });
 
+describe("leaving the page while something is being saved", () => {
+  // Safari freezes the page you leave. Work that waits for that page to answer then locks the storage for the next one.
+  it("never leaves work open that only this page can finish", async () => {
+    const { transaction } = IDBDatabase.prototype;
+    const open: IDBTransaction[] = [];
+    let started = 0;
+    const waiting: number[] = [];
+    vi.spyOn(IDBDatabase.prototype, "transaction").mockImplementation(function (this: IDBDatabase, ...args) {
+      const work = transaction.apply(this, args);
+      const commit = work.commit.bind(work);
+      started++;
+      open.push(work);
+      work.commit = () => {
+        open.splice(open.indexOf(work), 1);
+        commit();
+      };
+      // As soon as the app's own code has run, before any answer from the storage.
+      queueMicrotask(() => waiting.push(open.length));
+      return work;
+    });
+    try {
+      const { id } = await window.canvasAPI.create("Chat App");
+      await window.canvasAPI.save(id, { type: "excalidraw", version: 2, source: "test", elements: [], appState: {}, files: {} } as never);
+      await window.canvasAPI.load(id);
+      await window.recordingAPI.saveAudio(id, "s1", new ArrayBuffer(8));
+      await window.recordingAPI.list(id);
+      await saveAudioPiece("s1", 0, 0, new Blob(["a"]));
+      await saveChatDraft({ canvasId: id, interviewQuestion: "Q", interviewQuestionFull: "Q", messages: [] });
+      await loadChatDraft(id);
+      await clearRecordingDraft(id, "s1");
+      await window.canvasAPI.delete(id);
+    } finally {
+      vi.restoreAllMocks();
+    }
+    expect(started).toBeGreaterThan(20);
+    expect(waiting.filter((n) => n > 0)).toEqual([]);
+  });
+});
+
 describe("disk backup", () => {
   it("mirrors saves to the local server under the chosen folder", async () => {
     fetchCalls.length = 0;
